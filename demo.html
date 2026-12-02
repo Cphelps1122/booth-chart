@@ -16,9 +16,8 @@ h1 { font: 800 clamp(34px, 6vw, 54px)/1 "Barlow Condensed", Barlow, sans-serif; 
 h1 span { color: var(--hi) }
 .lede { color: var(--muted); max-width: 640px; margin: 0 0 24px }
 .roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px }
-.role { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; min-height: 96px }
+.role { display: block; padding: 16px 16px 16px 18px; border-radius: 6px; border: 1px solid var(--line); border-left: 5px solid var(--hi); background: var(--card); color: var(--ink); text-decoration: none; min-height: 96px }
 .role:hover, .role:focus-visible { border-color: var(--hi); outline: none }
-.role i { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #1f2a36; font: 800 15px Barlow, sans-serif; font-style: normal; color: var(--hi) }
 .role b { display: block; font-size: 19px; font-weight: 800 }
 .role small { display: block; color: var(--muted); font-size: 15px; margin-top: 2px }
 .note { color: var(--muted); font-size: 15px; margin-top: 22px }
@@ -29,14 +28,14 @@ h1 span { color: var(--hi) }
 <main class="wrap">
   <a class="back" href="index.html">← Solutions</a>
   <h1>Try it on a <span>real-looking game</span></h1>
-  <p class="lede">A made-up school, the Prairie Creek Eagles, already charted most of a game against Rockwall. Pick what this device does on game night and look around. No account, nothing to install, and nothing here is real.</p>
+  <p class="lede">A made-up school, the Lone Oak Bobcats, already charted most of a game against Copper Springs. Pick what this device does on game night and look around. No account, nothing to install, and nothing here is real.</p>
   <div class="roles">
-    <a class="role" href="app.html?demo=1#role=chart"><i>OC</i><span><b>Offense charter</b><small>Chart a few plays yourself: play, result, player, spot the ball.</small></span></a>
-    <a class="role" href="app.html?demo=1#role=oc"><i>CO</i><span><b>Coordinator</b><small>Next Call and the OC report between series.</small></span></a>
-    <a class="role" href="app.html?demo=1#role=hc"><i>HC</i><span><b>Head coach</b><small>Score, win chance and the 4th-down rule.</small></span></a>
-    <a class="role" href="app.html?demo=1#role=theird"><i>TD</i><span><b>Their defense</b><small>Chart Rockwall's shell, box and pressure.</small></span></a>
-    <a class="role" href="app.html?demo=1#go=report"><i>RP</i><span><b>OC Report</b><small>Their defense by situation and every call so far.</small></span></a>
-    <a class="role" href="app.html?demo=1#go=home"><i>⌂</i><span><b>Just look around</b><small>Start on Home and tap Solutions in the corner.</small></span></a>
+    <a class="role" href="app.html?demo=1#role=chart"><span><b>Offense charter</b><small>Chart a few plays yourself: play, result, player, spot the ball.</small></span></a>
+    <a class="role" href="app.html?demo=1#role=oc"><span><b>Coordinator</b><small>Next Call and the OC report between series.</small></span></a>
+    <a class="role" href="app.html?demo=1#role=hc"><span><b>Head coach</b><small>Score, win chance and the 4th-down rule.</small></span></a>
+    <a class="role" href="app.html?demo=1#role=theird"><span><b>Their defense</b><small>Chart Copper Springs' shell, box and pressure.</small></span></a>
+    <a class="role" href="app.html?demo=1#go=report"><span><b>OC Report</b><small>Their defense by situation and every call so far.</small></span></a>
+    <a class="role" href="app.html?demo=1#go=home"><span><b>Just look around</b><small>Start on Home and tap Solutions in the corner.</small></span></a>
   </div>
   <p class="note">Switch roles any time from <b>Pick a role</b> at the top of the chart. Like it? <a href="index.html#demo">Request a demo on your own film.</a></p>
 </main>

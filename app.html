@@ -518,6 +518,12 @@ textarea { min-height: 64px }
 .filmdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e5372f;margin-right:6px;animation:fdot 1.2s infinite}@keyframes fdot{50%{opacity:.25}}
 .clipbtn{background:#1f6feb;color:#fff;border:0;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer;margin-right:4px}
 #clipModal video{width:100%;max-height:70vh;background:#000;border-radius:8px}
+.setgrp{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 14px}.setgrp button{font:700 15px inherit;padding:9px 16px;border-radius:99px;border:1px solid #2a3442;background:#141b24;color:#e8edf2;cursor:pointer}.setgrp button[aria-pressed=true]{background:var(--hi,#6EC926);border-color:transparent;color:#0c1117}
+#v-setup[data-grp] .panel[data-area="settings"]:not([data-grp]){display:none}
+#v-setup[data-grp="dev"] .panel[data-grp]:not([data-grp="dev"]),#v-setup[data-grp="game"] .panel[data-grp]:not([data-grp="game"]),#v-setup[data-grp="school"] .panel[data-grp]:not([data-grp="school"]){display:none}
+.school-empty{display:none}#v-setup[data-grp="school"] .school-empty{display:block}
+body:has(#v-games:not([hidden])) .hrow.homebrand,body:has(#v-setup:not([hidden])) .hrow.homebrand{display:flex;flex-wrap:nowrap}
+body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidden])) header .hrow.gamebar,body:has(#v-setup:not([hidden])) header .hrow.gamebar{display:none}
 </style>
 
 <header>
@@ -590,6 +596,8 @@ textarea { min-height: 64px }
       <div class="hcode" id="homeLock" hidden><span class="h-sub">This game has no game code yet.</span><input type="text" id="hlIn" autocomplete="off" autocapitalize="characters" placeholder="Set a game code" aria-label="Set a game code"><button class="h-btn" id="hlGo">Set code</button></div>
     </div>
 
+    <div class="h-next" id="homeNext" hidden><div style="flex:1;min-width:200px"><div class="hk">Next game</div><div class="hn-t" id="hnTxt"></div><div class="h-sub" id="hnSub"></div></div><button class="h-btn pri" id="hnDay" hidden></button><button class="h-btn pri" id="hnGo">Set up this game</button><button class="h-btn" id="hnEd">Season schedule</button></div>
+    <div class="gdcheck" id="gdCheck" hidden><h3 id="gdTitle">Game-day checklist</h3><ul id="gdList"></ul></div>
     <div class="h-doors">
       <div class="h-door" data-door="prep"><div class="hd-t">Get ready</div><p class="hd-s">Sunday to Thursday: scout, call sheet, game plan</p><div class="hd-l">
         <button type="button" data-go="week">Set up the game <small>code, opponent, game plan</small></button>
@@ -618,7 +626,6 @@ textarea { min-height: 64px }
         <button type="button" data-go="export">Exports &amp; backup <small>Hudl CSV, PDF</small></button>
       </div></div>
     </div>
-    <nav class="h-all" id="homeAll" aria-label="All pages"><span>All pages</span><button type="button" data-role="chart">Chart</button><a href="defense.html">Defense</a><a href="reports.html">Reports</a><a href="scout.html">Scout PDFs</a><a href="stats.html">Stats</a><a href="impact.html">Impact</a><a href="mock.html">Mock game</a><a href="track.html">Tracking</a><a href="quizzes.html">Player quizzes</a><a id="allAdm" href="admin.html" hidden>Admin</a></nav>
     <div class="h-setrow"><button type="button" data-go="settings">⚙ Settings</button><span>School, roster, buttons, lock mode, clips online, sync</span><a class="h-btn" id="homeAdm" href="admin.html" hidden style="margin-left:auto">Admin</a></div>
     <div class="h-prod" hidden>
       <button class="h-card" id="homeOff" type="button">
@@ -654,11 +661,9 @@ textarea { min-height: 64px }
     </div>
 
     <div id="bkBar" class="bkbar" hidden></div>
-    <div class="gdcheck" id="gdCheck" hidden><h3 id="gdTitle">Game-day checklist</h3><ul id="gdList"></ul></div>
     <div class="h-games" id="hGames">
       <div class="h-gh"><div><div class="hk">Season</div><div class="h-gt" id="hGamesT" style="cursor:pointer;user-select:none">Games <span id="homeState"></span> <span class="hg-car">▾</span></div></div><button class="h-btn" id="hsToggle" onclick="document.getElementById('hGames').classList.add('open')">+ Add a game to the schedule</button></div>
       <div class="wkbar" id="wkBar"></div>
-      <div class="h-next" id="homeNext" hidden><div style="flex:1;min-width:200px"><div class="hk">Next game</div><div class="hn-t" id="hnTxt"></div><div class="h-sub" id="hnSub"></div></div><button class="h-btn pri" id="hnGo">Set up this game</button><button class="h-btn" id="hnEd">Season schedule</button></div>
       <div id="homeNoSched" class="h-sub" hidden style="margin:8px 0">Add your season schedule and the next opponent fills in automatically. <button class="h-btn" id="hnImp" style="margin-left:8px">Import schedule</button></div>
       <div id="homeSchedEd" hidden style="margin:10px 0"></div>
       <div class="h-sched" id="hsBox" hidden>
@@ -1896,9 +1901,12 @@ textarea { min-height: 64px }
     if (n) {
       $("hnTxt").innerHTML = esc(n.ha === "A" ? us + " at " : us + " vs ") + "<b>" + esc(n.opp) + "</b>";
       var dd = Math.round((new Date(n.date + "T12:00") - new Date(today() + "T12:00")) / 864e5);
-      $("hnSub").textContent = schedNice(n.date) + (n.ha === "H" ? " · Home" : n.ha === "A" ? " · Away" : n.ha === "N" ? " · Neutral site" : "") + (dd === 0 ? " · Today" : dd === 1 ? " · Tomorrow" : " · in " + dd + " days");
+      $("hnSub").textContent = schedNice(n.date) + (n.ha === "H" ? " · Home" : n.ha === "A" ? " · Away" : n.ha === "N" ? " · Neutral site" : "") + (dd < 0 ? " · Played" : dd === 0 ? " · Today" : dd === 1 ? " · Tomorrow" : " · in " + dd + " days");
       var L = HOME.list || {}, rk = realOf(L, n.date), mineHere = rk && SY.cfg && SY.cfg.code === rk;
       $("hnGo").hidden = !!mineHere; $("hnGo").textContent = rk ? "Join this game" : "Set up this game";
+      // the one big button follows the week: get ready, then chart on game day, then see how it went
+      var day = dd < 0 ? ["See how we did", "impact"] : dd === 0 && mineHere ? ["Start charting", "chart"] : mineHere ? ["Get ready", "week"] : null;
+      $("hnDay").hidden = !day; if (dd < 0) $("hnGo").hidden = true; if (day) { $("hnDay").textContent = day[0]; $("hnDay").dataset.go = day[1] }
       var nn = schedNext(SCHED) || n;
       if (nn && S.autoOpp && !S.snaps.length && !S.example && (S.opp !== nn.opp || S.gameDate !== nn.date)) { S.opp = nn.opp; S.gameDate = nn.date; save(); renderAll() }
       if (!$("ngOpp").value) { $("ngOpp").placeholder = n.opp; $("ngOpp").value = n.opp; $("ngDate").value = n.date }
@@ -6020,6 +6028,7 @@ textarea { min-height: 64px }
       ["home", "chart", "report", "log", "drives", "games", "setup"].forEach(function (t) { $("v-" + t).hidden = t !== b.dataset.tab });
       if (b.dataset.tab === "home") loadHome();
       document.body.classList.toggle("onhome", b.dataset.tab === "home");
+      var hereLbl = document.querySelector("#solnav .snb-here b"); if (hereLbl) hereLbl.textContent = b.dataset.tab === "setup" ? (b.dataset.area === "week" ? "This week" : "Settings") : b.textContent.trim();
       if (b.dataset.tab === "setup") { document.body.dataset.area = b.dataset.area || "settings"; areaHead() } else delete document.body.dataset.area;
       if (b.dataset.tab === "drives") $("t-log").setAttribute("aria-selected", "true");
       if (b.dataset.tab === "setup") renderSetup();
@@ -6220,6 +6229,20 @@ textarea { min-height: 64px }
     $("t-chart").textContent = ROLES[r] ? ROLES[r][1] : "Chart";
     document.querySelectorAll("#roleModal [data-pick]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.pick === r) });
   }
+  function goTo(g) {
+    if (g === "impact") { location.href = "impact.html"; return }
+    if (g === "chart") { roleSet("chart"); return }
+    if (g === "home") $("t-home").click(); else if (g === "report") $("t-report").click(); else if (g === "week") $("t-week").click(); else if (g === "settings") $("t-setup").click(); else if (g === "games") $("t-games").click();
+    else if (g === "practice") { if (typeof openPractice === "function") openPractice() }
+    else if (g === "reels") { $("t-report").click(); setTimeout(function () { var rb = $("reelBar"); if (rb && rb.scrollIntoView) rb.scrollIntoView({ block: "start" }) }, 50) }
+    else if (g === "export") { $("t-setup").click(); setTimeout(function () { var ex = document.querySelector('#v-setup [data-sec="export"]'); if (ex && ex.scrollIntoView) ex.scrollIntoView({ block: "start" }) }, 50) }
+  }
+  function goHash() {
+    var m = /^#(go|role)=([a-z]+)$/.exec(location.hash || ""); if (!m) return;
+    try { history.replaceState(null, "", location.pathname + location.search) } catch (e) {}
+    if (m[1] === "role") roleSet(m[2]); else goTo(m[2]);
+  }
+  window.addEventListener("hashchange", goHash);
   function roleSet(r) {
     var was = roleGet();
     try { localStorage.setItem(ROLE_KEY, JSON.stringify({ r: r, d: wkToday() })) } catch (e) {}
@@ -6247,7 +6270,7 @@ textarea { min-height: 64px }
   document.querySelectorAll(".h-door [data-role], .h-all [data-role]").forEach(function (b) { if (b.tagName === "BUTTON") b.addEventListener("click", function () { roleSet(b.dataset.role) }) });
   document.querySelectorAll(".h-doors [data-go], .h-setrow [data-go]").forEach(function (b) {
     b.addEventListener("click", function () {
-      var g = b.dataset.go;
+      var g = b.dataset.go; if (g !== "practice" && g !== "reels" && g !== "export") return goTo(g);
       if (g === "report") $("t-report").click(); else if (g === "week") $("t-week").click(); else if (g === "settings") $("t-setup").click();
       else if (g === "practice") { if (typeof openPractice === "function") openPractice() }
       else if (g === "reels") { $("t-report").click(); setTimeout(function () { var rb = $("reelBar"); if (rb && rb.scrollIntoView) rb.scrollIntoView({ block: "start" }) }, 50) }
@@ -6268,9 +6291,28 @@ textarea { min-height: 64px }
     v.insertBefore(wk, hd.nextSibling);
     $("wkPractice").addEventListener("click", function () { if (typeof openPractice === "function") openPractice() });
   })();
+  (function () {
+    var G = { "Missing tags": "dev", "Call sheet view": "dev", "Chart input": "dev", "Season backup": "school", "Lock mode": "school", "School profile": "school" };
+    document.querySelectorAll('#v-setup .panel[data-area="settings"]').forEach(function (p) {
+      var h = p.querySelector("h3"), t = h ? (h.childNodes[0] ? h.childNodes[0].textContent : h.textContent).trim() : "";
+      p.dataset.grp = G[t] || "game";
+    });
+    var bar = document.createElement("div"); bar.className = "setgrp"; bar.id = "setGrp"; bar.dataset.area = "settings"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Settings for");
+    bar.innerHTML = "<button type='button' data-g='dev'>This device</button><button type='button' data-g='game'>This game</button><button type='button' data-g='school'>School</button>";
+    var v = $("v-setup"); v.insertBefore(bar, $("areaHead").nextSibling);
+    function pick(g) {
+      try { localStorage.setItem("solutions-set-grp", g) } catch (e) {}
+      v.dataset.grp = g; bar.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.g === g ? "true" : "false") });
+    }
+    bar.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { pick(b.dataset.g) }) });
+    var g0 = "dev"; try { g0 = localStorage.getItem("solutions-set-grp") || "dev" } catch (e) {} pick(g0);
+    window.setGrpPick = pick;
+  })();
   function areaHead() {
     var w = document.body.dataset.area === "week", el = $("areaHead"); if (!el) return;
-    el.innerHTML = w ? "<h2>This week</h2><p>Set up the game, load the scout and call sheet, and build the game plan Next Call follows.</p>" : "<h2>Settings</h2><p>School, roster, buttons and lists, input timing, Next Call options, lock mode, sync, film and exports.</p>";
+    var sb = document.querySelector('#setGrp [data-g="school"]');
+    if (sb) { var any = [].some.call(document.querySelectorAll('#v-setup .panel[data-grp="school"]'), function (p) { return !p.hidden }); sb.hidden = !any; if (!any && $("v-setup").dataset.grp === "school" && window.setGrpPick) setGrpPick("dev") }
+    el.innerHTML = w ? "<h2>This week</h2><p>Set up the game, load the scout and call sheet, and build the game plan Next Call follows.</p>" : "<h2>Settings</h2><p>This device: how the chart and call sheet look here. This game: sync, buttons, Next Call, exports. School: profile, lock mode and backup (admin).</p>";
   }
   // Plays: one tab, list or drives
   (function () {
@@ -6281,11 +6323,11 @@ textarea { min-height: 64px }
       seg.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { $("t-" + b.dataset.pv).click() }) });
     });
   })();
-  document.body.classList.add("inapp"); roleApply();
+  $("hnDay").addEventListener("click", function () { goTo($("hnDay").dataset.go) });
+  document.body.classList.add("inapp"); roleApply(); setTimeout(goHash, 300);
   var PROF = (ONLINE && ACC && ACC.profile) || {};
   if (ONLINE) { SCHOOL_NAME_H = PROF.name || (ACC.school || "").replace(/(^|-)([a-z])/g, function (m, d, c) { return (d ? " " : "") + c.toUpperCase() }) }
   $("hSchool").textContent = SCHOOL_NAME_H + " Football";
-  if (/^https?:/.test(location.protocol)) { $("navDef").hidden = false; $("navRep").hidden = false; $("navStats").hidden = false; $("navImp").hidden = false }
   if (ONLINE) { if (PROF.logo) $("logoImg").src = PROF.logo; else $("logoImg").removeAttribute("src") }
   $("teamLogoImg").src = $("logoImg").getAttribute("src") || ""; $("teamLogoImg").hidden = !$("logoImg").getAttribute("src");
   // school branding: name + primary color, from the school's profile when logged in
@@ -6339,7 +6381,7 @@ textarea { min-height: 64px }
     });
   }).then(function () { if (!$("v-home").hidden) loadHome() }, function () {});
   if (ONLINE) { $("navOut").hidden = false; $("navOut").addEventListener("click", function () { solLogout(); location.href = "index.html" });
-    solToken().then(function (t) { return fetch(SOL_DB + "/admins/" + ACC.uid + ".json?auth=" + t).then(function (r) { return r.json() }) }).then(function (ok) { if (ok === true) { $("navAdm").hidden = false; if ($("homeAdm")) $("homeAdm").hidden = false; if ($("allAdm")) $("allAdm").hidden = false; $("navOut").style.marginLeft = "12px" } }, function () {}) }
+    solToken().then(function (t) { return fetch(SOL_DB + "/admins/" + ACC.uid + ".json?auth=" + t).then(function (r) { return r.json() }) }).then(function (ok) { if (ok === true) { $("navAdm").hidden = false; try { localStorage.setItem("solutions-is-admin", "1"); if (window.SolNav) SolNav.draw() } catch (e) {} if ($("homeAdm")) $("homeAdm").hidden = false; if ($("allAdm")) $("allAdm").hidden = false; $("navOut").style.marginLeft = "12px" } }, function () {}) }
   $("schoolName").textContent = SCHOOL.name.toUpperCase(); document.documentElement.style.setProperty("--school", SCHOOL.color);
   $("hlGo").addEventListener("click", function () { var v = $("hlIn").value.trim(); if (v.length < 4) { toast("At least 4 letters or numbers"); return } seasonKey(true); S.lock = lockOf(v); lastIdx = null; save(); updateIndex(); $("hlIn").value = ""; toast("Game code set: " + v.toUpperCase()); setTimeout(loadHome, 600) });
   $("homeContinue").addEventListener("click", function () { if (!roleGet()) { roleOpen(); return } document.getElementById("t-chart").click() });
@@ -6455,4 +6497,5 @@ textarea { min-height: 64px }
 })();
 </script>
 <script src="plan.js"></script>
+<script src="nav.js"></script>
 </body></html>

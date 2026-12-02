@@ -55,7 +55,7 @@ const wait=async(fn,ms=8000)=>{ const t=Date.now(); while(Date.now()-t<ms){ if(a
  const unlock=async()=>{ await A.evaluate(()=>fetch('http://localhost:9124/schools/melissa/locks/u1.json',{method:'DELETE'})); await A.reload(); await A.waitForTimeout(3000) };
  // simple mode, on the defense step
  await toDef(A); await lock(); await A.evaluate(()=>document.getElementById('t-chart').click()); await A.waitForTimeout(300); console.log('step',await step(A)); await audit('CHART simple'); await A.screenshot({path:OUT+'lock_simple.png'});
- for (const t of ['t-home','t-log','t-report','t-drives','t-games','t-week','t-setup']) { const ok2=await A.evaluate(id=>{ const b=document.getElementById(id); if(!b) return false; b.click(); return true },t); if(!ok2){ console.log('no tab',t); continue } await A.waitForTimeout(400); await audit(t) }
+ for (const t of ['t-home','t-report','t-drives','t-games','t-week','t-setup']) { const ok2=await A.evaluate(id=>{ const b=document.getElementById(id); if(!b) return false; b.click(); return true },t); if(!ok2){ console.log('no tab',t); continue } await A.waitForTimeout(400); await audit(t) }
 
  // locked, Full input: the suggested calls can't be picked, even by a scripted click
  await unlock(); await A.evaluate(()=>document.getElementById('t-chart').click()); await A.click('#imFull'); await lock(); await A.evaluate(()=>document.getElementById('t-chart').click()); await A.waitForTimeout(300); await audit('CHART full');
@@ -67,7 +67,7 @@ const wait=async(fn,ms=8000)=>{ const t=Date.now(); while(Date.now()-t<ms){ if(a
  await A.screenshot({path:OUT+'lock_full.png'});
  await A.click('#ncWhy').catch(()=>{}); await A.click('#t-report'); ok(await A.isVisible('#tSit'),'locked: OC Report opens'); await A.click('#ocQtr .chip >> nth=1'); ok(await A.getAttribute('#ocQtr .chip >> nth=1','aria-pressed')==='true','locked: report filters still work');
  await A.click('#htBtn'); ok(await A.isVisible('#htModal'),'locked: halftime report opens'); await A.evaluate(()=>{ document.getElementById('htModal').hidden=true });
- await A.click('#t-log'); ok(await A.isVisible('#logXlsx') && await A.isEnabled('#logXlsx'),'locked: Plays tab and exports available');
+ await A.click('#t-report'); await A.click('#v-report .playseg [data-pv=log]'); ok(await A.isVisible('#logXlsx') && await A.isEnabled('#logXlsx'),'locked: Plays tab and exports available');
  await A.click('#t-setup'); const v0=await A.inputValue('#lForm'); await A.evaluate(()=>{ const e=document.getElementById('lForm'); e.focus(); }); await A.keyboard.type('ZZZ'); ok(v0===await A.inputValue('#lForm'),'locked: settings can\'t be typed into');
  await A.evaluate(()=>document.getElementById('gsvFull').click()); ok(!await A.isChecked('#gsvFull'),'locked: settings checkboxes don\'t change');
  await unlock(); await A.evaluate(()=>document.getElementById('t-chart').click()); await A.waitForTimeout(200); await A.click('#csForms button >> nth=0'); ok(await A.evaluate(()=>document.getElementById('formPicked').textContent)!=='—','unlocked again: charting works');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DeSoto WR / TE Quiz</title>
+<title>Melissa WR / TE Quiz</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
 *{box-sizing:border-box}
@@ -439,7 +439,7 @@ let qTimer = null;
 $('qbox').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(saveQuestion, 800); setSend() });
 const COACH_PHONE = '+12145786616', COACH_EMAIL = '';
 function report(){
-  let t = 'DeSoto WR/TE Quiz' + (MODE === 'speed' ? ' (speed round)' : MODE === 'friday' ? ' (Friday check)' : '') + ' \u2013 ' + ($('nm').value.trim() || 'A player') + ': ' + pts + '/' + tot + '\n';
+  let t = 'Melissa WR/TE Quiz' + (MODE === 'speed' ? ' (speed round)' : MODE === 'friday' ? ' (Friday check)' : '') + ' \u2013 ' + ($('nm').value.trim() || 'A player') + ': ' + pts + '/' + tot + '\n';
   t += log.length ? 'Missed:\n' + log.map(l => '- ' + l).join('\n') : 'Missed: none';
   const qq = $('qbox').value.trim(); if (qq) t += '\nQuestion: ' + qq;
   return t;

@@ -457,6 +457,7 @@ body.inapp .h-hero, body.inapp .h-prod { display: none }
 .rolegrid b { display: block; font-family: var(--f-display); font-size: 20px; letter-spacing: .04em; text-transform: uppercase } .rolegrid span { font-size: 14px; color: var(--muted) }
 /* nav per role */
 nav [data-tab="games"], nav #t-drives, nav .navlink[href] { display: none }
+nav #t-log { display: none }
 body.role-film nav #t-log, body.role-film nav #t-report, body.role-film nav #t-week { display: none }
 body.role-view:not(.role-oc):not(.role-hc) nav #t-week, body.role-view:not(.role-oc):not(.role-hc) nav #t-setup { display: none }
 /* view only: watch the game, no charting */
@@ -6030,7 +6031,8 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
       document.body.classList.toggle("onhome", b.dataset.tab === "home");
       var hereLbl = document.querySelector("#solnav .snb-here b"); if (hereLbl) hereLbl.textContent = b.dataset.tab === "setup" ? (b.dataset.area === "week" ? "This week" : "Settings") : b.textContent.trim();
       if (b.dataset.tab === "setup") { document.body.dataset.area = b.dataset.area || "settings"; areaHead() } else delete document.body.dataset.area;
-      if (b.dataset.tab === "drives") $("t-log").setAttribute("aria-selected", "true");
+      if (b.dataset.tab === "drives" || b.dataset.tab === "log") $("t-report").setAttribute("aria-selected", "true");
+      if (hereLbl && (b.dataset.tab === "drives" || b.dataset.tab === "log")) hereLbl.textContent = "OC Report";
       if (b.dataset.tab === "setup") renderSetup();
       window.scrollTo(0, 0);
     });
@@ -6314,11 +6316,11 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
     if (sb) { var any = [].some.call(document.querySelectorAll('#v-setup .panel[data-grp="school"]'), function (p) { return !p.hidden }); sb.hidden = !any; if (!any && $("v-setup").dataset.grp === "school" && window.setGrpPick) setGrpPick("dev") }
     el.innerHTML = w ? "<h2>This week</h2><p>Set up the game, load the scout and call sheet, and build the game plan Next Call follows.</p>" : "<h2>Settings</h2><p>This device: how the chart and call sheet look here. This game: sync, buttons, Next Call, exports. School: profile, lock mode and backup (admin).</p>";
   }
-  // Plays: one tab, list or drives
+  // OC Report and Plays in one tab: Report, every play, or by drive
   (function () {
-    ["v-log", "v-drives"].forEach(function (id) {
-      var v = $(id), seg = document.createElement("div"); seg.className = "playseg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Show plays as");
-      seg.innerHTML = "<button type='button' data-pv='log' aria-pressed='" + (id === "v-log") + "'>List</button><button type='button' data-pv='drives' aria-pressed='" + (id === "v-drives") + "'>Drives</button>";
+    ["v-report", "v-log", "v-drives"].forEach(function (id) {
+      var v = $(id), seg = document.createElement("div"); seg.className = "playseg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Show");
+      seg.innerHTML = "<button type='button' data-pv='report' aria-pressed='" + (id === "v-report") + "'>Report</button><button type='button' data-pv='log' aria-pressed='" + (id === "v-log") + "'>Every play</button><button type='button' data-pv='drives' aria-pressed='" + (id === "v-drives") + "'>Drives</button>";
       v.insertBefore(seg, v.firstChild);
       seg.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { $("t-" + b.dataset.pv).click() }) });
     });

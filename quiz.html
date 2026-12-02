@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DeSoto RB Quiz</title>
+<title>Melissa RB Quiz</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
 *{box-sizing:border-box}
@@ -472,7 +472,7 @@ $('qbox').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTi
 const COACH_PHONE = '+12145786616', COACH_EMAIL = '';
 function report(){
   const nm = $('nm').value.trim() || 'A player';
-  let t = (FILMQ ? FILMQ.title : 'DeSoto RB Quiz' + (MODE === 'speed' ? ' (speed round)' : MODE === 'friday' ? ' (Friday check)' : '')) + ' \u2013 ' + nm + ': ' + right + '/' + (FILMQ ? deck.length : n0) + '\n';
+  let t = (FILMQ ? FILMQ.title : 'Melissa RB Quiz' + (MODE === 'speed' ? ' (speed round)' : MODE === 'friday' ? ' (Friday check)' : '')) + ' \u2013 ' + nm + ': ' + right + '/' + (FILMQ ? deck.length : n0) + '\n';
   t += log.length ? 'Missed:\n' + log.map(l => '- ' + l).join('\n') : 'Missed: none';
   const qq = $('qbox').value.trim();
   if (qq) t += '\nQuestion: ' + qq;

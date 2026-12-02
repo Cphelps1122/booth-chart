@@ -7,7 +7,7 @@ start({admins:{},members:{u1:'melissa'},schools:{melissa:{season:SEASON,profile:
   games:{[SEASON]:{list:{'mel-anna':{opp:'Anna',date:d,plays:0,real:1,gc:'A1106',updated:1}}},'mel-anna':{meta:{opp:'Anna',gameDate:d,gc:'A1106'}}}}}},9124);
 http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0])); if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.statusCode=404;return r.end()}
   r.setHeader('Content-Type',{'.html':'text/html','.js':'text/javascript','.png':'image/png'}[path.extname(f)]||'application/octet-stream'); fs.createReadStream(f).pipe(r) }).listen(8765);
-const DS=JSON.parse(fs.readFileSync(ROOT+'/app.html','utf8').match(/var DEFAULT_SHEET = (\[.*\]);?\s*$/m)[1]);
+const DS=JSON.parse(fs.readFileSync(ROOT+'/app.js','utf8').match(/var DEFAULT_SHEET = (\[.*\]);?\s*$/m)[1]);
 const GRID=(()=>{ const cells=[]; let r0=0; const band=(idx,per)=>{ let h=0; idx.forEach((i,k)=>{ const bx=DS[i], c0=(k%per)*2, rr=r0; if(k%per===0&&k){ r0+=h+1; h=0 } const R=k%per===0&&k?r0:rr;
     cells.push({r:r0,c:c0,rs:1,cs:2,v:bx.name,h:1,f:bx.kind==='sit'?'1F3864':'FFD400'}); const pl=bx.plays.slice(0,12); pl.forEach((p,j)=>cells.push({r:r0+1+Math.floor(j/2),c:c0+j%2,rs:1,cs:1,v:p.t,b:i,k:/POWER|ZIP|SMACK|ZONE|DUO/.test(p.t)?'run':'pass'})); h=Math.max(h,Math.ceil(pl.length/2)) }); r0+=h+1 };
   const forms=DS.map((b,i)=>i).filter(i=>DS[i].kind==='form'), sits=DS.map((b,i)=>i).filter(i=>DS[i].kind==='sit');

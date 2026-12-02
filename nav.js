@@ -28,6 +28,25 @@
       ["Player quizzes", "who took them, what they missed", "quizzes.html"]]]
   ];
   var NAMES = { "app.html": (document.body && document.body.classList.contains("onhome")) ? "Home" : "Solutions Chart", "defense.html": "Defense chart", "reports.html": "Scout & reports", "scout.html": "Scout PDFs", "stats.html": "Stats", "impact.html": "How did we do?", "mock.html": "Mock game", "track.html": "Tracking", "quizzes.html": "Player quizzes", "admin.html": "Admin" };
+  // one or two sentences of help for whatever page or tab is showing (keyed by the name in the bar)
+  var HELP = {
+    "Home": "Your next game and what still needs doing before it. The big button changes with the week: get ready, start charting, then see how you did.",
+    "Solutions Chart": "Pick a role for this device, then chart: play, result, player, spot the ball. A mis-tap? Tap Undo on the message that pops up, or Undo last.",
+    "Chart": "Tap the play from the call sheet, then the result and the player, then spot the ball. Undo pops up for 6 seconds after every play.",
+    "OC Report": "Report shows their defense and our calls by situation, built as you chart. Every play lists each snap (export Excel or PDF there). Drives groups them by series.",
+    "This week": "Set up this week's game: game code, opponent, call sheet, scout and the game plan Next Call follows.",
+    "Settings": "This device: how the chart looks on this iPad. This game: sync, buttons, Next Call, exports. School: profile, lock mode and backup.",
+    "Games": "Every game this season. Open one through Home with its game code.",
+    "Defense chart": "Chart their plays against our defensive calls, the same way the offense chart works.",
+    "Scout & reports": "Add the opponent's Hudl exports, check the report, then send it to Friday's chart and the mock game.",
+    "Scout PDFs": "Printable self scout, opponent scout and game card from your Hudl data.",
+    "Stats": "Team and player stats across every game you've charted.",
+    "How did we do?": "Every call from the game graded against what the scout predicted. Confirmed picks teach the Matchup Predictor.",
+    "Mock game": "Call a practice game off your real call sheet against this week's opponent. Run it again to practice tempo.",
+    "Tracking": "Player and ball trails from game film: routes, QB release time, separation and O-line numbers.",
+    "Player quizzes": "Who took this week's quizzes, their scores, and what they missed.",
+    "Admin": "Schools, accounts and locks. Only the owner account sees this page."
+  };
   var here = (location.pathname.split("/").pop() || "app.html").toLowerCase();
   function admin() { try { return localStorage.getItem("solutions-is-admin") === "1" } catch (e) { return false } }
   function css() {
@@ -45,24 +64,34 @@
       ".snp a:hover{border-color:#6EC926}.snp a.cur{border-color:#6EC926;box-shadow:inset 3px 0 0 #6EC926}" +
       ".snp-foot{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #1f2a36;padding-top:10px}.snp-foot a{margin:0;padding:7px 12px}" +
       "@media (max-width:600px){.snp{position:fixed;inset:40px 0 0 0;width:auto;max-height:none;border-radius:0;grid-template-columns:1fr}}" +
-      "body.gs-full .snb{display:none}.snb.open{z-index:9995}@media print{.snb{display:none}}";
+      "body.gs-full .snb{display:none}.snb-help{margin-left:auto;width:30px;height:30px;border-radius:50%;border:1px solid #2a3442;background:#141b24;color:#e8edf2;font:800 15px inherit;font-family:inherit;cursor:pointer;flex:0 0 auto}.snb-help[aria-expanded=true],.snb-help:hover{border-color:#6EC926}" +
+      ".snh{position:absolute;top:44px;right:8px;width:min(360px,calc(100vw - 16px));background:#10161e;border:1px solid #2a3442;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.5);padding:12px 14px;font:500 15px/1.45 Barlow,Inter,system-ui,sans-serif;color:#e8edf2}.snh[hidden]{display:none}.snh b{display:block;font-weight:800;margin-bottom:4px;color:#6EC926}" +
+      ".snb.open{z-index:9995}@media print{.snb{display:none}}";
     document.head.appendChild(st);
   }
   function link(x) { var f = x[2].split("#")[0], cur = f === here && x[2].indexOf("#") < 0 || (here === "app.html" && x[2] === "app.html#role=chart"); return "<a href='" + x[2] + "'" + (cur ? " class='cur' aria-current='page'" : "") + ">" + x[0] + "<small>" + x[1] + "</small></a>" }
+  function demo() { try { return sessionStorage.getItem("solutions-demo") === "1" } catch (e) { return false } }
   function draw() {
     css();
     var bar = document.getElementById("solnav");
     if (!bar) { bar = document.createElement("div"); bar.id = "solnav"; bar.className = "snb"; document.body.insertBefore(bar, document.body.firstChild) }
     bar.innerHTML = "<button type='button' class='snb-btn' id='snbBtn' aria-expanded='false' aria-controls='snbPanel'><span class='snb-dots' aria-hidden='true'><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Solutions</button>" +
       "<span class='snb-here'><b>" + (NAMES[here] || document.title) + "</b></span>" +
+      "<button type='button' class='snb-help' id='snbHelp' aria-expanded='false' aria-controls='snbHelpBox' aria-label='Help for this page'>?</button>" +
+      "<div class='snh' id='snbHelpBox' role='note' hidden></div>" +
       "<nav class='snp' id='snbPanel' aria-label='All of Solutions' hidden>" +
-      G.map(function (g) { return "<div><h4>" + g[0] + "<small>" + g[1] + "</small></h4>" + g[2].map(link).join("") + "</div>" }).join("") +
-      "<div class='snp-foot'><a href='app.html#go=home'>Home</a><a href='app.html#go=settings'>Settings</a>" + (admin() ? "<a href='admin.html'" + (here === "admin.html" ? " class='cur'" : "") + ">Admin</a>" : "") + "</div></nav>";
-    var b = document.getElementById("snbBtn"), p = document.getElementById("snbPanel");
+      (demo() ? G.map(function (g) { return [g[0], g[1], g[2].filter(function (x) { return x[2].indexOf("app.html") === 0 })] }).filter(function (g) { return g[2].length }) : G).map(function (g) { return "<div><h4>" + g[0] + "<small>" + g[1] + "</small></h4>" + g[2].map(link).join("") + "</div>" }).join("") +
+      "<div class='snp-foot'><a href='app.html#go=home'>Home</a>" + (demo() ? "<a href='demo.html'>Demo roles</a>" : "") + "<a href='app.html#go=settings'>Settings</a>" + (admin() ? "<a href='admin.html'" + (here === "admin.html" ? " class='cur'" : "") + ">Admin</a>" : "") + "</div></nav>";
+    var b = document.getElementById("snbBtn"), p = document.getElementById("snbPanel"), hb = document.getElementById("snbHelp"), hx = document.getElementById("snbHelpBox");
+    hb.addEventListener("click", function (e) {
+      e.stopPropagation(); var open = hx.hidden, nm = (bar.querySelector(".snb-here b") || {}).textContent || "";
+      hx.innerHTML = "<b>" + nm + "</b>" + (HELP[nm] || "Tap Solutions in the corner to see every page, grouped by the week."); hx.hidden = !open; hb.setAttribute("aria-expanded", open ? "true" : "false"); bar.classList.toggle("open", open);
+    });
+    hx.addEventListener("click", function (e) { e.stopPropagation() });
     function set(o) { p.hidden = !o; bar.classList.toggle("open", !!o); b.setAttribute("aria-expanded", o ? "true" : "false") }
     b.addEventListener("click", function (e) { e.stopPropagation(); set(p.hidden) });
     p.addEventListener("click", function (e) { var a = e.target.closest("a"); if (a) set(false); e.stopPropagation() });
-    if (!window.__snbDoc) { window.__snbDoc = 1; document.addEventListener("click", function () { var q = document.getElementById("snbPanel"); if (q && !q.hidden) { q.hidden = true; document.getElementById("solnav").classList.remove("open"); document.getElementById("snbBtn").setAttribute("aria-expanded", "false") } });
+    if (!window.__snbDoc) { window.__snbDoc = 1; document.addEventListener("click", function () { var q = document.getElementById("snbPanel"); var hq = document.getElementById("snbHelpBox"); if (hq && !hq.hidden) { hq.hidden = true; document.getElementById("snbHelp").setAttribute("aria-expanded", "false"); document.getElementById("solnav").classList.remove("open") } if (q && !q.hidden) { q.hidden = true; document.getElementById("solnav").classList.remove("open"); document.getElementById("snbBtn").setAttribute("aria-expanded", "false") } });
       document.addEventListener("keydown", function (e) { var q = document.getElementById("snbPanel"); if (e.key === "Escape" && q) { q.hidden = true; document.getElementById("solnav").classList.remove("open"); document.getElementById("snbBtn").setAttribute("aria-expanded", "false") } }) }
   }
   window.SolNav = { draw: draw, groups: G };

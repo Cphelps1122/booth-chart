@@ -191,6 +191,11 @@ details.more > .rail { margin-top: 8px }
 .ctab { width: 100%; border-collapse: collapse; font-size: 14px } .ctab th, .ctab td { padding: 6px 8px; border-bottom: 1px solid var(--line, #e2e5ea); text-align: right } .ctab th:first-child, .ctab td:first-child { text-align: left }
 @media (max-width: 1100px) { .tgrid { grid-template-columns: minmax(0, 1fr) } }
 .tbw-sim > .tb { background: none; padding: 0 } .simt { width: 100%; border-collapse: collapse; font-size: 13.5px } .simt th { text-align: left; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: #4a5666; padding: 6px 8px; border-bottom: 2px solid #0c1117 } .simt td { padding: 6px 8px; border-bottom: 1px solid #e3e7ec; vertical-align: top } .simt td.up { color: #15803d; font-weight: 800 } .simt td.dn { color: #b91c1c; font-weight: 800 } .simt small { color: #66717f }
+.sup-ov { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: 40px 12px; overflow: auto }
+.sup { background: var(--card, #fff); color: inherit; border-radius: 14px; width: min(760px, 100%); padding: 18px 20px; box-shadow: 0 20px 50px rgba(0,0,0,.4) }
+.sup-h { display: flex; align-items: center; justify-content: space-between; gap: 10px } .sup-h h2 { margin: 0 }
+.sup-drop { display: block; margin: 10px 0; cursor: pointer } .sup-t td small { display: block; color: var(--muted); font-size: 12px } .sup-t select { max-width: 230px }
+.sup-f { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap }
 .pv-out { width: 190px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card, #fff); color: inherit; font: inherit }
 .pv-learn { font-weight: 800 }
 .pv-conf { margin-top: 10px; padding: 8px 10px; border-radius: 8px; font-size: 14px; background: rgba(110,201,38,.12) } .pv-conf.c-medium { background: rgba(242,182,50,.16) } .pv-conf.c-low { background: rgba(220,80,60,.14) }
@@ -1681,7 +1686,15 @@ details.more > .rail { margin-top: 8px }
   }
   function simLoadAllowed() {
     if (SIM.allowed || !ONLINE || !solSchoolBase()) return Promise.resolve(SIM.allowed || {});
-    return Promise.all([wkGet("/simAllowed").catch(function () { return null }), wkGet("/selfscout/simDates").catch(function () { return null })]).then(function (R) { SIM.allowed = R[0] || {}; SIM.hudlDatesSaved = R[1] || {}; return SIM.allowed });
+    return Promise.all([wkGet("/simAllowed").catch(function () { return null }), wkGet("/selfscout/simDates").catch(function () { return null }), SIM.hudl ? Promise.resolve(null) : wkGet("/selfscout/report/files").catch(function () { return null })]).then(function (R) {
+      SIM.allowed = R[0] || {}; SIM.hudlDatesSaved = R[1] || {};
+      // our games saved in the Self scout folder (Season upload or Reports) feed the sim without picking a file here
+      var F = R[2]; F = Array.isArray(F) ? F : F ? Object.keys(F).map(function (k) { return F[k] }) : [];
+      var raw = []; F.forEach(function (f) { try { var d = JSON.parse(f.data); raw.push({ name: f.name, header: d.h || [], rows: d.r || [] }) } catch (e) {} });
+      if (!SIM.hudl && raw.length) { var d = SK.load(raw, {}), hasOdk = d.rows.some(function (r) { return r.odk });
+        SIM.hudl = simHudlO(SK.plays(d).filter(function (r) { return !hasOdk || r.odk === "O" })); SIM.hudlD = hasOdk ? simHudlD(SK.plays(d).filter(function (r) { return r.odk === "D" })) : [];
+        SIM.hudlGames = d.games.filter(function (g) { return SIM.hudl.some(function (p) { return p.gid === "h" + g.id }) }); SIM.hudlName = "Self scout folder (" + SIM.hudlGames.length + " games)"; if (!SIM.src || SIM.src === "app") SIM.src = "both"; SIM.key = null }
+      return SIM.allowed });
   }
   // actual numbers for one of our games, from its plays (and the final score when we have it)
   function simActual(snaps, finalUs) {
@@ -2337,10 +2350,85 @@ details.more > .rail { margin-top: 8px }
     var b = "<button type='button' class='self' data-f='self' aria-pressed='" + (FOLDER === "self") + "'><b>📁 Self scout</b><small>our games only</small></button><span class='fsep'></span>";
     b += L.map(function (e, i) { return "<button type='button' data-f='" + e.date + "' aria-pressed='" + (FOLDER !== "self" && WK.cur && WK.cur.date === e.date) + "'><b>📁 Wk " + (i + 1) + " · " + esc(e.opp) + "</b><small>" + wkNice(e).split(" · ")[0] + (nx && e.date === nx.date ? " · this week" : e.date < wkToday() ? " · played" : "") + "</small></button>" }).join("");
     if (!L.length) b += "<span class='note' style='align-self:center'>Add your schedule on Home to get a folder for each game.</span>";
-    host.innerHTML = b + "<button type='button' data-go='settings' style='margin-left:auto;min-width:0;justify-content:center'><b>⚙ Settings</b></button>";
+    host.innerHTML = b + "<button type='button' id='seasonUp' style='margin-left:auto;min-width:0;justify-content:center' title='Drop in many Hudl exports at once; each game goes to its week'><b>⇪ Season upload</b><small>many files at once</small></button><button type='button' data-go='settings' style='min-width:0;justify-content:center'><b>⚙ Settings</b></button>";
+    $("seasonUp").addEventListener("click", supOpen);
     host.querySelectorAll("[data-f]").forEach(function (x) { x.addEventListener("click", function () { fldGo(x.dataset.f) }) });
     host.querySelector("[data-go]").addEventListener("click", function () { go("settings") });
     var on = host.querySelector("[aria-pressed=true]"); if (on && on.scrollIntoView) try { on.scrollIntoView({ block: "nearest", inline: "nearest" }) } catch (x) {}
+  }
+  // ---------- Season upload: many Hudl exports at once, each game filed to the right folder ----------
+  // Opponent scout film goes to that opponent's week; our own games go to the Self scout folder. The coach checks every match before anything saves.
+  var SUP = null;
+  function supOwn(t) { var n = nk(t), me = nk((ACC && ACC.profile && ACC.profile.name) || ""), mas = nk((ACC && ACC.profile && ACC.profile.mascot) || ""); return !!n && ((me && (n === me || n.indexOf(me) >= 0)) || (mas && n.indexOf(mas) >= 0)) }
+  function supWeek(t) { var n = nk(t); if (!n) return null; var m = (WK.list || []).filter(function (w) { var o = nk(w.opp); return o && (o === n || o.indexOf(n) >= 0 || n.indexOf(o) >= 0) }); return m.length ? m[m.length - 1] : null }
+  function supOpen() {
+    if (!ONLINE || !solSchoolBase()) { toast("Sign in to your school to upload to its folders."); return }
+    var ov = document.createElement("div"); ov.id = "supOv"; ov.className = "sup-ov";
+    ov.innerHTML = "<div class='sup' role='dialog' aria-modal='true' aria-labelledby='supT'><div class='sup-h'><h2 id='supT'>Season upload</h2><button type='button' class='btn' id='supX'>Close</button></div>" +
+      "<p class='tnote'>Drop in Hudl exports: one per week's opponent scout folder, and one of our own games. Every game is matched to its folder; check the list, then save. Nothing already saved is replaced.</p>" +
+      "<label class='drop sup-drop'><b>Choose Hudl files</b><span>Excel (.xlsx) or CSV · pick as many as you like</span><input type='file' id='supFile' accept='.xlsx,.csv' multiple hidden></label><div id='supList'></div></div>";
+    document.body.appendChild(ov);
+    var close = function () { ov.remove(); SUP = null };
+    $("supX").addEventListener("click", close); ov.addEventListener("click", function (e) { if (e.target === ov) close() });
+    $("supFile").addEventListener("change", function (e) { supRead([].slice.call(e.target.files || [])) });
+  }
+  function supRead(files) {
+    var L = $("supList"); if (!files.length) return; L.innerHTML = "<p class='tnote'>Reading " + files.length + " file" + (files.length === 1 ? "" : "s") + "…</p>";
+    Promise.all(files.map(function (f) {
+      return f.arrayBuffer().then(function (buf) { return /\.csv$/i.test(f.name) ? parseCsv(new TextDecoder().decode(buf)) : parseXlsx(buf) }).then(function (a) {
+        var hi = 0; for (var i = 0; i < Math.min(10, a.length); i++) { if ((a[i] || []).some(function (h) { return /ODK|^DN$|RESULT|PLAY ?#/i.test(String(h || "")) })) { hi = i; break } }
+        return { name: f.name, header: a[hi] || [], rows: a.slice(hi + 1) };
+      }, function () { return { name: f.name, bad: true } });
+    })).then(function (raw) {
+      var G = [];
+      raw.forEach(function (file) {
+        var hasCols = file.header && file.header.some(function (h) { return /^(DN|PLAY TYPE|RESULT|ODK)$/i.test(String(h || "").trim()) });
+        if (file.bad || !hasCols) { G.push({ file: file.name, bad: true }); return }
+        var d = SK.load([file], {});
+        d.games.forEach(function (g) {
+          var R = d.rows.filter(function (r) { return r.gid === g.id }), teams = Object.keys(g.teams || {}).concat([g.raw]).filter(Boolean);
+          var own = teams.some(supOwn), odk = { O: 0, D: 0 }; R.forEach(function (r) { if (odk[r.odk] != null) odk[r.odk]++ });
+          // whose film is it: a schedule opponent named in the game (not us) means their scout film, filed to their week
+          var wk = null; teams.forEach(function (t) { if (!wk && !supOwn(t)) wk = supWeek(t) });
+          var dest = own ? "self" : wk ? wk.date : "";
+          // our games are named for the other team; scout games keep Hudl's name
+          var other = teams.filter(function (t) { return !supOwn(t) })[0], label = own && other ? "vs " + other.replace(/\b\w/g, function (c) { return c.toUpperCase() }) : g.name;
+          G.push({ file: file.name, header: file.header, rows: R.map(function (r) { return r.raw }), name: label, n: R.filter(function (r) { return r.type }).length, odk: odk, dest: dest, teams: teams });
+        });
+      });
+      SUP = G; supDraw();
+    });
+  }
+  function supDraw() {
+    var L = $("supList"); if (!L || !SUP) return;
+    var opt = function (sel) { return "<option value=''" + (!sel ? " selected" : "") + ">Skip this game</option><option value='self'" + (sel === "self" ? " selected" : "") + ">Self scout (our game)</option>" + (WK.list || []).map(function (w, i) { return "<option value='" + w.date + "'" + (sel === w.date ? " selected" : "") + ">Wk " + (i + 1) + " · " + esc(w.opp) + " scout</option>" }).join("") };
+    var ok = SUP.filter(function (g) { return !g.bad && g.dest }).length;
+    L.innerHTML = "<div class='tbl'><table class='sup-t'><tr><th>Game</th><th>Plays</th><th>Goes to</th></tr>" + SUP.map(function (g, i) {
+      if (g.bad) return "<tr><td colspan='3'><b>" + esc(g.file) + "</b> couldn't be read. Export it from Hudl as Excel or CSV.</td></tr>";
+      return "<tr><td><b>" + esc(g.name) + "</b><small>" + esc(g.file) + (g.odk.O || g.odk.D ? " · " + g.odk.O + " O / " + g.odk.D + " D" : "") + "</small></td><td>" + g.n + "</td><td><select data-supi='" + i + "'>" + opt(g.dest) + "</select></td></tr>" }).join("") +
+      "</table></div><div class='sup-f'><span class='tnote' id='supMsg'>" + ok + " of " + SUP.filter(function (g) { return !g.bad }).length + " games matched. Unmatched ones are skipped unless you pick a folder.</span><button type='button' class='btn pri' id='supSave'" + (ok ? "" : " disabled") + ">Save " + ok + " game" + (ok === 1 ? "" : "s") + "</button></div>";
+    L.querySelectorAll("[data-supi]").forEach(function (sl) { sl.addEventListener("change", function () { SUP[+sl.dataset.supi].dest = sl.value; supDraw() }) });
+    $("supSave").addEventListener("click", supSave);
+  }
+  function supSave() {
+    var by = {}; SUP.forEach(function (g) { if (g.bad || !g.dest) return; (by[g.dest] = by[g.dest] || []).push(g) });
+    var keys = Object.keys(by), btn = $("supSave"); btn.disabled = true; btn.textContent = "Saving…";
+    var added = 0, dupes = 0;
+    keys.reduce(function (ch, k) { return ch.then(function () {
+      var path = k === "self" ? "/selfscout/report/files" : "/weeks/" + k + "/report/files";
+      return wkGet(path).catch(function () { return null }).then(function (cur) {
+        cur = Array.isArray(cur) ? cur : cur ? Object.keys(cur).map(function (x) { return cur[x] }) : [];
+        var have = {}; cur.forEach(function (f) { if (f && f.name) have[f.name] = 1 });
+        by[k].forEach(function (g) {
+          var nm = g.name + " · " + g.file; if (have[nm]) { dupes++; return } have[nm] = 1; added++;
+          cur.push({ name: nm, data: JSON.stringify({ h: g.header, r: g.rows }) });
+        });
+        return wkPut(path, cur);
+      });
+    }) }, Promise.resolve()).then(function () {
+      $("supMsg").textContent = "Saved " + added + " game" + (added === 1 ? "" : "s") + " to " + keys.length + " folder" + (keys.length === 1 ? "" : "s") + (dupes ? " (" + dupes + " already there, skipped)" : "") + ". Pregame Sim → Learn from past games will use them.";
+      btn.textContent = "Saved"; SIM.allowed = null; if (by.self && SIM.hudlName && /Self scout folder/.test(SIM.hudlName)) SIM.hudl = null; if (FOLDER === "self" || (WK.cur && by[WK.cur.date])) wkOpen(FOLDER === "self" ? null : WK.cur);
+    }, function () { $("supMsg").textContent = "Couldn't save. Check the connection and try again."; btn.disabled = false; btn.textContent = "Try again" });
   }
   function fldGo(f, then) {
     if (f === "self") { FOLDER = "self"; store.set("folder", "self"); fldRender(); go("home"); wkOpen(null); if (then) setTimeout(then, 400); return }

@@ -70,7 +70,7 @@ dialog::backdrop{background:#000a}
 <header><div class="brand">SOLUTIONS <b>ANALYTICS</b></div><span class="tag">ADMIN</span><span class="sp"></span><a href="app.html">Open app</a><button class="l" id="out">Log out</button></header>
 <div id="gate" class="gate hide"></div>
 <div id="ui" class="hide">
-<nav class="tabs"><button data-t="schools" class="on">Schools</button><button data-t="users">Users</button><button data-t="leads">Demo requests</button><button data-t="stad">Stadiums</button></nav>
+<nav class="tabs"><button data-t="schools" class="on">Schools</button><button data-t="users">Users</button><button data-t="leads">Demo requests</button><button data-t="stad">Stadiums</button><button data-t="usage">Usage</button></nav>
 <main>
 <section id="t-schools">
   <div class="card"><h2>New school</h2>
@@ -101,6 +101,12 @@ dialog::backdrop{background:#000a}
     <div class="se-r"><input id="txFind" class="se-t" style="max-width:320px" placeholder="Find a school"></div>
     <div class="wrap"><table class="se-tb"><thead><tr><th>School</th><th>City</th><th>Stadium</th><th>Address</th><th></th></tr></thead><tbody id="txRows"></tbody></table></div>
   </div>
+</section>
+<section id="t-usage" class="hide">
+  <div class="card"><h2>Usage <span class="se-n" id="usNote"></span></h2>
+    <div class="se-r"><button class="se-b" data-us="7">7 days</button><button class="se-b pri" data-us="30">30 days</button><button class="se-b" data-us="365">Season</button></div>
+    <div class="wrap"><table><thead><tr><th>What</th><th>Count</th></tr></thead><tbody id="usRows"></tbody></table></div>
+    <p class="mute" style="font-size:13px">Anonymous counts: one per page or role per browser session. Pages on localhost aren't counted.</p></div>
 </section>
 <section id="t-leads" class="hide">
   <div class="card"><h2>Demo requests</h2><div class="wrap"><table><thead><tr><th>When</th><th>Name</th><th>School</th><th>Contact</th><th>Note</th><th></th></tr></thead><tbody id="leadRows"></tbody></table></div></div>
@@ -277,8 +283,22 @@ $("txFile").onchange=function(){var f=$("txFile").files[0];if(!f)return;f.text()
 $("txFind").oninput=txRender;
 document.addEventListener("click",function(e){var b=e.target.closest("[data-txd],#txSave");if(!b)return;if(b.id==="txSave"){txSave();return}var k=b.dataset.txd;api("venues/_tx/"+k,"DELETE").then(function(){delete TX[k];txRender()})});
 document.addEventListener("change",function(e){var i=e.target;if(i.dataset.txs||i.dataset.txa){var k=i.dataset.txs||i.dataset.txa,f=i.dataset.txs?"s":"a";api("venues/_tx/"+k+"/"+f,"PUT",i.value.trim()).then(function(){TX[k][f]=i.value.trim();$("txMsg").textContent="Saved "+(TX[k].n||k)+"."})}});
-document.querySelectorAll("nav.tabs button").forEach(function(b){b.onclick=function(){document.querySelectorAll("nav.tabs button").forEach(function(x){x.classList.toggle("on",x===b)});if(b.dataset.t==="stad")txLoad();["schools","users","leads","stad"].forEach(function(t){$("t-"+t).classList.toggle("hide",t!==b.dataset.t)})}});
+document.querySelectorAll("nav.tabs button").forEach(function(b){b.onclick=function(){document.querySelectorAll("nav.tabs button").forEach(function(x){x.classList.toggle("on",x===b)});if(b.dataset.t==="stad")txLoad();if(b.dataset.t==="usage")usLoad(US_D);["schools","users","leads","stad","usage"].forEach(function(t){$("t-"+t).classList.toggle("hide",t!==b.dataset.t)})}});
 var S={schools:{},members:{},users:{},leads:{},games:{}};
+var US_D=30;
+function usName(k){var demo=/^demo_/.test(k);k=k.replace(/^demo_/,"");var m=/^(page|role|go)_(.+)$/.exec(k)||[0,"",k];
+  return(demo?"Demo · ":"")+({page:"Page: ",role:"Role tried: ",go:"Opened: "}[m[1]]||"")+m[2].replace(/_/g," ")}
+function usLoad(days){US_D=days;document.querySelectorAll("[data-us]").forEach(function(b){b.classList.toggle("pri",+b.dataset.us===days)});
+  var from=new Date(Date.now()-(days-1)*864e5),f=from.getFullYear()+"-"+("0"+(from.getMonth()+1)).slice(-2)+"-"+("0"+from.getDate()).slice(-2);
+  $("usRows").innerHTML="<tr><td class='mute'>Loading…</td></tr>";
+  solToken().then(function(t){return fetch(SOL_DB+"/usage.json?orderBy=%22$key%22&startAt=%22"+f+"%22&auth="+encodeURIComponent(t)).then(function(r){return r.json()})}).then(function(u){
+    u=u&&!u.error?u:{};var tot={},dv=0,demo=0;Object.keys(u).forEach(function(d){Object.keys(u[d]||{}).forEach(function(k){tot[k]=(tot[k]||0)+(+u[d][k]||0)})});
+    Object.keys(tot).forEach(function(k){if(k==="page_demo")dv+=tot[k];if(/^demo_/.test(k))demo+=tot[k]});
+    $("usNote").textContent=Object.keys(u).length+" days with activity · "+dv+" demo page visits";
+    var ks=Object.keys(tot).sort(function(a,b){return tot[b]-tot[a]});
+    $("usRows").innerHTML=ks.length?ks.map(function(k){return"<tr><td>"+esc(usName(k))+"</td><td><b>"+tot[k]+"</b></td></tr>"}).join(""):"<tr><td class='mute'>No visits counted yet.</td><td></td></tr>"},
+    function(e){$("usRows").innerHTML="<tr><td class='mute'>Couldn't load: "+esc(e.message)+"</td></tr>"})}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-us]");if(b)usLoad(+b.dataset.us)});
 function loadAll(){
   return Promise.all([api("schools","GET").catch(function(){return null}),api("members").catch(function(){return null}),api("users").catch(function(){return null}),api("leads").catch(function(){return null})]).then(function(r){
     var sc=r[0]||{};S.schools={};S.games={};S.sched={};S.plans={};Object.keys(sc).forEach(function(k){S.schools[k]=(sc[k]&&sc[k].profile)||{};S.plans[k]=(sc[k]&&sc[k].plan)||null;S.games[k]=gamesOf((sc[k]&&sc[k].games)||{});S.sched[k]=(sc[k]&&sc[k].schedule)||[]});

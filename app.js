@@ -260,6 +260,11 @@
   };
   if (!IS_HOME) { DEF_LISTS.form = ""; DEF_LISTS.run = ""; DEF_LISTS.pass = ""; DEF_LISTS.rpo = ""; DEF_LISTS.motion = ""; DEF_LISTS.front = "4-3 OVER, 4-3 UNDER, 3-4 ODD, TITE, BEAR, EAGLE"; DEF_LISTS.cov = "0, 1, 2, 3, 4, 6, ?"; DEF_LISTS.blitz = "MIKE A-GAP, NICKEL SIDE, FIRE ZONE, OTHER" }
   var RESULTS = ["Rush", "Complete", "Incomplete", "Scramble", "Sack", "Interception", "Fumble", "Penalty"];
+  var RES_7V7 = ["Complete", "Incomplete", "Interception", "Penalty"];
+  function gtype() { return S.gtype === "scrim" || S.gtype === "7v7" ? S.gtype : "game" }
+  function resList() { return gtype() === "7v7" ? RES_7V7 : RESULTS }
+  var GT_BUILT = null;
+  function gtApply() { var t = gtype(); if (GT_BUILT !== null && GT_BUILT !== t && typeof buildChips === "function") buildChips(); GT_BUILT = t; if ($("sStart") && document.activeElement !== $("sStart")) $("sStart").value = S.start; document.body.classList.toggle("gt-scrim", t === "scrim"); document.body.classList.toggle("gt-7v7", t === "7v7"); var g = $("gtTag"); if (!g) { var h = document.querySelector("header .brand, header h1, header"); if (h) { g = document.createElement("span"); g.id = "gtTag"; h.appendChild(g) } } if (g) g.textContent = t === "7v7" ? "7-ON-7" : t === "scrim" ? "SCRIMMAGE" : "" }
   var NEG = { Sack: 1, Interception: 1, Fumble: 1, Penalty: 1, Incomplete: 1 };
 
   function fresh_() {
@@ -588,7 +593,7 @@
   function setSeason(k) { if (!k || k.length < 16) return; try { localStorage.setItem(SEASON_KEY, k) } catch (e) {} }
   function today() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") }
   function listUrl(code) { return dbBase() + "/games/" + encodeURIComponent(seasonKey(true)) + "/list" + (code ? "/" + encodeURIComponent(code) : "") + ".json" + (ONLINE ? solAuthQ() : "") }
-  function indexEntry() { var e = { opp: S.opp || "Opponent", date: S.gameDate || today(), us: ourScore(), them: S.oppScore || 0, plays: plays().length, updated: Date.now() }; if (S.lock) e.lock = S.lock; if (S.gc) e.gc = S.gc; if (S.final) { e.final = 1; e.us = +S.final.us || 0; e.them = +S.final.them || 0 } return e }
+  function indexEntry() { var e = { opp: S.opp || "Opponent", date: S.gameDate || today(), us: ourScore(), them: S.oppScore || 0, plays: plays().length, updated: Date.now() }; if (S.lock) e.lock = S.lock; if (S.gc) e.gc = S.gc; if (gtype() !== "game") e.gt = gtype(); if (S.final) { e.final = 1; e.us = +S.final.us || 0; e.them = +S.final.them || 0 } return e }
   var lastIdx = null;
   function updateIndex() {
     if (!SY.cfg || S.example || SY.cfg.code === PRACTICE) return;
@@ -988,7 +993,7 @@
     chipRow($("cFront"), list("front"), "front");
     chipRow($("cCov"), list("cov"), "cov", { label: function (v) { return /^\d$/.test(v) ? "Cov " + v : v } });
     chipRow($("cBlitz"), ["No"].concat(list("blitz")), "blitz", { onPick: function (v) { pick.blitz = v } });
-    chipRow($("cRes"), RESULTS.concat(["TD"]), "res", { neg: true, onPick: function (v) {
+    chipRow($("cRes"), resList().concat(["TD"]), "res", { neg: true, onPick: function (v) {
       if (v === "TD") pick.td = !pick.td; else pick.res = pick.res === v ? null : v;
       if (v === "Incomplete" || v === "Interception") $("gain").value = 0;
       var role = playerRole(pick.res);
@@ -2620,7 +2625,7 @@
     $("penModal").hidden = true; save(); renderAll();
     toast("Penalty: " + pen.n + (pen.side === "O" ? " on us" : pen.side === "X" ? "" : " on them") + " → " + ddText(S.cur));
   }
-  function newSeries(c) { c.series += 1; c.dn = 0; c.dist = 10; c.yl = +S.start || -30; c.hash = "M"; c.ready = false }
+  function newSeries(c) { c.series += 1; c.dn = 0; c.dist = 10; c.yl = +S.start || (gtype() === "7v7" ? -40 : -30); c.hash = "M"; c.ready = false }
   function advance(s) {
     var c = S.cur;
     if (s.res === "Penalty") { if (s.pen) applyPen(c, s.pen); return }
@@ -4733,10 +4738,10 @@
   }
   function renderSetup() {
     $("lRoster").value = rosterText();
-    $("sOpp").value = S.opp; $("sPre").value = S.pre || ""; $("sStart").value = S.start; $("sMode").value = S.dmode === "full" ? "full" : "fast";
+    $("sOpp").value = S.opp; $("sPre").value = S.pre || ""; $("sStart").value = S.start; if ($("sType")) $("sType").value = gtype(); $("sMode").value = S.dmode === "full" ? "full" : "fast";
     ["form", "run", "pass", "rpo", "motion", "front", "cov", "blitz"].forEach(function (k) { $("l" + k[0].toUpperCase() + k.slice(1)).value = list(k) });
   }
-  function renderAll() { refreshSheet(); renderHead(); renderClock(); renderWP(); renderScore(); renderChips(); renderReport(); renderLog(); renderDrives(); renderLive(); finalApply(); practiceApply() }
+  function renderAll() { gtApply(); refreshSheet(); renderHead(); renderClock(); renderWP(); renderScore(); renderChips(); renderReport(); renderLog(); renderDrives(); renderLive(); finalApply(); practiceApply() }
 
   function csv() {
     var cols = ["PLAY #", "ODK", "QTR", "SERIES", "DN", "DIST", "YARD LN", "PLAY TYPE", "RESULT", "GN/LS", "HASH", "O FORMATION", "MOTION", "RUN FAMILY", "PASS FAMILY", "RPO", "FRONT", "BLITZ", "COVERAGE", "MFC/MFO/0", "BOX", "TARGET", "BALL CARRIER", "QB", "TEAM"];
@@ -4910,9 +4915,13 @@
   $("clearExample").addEventListener("click", function () { var o = S.opp, l = S.lists; S = fresh(); S.opp = o; S.lists = l; save(); renderAll(); toast("Ready for kickoff") });
   $("newGame").addEventListener("click", function () { $("newGameConfirm").hidden = false });
   $("newGameNo").addEventListener("click", function () { $("newGameConfirm").hidden = true });
-  $("newGameYes").addEventListener("click", function () { var o = S.opp, l = S.lists, pre = S.pre, st = S.start; S = fresh(); S.opp = o; S.lists = l; S.pre = pre; S.start = st; S.cur.yl = +st || -30; save(); $("newGameConfirm").hidden = true; renderAll(); toast("New game started") });
+  $("newGameYes").addEventListener("click", function () { var o = S.opp, l = S.lists, pre = S.pre, st = S.start, gt = S.gtype; S = fresh(); S.opp = o; S.lists = l; S.pre = pre; S.start = st; S.gtype = gt; S.cur.yl = +st || (gt === "7v7" ? -40 : -30); save(); $("newGameConfirm").hidden = true; renderAll(); toast("New game started") });
   ["sOpp", "sPre", "sStart"].forEach(function (id) { $(id).addEventListener("change", function () {
     S.opp = $("sOpp").value.trim() || "Opponent"; S.pre = $("sPre").value; var st = parseInt($("sStart").value, 10); S.start = isNaN(st) ? -30 : st; save(); renderAll() }) });
+  if ($("sType")) $("sType").addEventListener("change", function () { var was = gtype(); S.gtype = $("sType").value; var t = gtype();
+    if (t === "7v7" && (S.start === -30 || S.start == null)) S.start = -40; else if (was === "7v7" && S.start === -40) S.start = -30;
+    if (!S.snaps.length) S.cur.yl = +S.start || -30;
+    save(); renderAll(); toast(t === "7v7" ? "7-on-7: passes only, no clock or kicks" : t === "scrim" ? "Scrimmage: no clock or win chance, kept out of season stats" : "Regular game") });
   $("saveLists").addEventListener("click", function () {
     ["form", "run", "pass", "rpo", "motion", "front", "cov", "blitz"].forEach(function (k) { S.lists[k] = $("l" + k[0].toUpperCase() + k.slice(1)).value });
     try { localStorage.setItem(ROSTER_KEY, $("lRoster").value) } catch (e) {}
@@ -5055,7 +5064,7 @@
     $("wkPractice").addEventListener("click", function () { if (typeof openPractice === "function") openPractice() });
   })();
   (function () {
-    var G = { "Missing tags": "dev", "Call sheet view": "dev", "Chart input": "dev", "Season backup": "school", "Lock mode": "school", "School profile": "school" };
+    var G = { "Missing tags": "dev", "Call sheet view": "dev", "Chart input": "dev", "Season backup": "school", "Lock mode": "school", "School profile": "school", "Coaches": "school" };
     document.querySelectorAll('#v-setup .panel[data-area="settings"]').forEach(function (p) {
       var h = p.querySelector("h3"), t = h ? (h.childNodes[0] ? h.childNodes[0].textContent : h.textContent).trim() : "";
       p.dataset.grp = G[t] || "game";
@@ -5102,6 +5111,30 @@
   if (ONLINE || DEMO) { $("tmUs").textContent = SCHOOL_NAME_H; if (!IS_HOME) { STADIUM = drawnStadium(/^#[0-9a-f]{6}$/i.test(SCHOOL.color || "") ? SCHOOL.color : "#3a7bd5"); $("fvStadium").textContent = "Field view"; renderAll() } }
   if (TH) { var lift = function (h, t) { var n = parseInt(h.slice(1), 16), m = function (v) { return Math.round(v + (255 - v) * t) }; return "#" + [m(n >> 16), m((n >> 8) & 255), m(n & 255)].map(function (v) { return v.toString(16).padStart(2, "0") }).join("") };
     var hi = TH.on === "#ffffff" ? lift(TH.c1, .45) : TH.c1, hv = $("v-home").style; hv.setProperty("--hi", hi); hv.setProperty("--ice", hi); document.documentElement.style.setProperty("--school-hi", hi); document.documentElement.style.setProperty("--on-hi", "#0b0c0f"); document.querySelector("header").style.borderBottomColor = TH.c1 }
+  // ---------- invite coaches: a one-time join link for this school ----------
+  if (ONLINE && ACC && ACC.school && !LOCK.on) (function () {
+    $("invPanel").hidden = false;
+    var base = SOL_DB, mine = function () { return solToken().then(function (t) { return "?auth=" + encodeURIComponent(t) }) };
+    var linkOf = function (c) { return location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html#join=" + c };
+    function draw(L) {
+      var ks = Object.keys(L || {}).filter(function (k) { return L[k] && !L[k].used && Date.now() - (L[k].at || 0) < 14 * 864e5 }).sort(function (a, b) { return L[b].at - L[a].at });
+      var used = Object.keys(L || {}).filter(function (k) { return L[k] && L[k].used });
+      $("invOut").innerHTML = (ks.length ? ks.map(function (k) { return "<div class='invrow'><input readonly value='" + esc(linkOf(k)) + "' aria-label='Invite link' onclick='this.select()'><button class='btn' data-invcopy='" + k + "'>Copy</button><button class='btn' data-invdel='" + k + "'>Cancel</button><small>made " + new Date(L[k].at).toLocaleDateString() + "</small></div>" }).join("") : "<p class='note' style='margin:0'>No open invites.</p>") +
+        (used.length ? "<p class='note' style='margin:6px 0 0'>" + used.length + " invite" + (used.length === 1 ? "" : "s") + " already used.</p>" : "");
+      $("invOut").querySelectorAll("[data-invcopy]").forEach(function (b) { b.addEventListener("click", function () { var u = linkOf(b.dataset.invcopy); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast("Invite link copied") }, function () { toast(u) }) }) });
+      $("invOut").querySelectorAll("[data-invdel]").forEach(function (b) { b.addEventListener("click", function () { var c = b.dataset.invdel; mine().then(function (q) { return Promise.all([fetch(base + "/invites/" + c + ".json" + q, { method: "DELETE" }), fetch(solSchoolBase() + "/invites/" + c + ".json" + q, { method: "DELETE" })]) }).then(function () { toast("Invite canceled"); load() }, function () { toast("Couldn't cancel. Check the connection.") }) }) });
+    }
+    function load() { mine().then(function (q) { return fetch(solSchoolBase() + "/invites.json" + q) }).then(function (r) { return r.ok ? r.json() : null }).then(draw, function () { draw(null) }) }
+    $("invNew").addEventListener("click", function () {
+      var c = ""; var A = "abcdefghjkmnpqrstuvwxyz23456789", R = new Uint32Array(24); crypto.getRandomValues(R); R.forEach(function (x) { c += A[x % A.length] });
+      var inv = { school: ACC.school, by: ACC.uid, at: Date.now(), name: SCHOOL_NAME_H };
+      mine().then(function (q) {
+        return fetch(base + "/invites/" + c + ".json" + q, { method: "PUT", body: JSON.stringify(inv) }).then(function (r) { if (!r.ok) throw r.status; return fetch(solSchoolBase() + "/invites/" + c + ".json" + q, { method: "PUT", body: JSON.stringify({ at: inv.at, by: ACC.uid }) }) });
+      }).then(function () { var u = linkOf(c); if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { toast("Invite link made and copied") }, function () { toast("Invite link made") }); else toast("Invite link made"); load() },
+        function (e) { toast(e === 401 || e === 403 ? "Invites need the new database rules turned on first (see the note from Solutions)." : "Couldn't make an invite. Check the connection.") });
+    });
+    load();
+  })();
   if (ONLINE) {
     $("profPanel").hidden = false; $("pfColor2").value = /^#[0-9a-f]{6}$/i.test(PROF.color2 || "") ? PROF.color2 : "#ffffff"; $("pfName").value = SCHOOL_NAME_H; $("pfMascot").value = PROF.mascot || ""; $("pfColor").value = /^#[0-9a-f]{6}$/i.test(SCHOOL.color) ? SCHOOL.color : "#e0302a"; $("pfPrev").src = PROF.logo || ""; $("pfWho").textContent = (ACC.email || "") + " · school " + ACC.school;
     var newLogo = null;

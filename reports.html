@@ -1658,7 +1658,7 @@ details.more > .rail { margin-top: 8px }
       if (typeof sk !== "string" || !sk) return [];
       return wkGet("/games/" + encodeURIComponent(sk) + "/list").then(function (L) {
         L = L || {}; var realDay = {}; Object.keys(L).forEach(function (c) { if (L[c] && L[c].real && !L[c].unfiled) realDay[L[c].date] = 1 });
-        var codes = Object.keys(L).filter(function (c) { var e = L[c] || {}; return e.plays && !e.unfiled && !(realDay[e.date] && !e.real) && (!beforeDate || (e.date || "") < beforeDate) });
+        var codes = Object.keys(L).filter(function (c) { var e = L[c] || {}; return e.plays && !e.unfiled && !e.gt && !(realDay[e.date] && !e.real) && (!beforeDate || (e.date || "") < beforeDate) });
         SIM.games = codes.length; SIM.list = L;
         return Promise.all(codes.map(function (c) { return wkGet("/games/" + encodeURIComponent(c) + "/snaps").then(function (d) { return Object.keys(d || {}).map(function (id) { var x = d[id]; if (typeof x === "string") { try { x = JSON.parse(x) } catch (e) { return null } } if (x) { x.id = id; x.gid = c } return x }).filter(Boolean) }) }));
       }).then(function (arrs) { var all = []; (arrs || []).forEach(function (a) { all = all.concat(a) }); return all });
@@ -2516,4 +2516,5 @@ details.more > .rail { margin-top: 8px }
 <script src="nav.js"></script>
 <script src="plan.js"></script>
 <script>if (window.SolPlan && !window.MOCK_DATA) SolPlan.gate("reports");</script>
+<script src="usage.js" defer></script>
 </body></html>

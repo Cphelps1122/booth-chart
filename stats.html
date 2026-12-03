@@ -305,7 +305,7 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
       if (dev.sync && dev.sync.code && dev.sync.code !== "practice" && !L[dev.sync.code]) L[dev.sync.code] = { opp: "", date: "", us: 0, them: 0 }; // the game open on this device, even if it never made the list
       // only real games count: skip Unfiled games, and on a week that has a real game skip the extras
       var realDay = {}; Object.keys(L).forEach(function (c) { if (L[c].real && !L[c].unfiled) realDay[L[c].date] = 1 });
-      Object.keys(L).forEach(function (c) { var e = L[c]; if (e.unfiled || (realDay[e.date] && !e.real)) { DIAG.push("skipped " + c.slice(0, 8) + "… (" + (e.unfiled ? "unfiled" : "extra game that week") + ")"); delete L[c] } });
+      Object.keys(L).forEach(function (c) { var e = L[c]; if (e.unfiled || e.gt || (realDay[e.date] && !e.real)) { DIAG.push("skipped " + c.slice(0, 8) + "… (" + (e.unfiled ? "unfiled" : e.gt ? (e.gt === "7v7" ? "7-on-7" : "scrimmage") : "extra game that week") + ")"); delete L[c] } });
       var codes = Object.keys(L);
       $("loadNote").textContent = codes.length ? "Loading " + codes.length + " game" + (codes.length === 1 ? "" : "s") + "…" : "";
       return Promise.all(codes.map(function (code) {
@@ -387,4 +387,5 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
 })();
 </script>
 <script src="nav.js"></script>
+<script src="usage.js" defer></script>
 </body></html>

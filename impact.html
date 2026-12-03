@@ -397,20 +397,47 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
     return { a: a, rows: rows, inR: rows.filter(function (r) { return r.inR }).length, lookHit: lookHit, lookN: lookN, lookRows: lookRows, best: st(Bp), other: st(Op), f: f };
   }
   // training: every graded game nudges the next sim's yards a play toward what really happened
-  function simCalibrate() {
-    var G = GAMES.filter(function (g) { return g.sv && g.final && g.sv.a.n >= 20 });
-    if (!G.length || !ONLINE) return;
-    var errs = G.map(function (g) { var used = (g.sim.cal && g.sim.cal.g) || 0; return g.sv.a.ypp - (g.sim.tend.ypp.m - used) });
-    var avg = function (A, d) { return Math.round(d * A.reduce(function (t, e) { return t + e }, 0) / (A.length + 2)) / d }, U = function (g, k) { return (g.sim.cal && g.sim.cal[k]) || 0 };
-    // besides yards a play: efficient plays, 3rd down, explosives and turnovers, each as real minus forecast (forecast taken without what it had already learned)
-    var perPlay = function (b, plays) { return b && plays && plays.m ? b.m / plays.m : null };
-    var ef = G.map(function (g) { return g.sv.a.eff - (g.sim.tend.eff.m - U(g, "ef")) });
-    var t3 = G.filter(function (g) { return g.sv.a.third != null && g.sim.tend.third }).map(function (g) { return g.sv.a.third - (g.sim.tend.third.m - U(g, "t3")) });
-    var ex = G.map(function (g) { var s = perPlay(g.sim.tend.expl, g.sim.tend.plays); return s == null ? 0 : g.sv.a.expl / g.sv.a.n - (s - U(g, "ex")) });
-    var to = G.map(function (g) { var s = perPlay(g.sim.tend.to, g.sim.tend.plays); return s == null ? 0 : g.sv.a.to / g.sv.a.n - (s - U(g, "to")) });
-    var cal = { g: avg(errs, 100), ef: avg(ef, 10), t3: t3.length ? avg(t3, 10) : 0, ex: avg(ex, 1000), to: avg(to, 1000), n: G.length, at: Date.now() };
-    get("/simCal").then(function (cur) { if (cur && cur.n === cal.n && ["g", "ef", "t3", "ex", "to"].every(function (k) { return Math.abs((cur[k] || 0) - cal[k]) < 0.001 })) return; return solToken().then(function (t) { return fetch(SOL_DB + "/schools/" + encodeURIComponent(ACC.school) + "/simCal.json?auth=" + encodeURIComponent(t), { method: "PUT", body: JSON.stringify(cal) }) }) }).catch(function () {});
+  // training: every graded game, and every past game replayed from Reports (Solutions or Hudl), nudges the next sim toward what really happened.
+  // A replayed game is a fresh forecast with nothing learned, so its miss counts as is; a graded game's saved forecast has what it had learned taken back out.
+  var SIMREP = {}, SIMOFF = {};
+  function simLearnSet() {
+    var out = [], seen = {};
+    Object.keys(SIMREP).sort().forEach(function (d) { var r = SIMREP[d]; if (!r || !r.f || !r.a) return; seen[d] = 1;
+      out.push({ key: d, date: d, opp: r.opp, src: r.src === "hudl" ? "Hudl" : "Solutions", how: "replayed", off: !!SIMOFF[d], n: r.n,
+        e: { g: r.a.ypp - r.f.ypp, ef: r.a.eff - r.f.eff, t3: r.a.third != null && r.f.third != null ? r.a.third - r.f.third : null, ex: r.a.ex - r.f.ex, to: r.a.to - r.f.to, pd: r.a.ppd - r.f.ppd }, fp: r.f.pts, ap: r.a.pts, lo: r.f.lo, hi: r.f.hi }) });
+    GAMES.filter(function (g) { return g.sv && g.final && g.sv.a.n >= 20 && !seen[g.date] }).forEach(function (g) {
+      var U = function (k) { return (g.sim.cal && g.sim.cal[k]) || 0 }, T = g.sim.tend, A = g.sv.a, pp = function (b) { return b && T.plays && T.plays.m ? b.m / T.plays.m : null };
+      out.push({ key: g.date || g.code, date: g.date, opp: g.opp, src: "Solutions", how: "graded", off: !!SIMOFF[g.date || g.code], n: A.n,
+        e: { g: A.ypp - (T.ypp.m - U("g")), ef: A.eff - (T.eff.m - U("ef")), t3: A.third != null && T.third ? A.third - (T.third.m - U("t3")) : null, ex: pp(T.expl) == null ? 0 : A.expl / A.n - (pp(T.expl) - U("ex")), to: pp(T.to) == null ? 0 : A.to / A.n - (pp(T.to) - U("to")), pd: T.ppd ? A.ppd - (T.ppd.m - U("pd")) : null } });
+    });
+    return out;
   }
+  function simCalibrate() {
+    if (!ONLINE) return;
+    var L = simLearnSet().filter(function (x) { return !x.off }); if (!L.length) return;
+    // later games count more: the newest half of the list counts double
+    var W = L.map(function (x, i) { return i >= L.length / 2 ? 2 : 1 });
+    var avg = function (k, d) { var t = 0, w = 0; L.forEach(function (x, i) { var v = x.e[k]; if (v == null || !isFinite(v)) return; t += v * W[i]; w += W[i] }); return w ? Math.round(d * t / (w + 2)) / d : 0 };
+    var cal = { g: avg("g", 100), ef: avg("ef", 10), t3: avg("t3", 10), ex: avg("ex", 1000), to: avg("to", 1000), pd: avg("pd", 100), n: L.length, hudl: L.filter(function (x) { return x.src === "Hudl" }).length, at: Date.now() };
+    get("/simCal").then(function (cur) { if (cur && cur.n === cal.n && ["g", "ef", "t3", "ex", "to", "pd"].every(function (k) { return Math.abs((cur[k] || 0) - cal[k]) < 0.001 })) return; return solToken().then(function (t) { return fetch(SOL_DB + "/schools/" + encodeURIComponent(ACC.school) + "/simCal.json?auth=" + encodeURIComponent(t), { method: "PUT", body: JSON.stringify(cal) }) }) }).catch(function () {});
+  }
+  function simPutOff(key, off) { SIMOFF[key] = off || undefined; if (!off) delete SIMOFF[key]; solToken().then(function (t) { return fetch(SOL_DB + "/schools/" + encodeURIComponent(ACC.school) + "/simLearnOff/" + encodeURIComponent(key) + ".json?auth=" + encodeURIComponent(t), { method: "PUT", body: JSON.stringify(off ? true : null) }) }).then(function () { simCalibrate() }).catch(function () {}) }
+  // the sim's season record: how close its forecasts have been, and whether that's getting better
+  function simRecordHTML() {
+    var L = simLearnSet(); if (!L.length) return "<section class='panel'><h2>What the sim learns from</h2><p class='note'>Nothing yet. Grade a game charted in Solutions, or open Reports → Pregame Sim and tap <b>Learn from past games</b> to replay last season's Hudl games.</p></section>";
+    var on = L.filter(function (x) { return !x.off }), miss = function (A) { var B = A.filter(function (x) { return isFinite(x.e.g) }); return B.length ? B.reduce(function (t, x) { return t + Math.abs(x.e.g) }, 0) / B.length : null };
+    var half = Math.floor(on.length / 2), m1 = miss(on.slice(0, half)), m2 = miss(on.slice(half)), pts = on.filter(function (x) { return x.fp != null && x.ap != null }), inR = pts.filter(function (x) { return x.ap >= x.lo && x.ap <= x.hi }).length;
+    var h = "<section class='panel'><h2>What the sim learns from <small>" + on.length + " of " + L.length + " games count · " + L.filter(function (x) { return x.src === "Hudl" }).length + " from Hudl</small></h2>";
+    h += "<div class='kpis'><div class='kpi'><b>" + (miss(on) == null ? "–" : miss(on).toFixed(1)) + "</b><span>yards a play off, on average</span></div>" +
+      (pts.length ? "<div class='kpi'><b>" + inR + "/" + pts.length + "</b><span>final points inside its range</span></div>" : "") +
+      (m1 != null && m2 != null && half >= 2 ? "<div class='kpi'><b>" + (m2 < m1 ? "Better" : m2 > m1 + 0.2 ? "Worse" : "Steady") + "</b><span>" + m1.toFixed(1) + " → " + m2.toFixed(1) + " yards off, early games vs recent</span></div>" : "") + "</div>";
+    var f1 = function (v, d, u) { return v == null || !isFinite(v) ? "–" : (v > 0 ? "+" : "") + v.toFixed(d) + (u || "") };
+    h += "<div class='tbl'><table><tr><th>Counts</th><th>Game</th><th>From</th><th>Yards a play</th><th>Efficient</th><th>Points a drive</th><th>Points</th></tr>" + L.map(function (x) {
+      return "<tr><td><input type='checkbox' data-simoff='" + esc(x.key) + "'" + (x.off ? "" : " checked") + (CANFIX ? "" : " disabled") + " aria-label='Learn from this game'></td><td><b>" + esc(x.opp || "") + "</b> <small>" + esc(x.date || "") + "</small></td><td>" + x.src + " <small>" + x.how + "</small></td><td>" + f1(x.e.g, 1) + "</td><td>" + f1(x.e.ef, 0, "%") + "</td><td>" + f1(x.e.pd, 2) + "</td><td>" + (x.fp != null ? x.fp + " → " + x.ap : "–") + "</td></tr>" }).join("") +
+      "</table></div><p class='note'>Each number is real minus forecast: + means we did better than the sim said. Uncheck a game that shouldn't teach it (a blowout with backups, a JV night, bad film). Recent games count double.</p></section>";
+    return h;
+  }
+
   // The predictor learns: how far each model's pregame score was off, averaged over our finished games.
   // A week's saved prediction can be rewritten after the game, so one only counts when it is known to pre-date kickoff.
   var PCAL = null;
@@ -456,6 +483,7 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
       "<div class='tbl'><table><tr><th>Game</th><th>Final</th><th>Pick</th><th></th><th>Why</th></tr>" + rows + "</table></div>" +
       "<p class='note'>A pick counts when it was locked at the first snap, or saved before kickoff that night. Open Reports → Matchup Predictor during the week and it saves itself.</p></section>";
   }
+  function simOffWire() { $("out").querySelectorAll("[data-simoff]").forEach(function (c) { c.addEventListener("change", function () { simPutOff(c.dataset.simoff, !c.checked); setTimeout(render, 50) }) }) }
   function pokWire() {
     $("out").querySelectorAll("button[data-pok]").forEach(function (b) { b.addEventListener("click", function () {
       var d = b.dataset.pok, on = b.dataset.on === "1"; b.disabled = true;
@@ -514,7 +542,7 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
     }).then(function (G) {
       GAMES = (G || []).filter(function (g) { return g.off.length }).sort(function (a, b) { return a.date.localeCompare(b.date) });
       GAMES.forEach(function (g) { g.gr = gradeGame(g); g.dec = decisions(g); g.nc = nextCall(g); g.q = quality(g); g.sv = simVsActual(g) });
-      return Promise.all([get("/predOk"), get("/locks/" + encodeURIComponent(ACC.uid || "_"))]).then(function (X) { POK = (X[0] && typeof X[0] === "object") ? X[0] : {}; CANFIX = X[1] !== true; }, function () {}).then(function () {
+      return Promise.all([get("/predOk"), get("/locks/" + encodeURIComponent(ACC.uid || "_")), get("/simReplay"), get("/simLearnOff")]).then(function (X) { POK = (X[0] && typeof X[0] === "object") ? X[0] : {}; CANFIX = X[1] !== true; SIMREP = (X[2] && typeof X[2] === "object") ? X[2] : {}; SIMOFF = (X[3] && typeof X[3] === "object") ? X[3] : {} }, function () {}).then(function () {
       simCalibrate(); predCalibrate();
       var ss = GAMES.map(function (g) { return g.season }).filter(function (v, i, a) { return a.indexOf(v) === i }).sort().reverse();
       var selG = SEL && GAMES.filter(function (g) { return g.code === SEL })[0];
@@ -543,7 +571,7 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
       return "<button type='button' data-g='" + esc(g.code) + "' aria-pressed='" + (SEL === g.code) + "'>" + esc(g.opp) + "<small>" + nice(g.date) + " · " + (res(g) ? res(g).toUpperCase() + " " : "") + g.us + "–" + g.them + (g.gr.score != null ? " · scout " + g.gr.score + "%" : "") + "</small></button>" }).join("");
     $("gameSeg").querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { SEL = b.dataset.g || null; try { history.replaceState(null, "", SEL ? "?game=" + encodeURIComponent(SEL) : location.pathname) } catch (e) {} render(); window.scrollTo(0, 0) }) });
     if (!G.length) { $("out").innerHTML = "<div class='panel empty'>No charted games yet. Chart a game and tap End game to grade it.</div>"; return }
-    PLR = []; $("out").innerHTML = SEL ? gameHTML(G.filter(function (g) { return g.code === SEL })[0]) : seasonHTML(G); plWire(); pokWire();
+    PLR = []; $("out").innerHTML = SEL ? gameHTML(G.filter(function (g) { return g.code === SEL })[0]) : seasonHTML(G); plWire(); pokWire(); simOffWire();
   }
   function ncLine(n) {
     if (!n.tracked) return null;
@@ -647,7 +675,7 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
       k(pr.length ? right + "/" + pr.length : "–", "Projection picked winner", mErr != null ? "off by " + mErr.toFixed(1) + " pts a game" : "needs Matchup Predictor") +
       k(pcs(Q.look, Q.n), "Snaps with their look tagged", Q.n + " plays charted") +
       (function () { var SG = G.filter(function (g) { return g.sv }), inR = SG.reduce(function (t, g) { return t + g.sv.inR }, 0), tot = SG.reduce(function (t, g) { return t + g.sv.rows.length }, 0); return k(tot ? pcs(inR, tot) : "–", "Sim forecasts in range", SG.length ? SG.length + " game" + (SG.length === 1 ? "" : "s") + " with a pregame sim" : "run Pregame Sim on Reports") })() + "</div>";
-    h += modelsSeasonHTML(G); h += predWhyHTML(G);
+    h += modelsSeasonHTML(G); h += simRecordHTML(); h += predWhyHTML(G);
     h += "<section class='panel'><h2>Game by game <small>tap a game above for its full postgame report</small></h2><div class='tbl'><table><tr><th>Game</th><th>Result</th><th>Projection</th><th>Scout grade</th><th>Look right</th><th>Blitz within 10</th><th>Next Call eff</th><th>Other calls eff</th><th>4th downs per chart</th><th>Sim in range</th><th>Look tagged</th></tr>" +
       G.map(function (g) { var nl = g.nc; return "<tr><td>" + esc(nice(g.date) + " " + g.opp) + "</td><td><span class='wl " + res(g) + "'>" + (res(g) ? res(g).toUpperCase() + " " : "") + g.us + "–" + g.them + "</span></td><td>" + (g.pred ? g.pred.us + "–" + g.pred.them : "–") + "</td><td>" + (g.gr.score == null ? (g.scout ? "too few tags" : "no scout") : g.gr.score + "% (" + g.gr.items.length + ")") + "</td><td>" + (g.gr.lookAcc == null ? "–" : g.gr.lookAcc + "%") + "</td><td>" + (g.gr.blitzAcc == null ? "–" : g.gr.blitzAcc + "%") + "</td><td>" + (nl.tracked ? pcs(nl.f.ef, nl.f.n) + " (" + nl.f.n + ")" : "–") + "</td><td>" + (nl.tracked ? pcs(nl.o.ef, nl.o.n) + " (" + nl.o.n + ")" : "–") + "</td><td>" + (g.dec.fourth.length ? g.dec.fourth.filter(function (x) { return x.ok }).length + "/" + g.dec.fourth.length : "–") + "</td><td>" + (g.sv ? g.sv.inR + "/" + g.sv.rows.length : "–") + "</td><td>" + pcs(g.q.look, g.q.n) + "</td></tr>" }).join("") + "</table></div></section>";
     // pitch lines

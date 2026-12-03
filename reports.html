@@ -191,6 +191,10 @@ details.more > .rail { margin-top: 8px }
 .ctab { width: 100%; border-collapse: collapse; font-size: 14px } .ctab th, .ctab td { padding: 6px 8px; border-bottom: 1px solid var(--line, #e2e5ea); text-align: right } .ctab th:first-child, .ctab td:first-child { text-align: left }
 @media (max-width: 1100px) { .tgrid { grid-template-columns: minmax(0, 1fr) } }
 .tbw-sim > .tb { background: none; padding: 0 } .simt { width: 100%; border-collapse: collapse; font-size: 13.5px } .simt th { text-align: left; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: #4a5666; padding: 6px 8px; border-bottom: 2px solid #0c1117 } .simt td { padding: 6px 8px; border-bottom: 1px solid #e3e7ec; vertical-align: top } .simt td.up { color: #15803d; font-weight: 800 } .simt td.dn { color: #b91c1c; font-weight: 800 } .simt small { color: #66717f }
+.pv-out { width: 190px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card, #fff); color: inherit; font: inherit }
+.pv-learn { font-weight: 800 }
+.pv-conf { margin-top: 10px; padding: 8px 10px; border-radius: 8px; font-size: 14px; background: rgba(110,201,38,.12) } .pv-conf.c-medium { background: rgba(242,182,50,.16) } .pv-conf.c-low { background: rgba(220,80,60,.14) }
+.pv-ends { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 8px 0 4px } .pv-ends span { min-width: 3px } .pv-ends .td, .pv-leg i.td { background: #3cb05a } .pv-ends .fg, .pv-leg i.fg { background: #5a9bea } .pv-ends .st, .pv-leg i.st { background: #9aa3ad } .pv-ends .st2, .pv-leg i.st2 { background: #c9ced4 } .pv-ends .to, .pv-leg i.to { background: #e05a4a }
 .pv-src { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 10px; font-size: 13.5px } .pv-src > span { font-weight: 700; margin-right: 4px } .pv-src button, .pv-file { font: 700 13px Barlow, sans-serif; padding: 6px 11px; border-radius: 999px; border: 1px solid #c9ccd2; background: #fff; color: #16171b; cursor: pointer } .pv-src button[aria-pressed=true] { background: #16171b; color: #fff; border-color: #16171b }
 .pv-board { background: #0c1117; color: #fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 12px } .pv-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 10px } .pv-k { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #9aa7b6; font-weight: 700 } .pv-score { font: 800 26px/1.1 Barlow, sans-serif } .pv-score b { font-size: 40px; color: #ffd400 } .pv-score span { color: #9aa7b6 } .pv-wp b { font: 800 34px Barlow, sans-serif; color: #7CFC9A }
 .pv-row { display: grid; grid-template-columns: 110px 1fr 44px; gap: 10px; align-items: center; margin: 6px 0 } .pv-lab { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .pv-num { font: 800 20px Barlow, sans-serif; text-align: right } .pv-track { position: relative; height: 16px; background: #1b2532; border-radius: 8px } .pv-band { position: absolute; top: 0; bottom: 0; border-radius: 8px; opacity: .55 } .pv-band.us { background: #2fbf71 } .pv-band.them { background: #e05252 } .pv-mid { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 2px } .pv-mid.us { background: #7CFC9A } .pv-mid.them { background: #ff9a9a } .pv-act { position: absolute; top: -7px; bottom: -7px; width: 0; border-left: 3px dashed #ffd400 }
@@ -1655,22 +1659,101 @@ details.more > .rail { margin-top: 8px }
       }).then(function (arrs) { var all = []; (arrs || []).forEach(function (a) { all = all.concat(a) }); return all });
     }).then(function (all) { SIM.our = all; SIM.ourKey = k; return all }, function () { return [] });
   }
+  // Hudl rows (from SK.load) in the sim's two shapes: a defense's film, and our offense as charted snaps
+  function simHudlD(rows) {
+    return (rows || []).filter(function (r) { return (r.type === "Run" || r.type === "Pass") && !r.pen && r.dn != null }).map(function (r) {
+      return { dn: r.dn, dist: r.dist, y: r.yl == null ? null : (r.yl < 0 ? -r.yl : r.yl === 50 ? 50 : 100 - r.yl), run: r.type === "Run", gain: r.gain || 0, shell: r.shell, cov: r.cov, front: r.front, blitz: r.blitz, res: r.resRaw, td: r.td, gid: r.gid, qtr: r.qtr, form: r.form, pers: r.pers } });
+  }
+  function simHudlO(rows) {
+    return (rows || []).filter(function (r) { return (r.type === "Run" || r.type === "Pass") && !r.pen }).map(function (p) {
+      return { dn: p.dn, dist: p.dist, yl: p.yl, pt: p.type, gain: p.gain, call: p.type === "Run" ? p.runC : p.passC, res: p.resRaw.split(",")[0].trim(), td: p.td, shell: p.shell, cov: p.cov, front: p.front, blitz: p.blitz, series: p.ser, gid: "h" + p.gid, form: p.form, pers: p.pers, carrier: p.car, target: p.tgt, qtr: p.qtr } });
+  }
+  // the date of every game our numbers come from: app games from the schedule, Hudl games as matched or set by the coach
+  function simDates() { var D = {}; Object.keys(SIM.list || {}).forEach(function (c) { var e = SIM.list[c]; if (e && e.date) D[c] = e.date }); Object.keys(SIM.hudlDates || {}).forEach(function (g) { if (SIM.hudlDates[g]) D[g] = SIM.hudlDates[g] }); return D }
+  // what each past opponent's defense allowed (from its own film), so our results against it can be put on a typical-defense scale
+  function simOppStr() { var D = simDates(), A = SIM.allowed || {}, o = {}; Object.keys(D).forEach(function (g) { var a = A[D[g]]; if (a && a.run != null) o[g] = a }); return o }
+  function simOpts(extra) { return Object.assign({ gameDates: simDates(), oppStr: simOppStr(), out: SIM.out || [] }, extra || {}) }
+  // match each Hudl game to the schedule by opponent name; a coach's choice always wins
+  function simMatchHudl(games) {
+    var saved = SIM.hudlDatesSaved || {}, L = WK.list || [], D = {};
+    (games || []).forEach(function (g) { var k = "h" + g.id; if (saved[g.name]) { D[k] = saved[g.name]; return } var n = nk(g.name || g.raw || ""); var m = n ? L.filter(function (w) { var o = nk(w.opp); return o && (o === n || o.indexOf(n) >= 0 || n.indexOf(o) >= 0) }) : []; D[k] = m.length === 1 ? m[0].date : null });
+    SIM.hudlDates = D;
+  }
+  function simLoadAllowed() {
+    if (SIM.allowed || !ONLINE || !solSchoolBase()) return Promise.resolve(SIM.allowed || {});
+    return Promise.all([wkGet("/simAllowed").catch(function () { return null }), wkGet("/selfscout/simDates").catch(function () { return null })]).then(function (R) { SIM.allowed = R[0] || {}; SIM.hudlDatesSaved = R[1] || {}; return SIM.allowed });
+  }
+  // actual numbers for one of our games, from its plays (and the final score when we have it)
+  function simActual(snaps, finalUs) {
+    var P = SolSim.fromChart(snaps), all = (snaps || []).filter(function (s) { return s && s.kind !== "try" }), ser = {}; all.forEach(function (s) { if (s.series != null) ser[s.series] = 1 });
+    if (!P.length) return null;
+    var drives = Object.keys(ser).length || Math.max(1, Math.round(P.length / 6)), yd = P.reduce(function (t, p) { return t + p.gain }, 0), t3 = P.filter(function (p) { return p.dn === 3 });
+    var tds = P.filter(function (p) { return p.td }).length, pts = finalUs != null && !isNaN(finalUs) ? +finalUs : tds * 7;
+    return { n: P.length, drives: drives, pts: pts, ppd: pts / drives, ypp: yd / P.length, eff: 100 * P.filter(SolSim.eff).length / P.length, third: t3.length ? 100 * t3.filter(function (p) { return p.td || (!p.to && p.gain >= p.dist) }).length / t3.length : null,
+      ex: P.filter(function (p) { return p.run ? p.gain >= 10 : p.gain >= 15 }).length / P.length, to: P.filter(function (p) { return p.to }).length / P.length };
+  }
+  // Learn from past games: forecast every past week again as if it hadn't been played (their film from that week, only our games before it),
+  // then save how far off it was. The How did we do? page turns these into what the sim learns.
+  function simReplay(btn) {
+    if (!ONLINE || !solSchoolBase() || !WK.list) { toast("Sign in to your school to learn from past games."); return }
+    var today = new Date().toISOString().slice(0, 10), weeks = WK.list.filter(function (w) { return w.date < today }), done = 0, recs = [], allowed = Object.assign({}, SIM.allowed || {});
+    if (btn) { btn.disabled = true; btn.textContent = "Learning…" }
+    var say = function (t) { SIM.replayMsg = t; var el = $("simReplayMsg"); if (el) el.textContent = t };
+    Promise.all([simLoadOur(null).catch(function () { return [] }), simLoadAllowed()]).then(function (R) {
+      var app = R[0] || [], list = SIM.list || {}, hud = SIM.hudl || [], D = simDates();
+      var byGame = {}; app.concat(hud).forEach(function (s) { if (s && s.gid != null) (byGame[s.gid] = byGame[s.gid] || []).push(s) });
+      // their film for each week, read on its own (doesn't touch what's open on screen)
+      return weeks.reduce(function (chain, w) { return chain.then(function () {
+        return Promise.all([wkGet("/weeks/" + w.date + "/report/files").catch(function () { return null }), wkGet("/weeks/" + w.date + "/report/state").catch(function () { return null })]).then(function (F) {
+          done++; say("Week " + done + " of " + weeks.length + ": " + w.opp + "…");
+          var st = null; try { st = JSON.parse(F[1]) } catch (e) {} if (st && st.cur && st.cur.id === "self") return;
+          var raw = []; (F[0] || []).forEach(function (f) { try { var d = JSON.parse(f.data); raw.push({ name: f.name, header: d.h || [], rows: d.r || [] }) } catch (e) {} });
+          if (!raw.length) return;
+          var d = SK.load(raw, {}), hasOdk = d.rows.some(function (r) { return r.odk }), Dr = simHudlD(SK.plays(d).filter(function (r) { return !hasOdk || r.odk === "D" }));
+          if (Dr.length < 40) return;
+          var mm = function (run) { var A = Dr.filter(function (p) { return p.run === run }); return A.length >= 15 ? Math.round(10 * A.reduce(function (t, p) { return t + p.gain }, 0) / A.length) / 10 : null };
+          allowed[w.date] = { run: mm(true), pass: mm(false), n: Dr.length, opp: w.opp };
+          // the game itself: charted in the app (preferred) or a Hudl game matched to this week
+          var code = Object.keys(list).filter(function (c) { var e = list[c]; return e && e.date === w.date && e.real && !e.unfiled && byGame[c] })[0], src = code ? "app" : null;
+          if (!code) { code = Object.keys(D).filter(function (g) { return g.charAt(0) === "h" && D[g] === w.date && byGame[g] })[0]; if (code) src = "hudl" }
+          if (!code) return;
+          var e = list[code], fin = e && e.final ? +(e.final.us != null ? e.final.us : e.us) : null, a = simActual(byGame[code], src === "app" ? fin : null); if (!a || a.n < 25) return;
+          var before = app.concat(hud).filter(function (s) { var dd = D[s.gid]; return dd && dd < w.date });
+          if (SolSim.fromChart(before).length < 60) return;
+          var oppStr = {}; Object.keys(D).forEach(function (g) { var x = allowed[D[g]]; if (x && x.run != null && D[g] < w.date) oppStr[g] = x });
+          var f = SolSim.forecast(Dr, before, null, 600, { gameDates: D, oppStr: oppStr }), T = f.tend, sc = a.drives / (T.drives || 11);
+          recs.push({ date: w.date, opp: w.opp, src: src, n: a.n, at: Date.now(), conf: f.conf,
+            f: { ypp: T.ypp.m, eff: T.eff.m, third: T.third.m, ex: T.plays.m ? T.expl.m / T.plays.m : 0, to: T.plays.m ? T.to.m / T.plays.m : 0, ppd: T.ppd.m, pts: Math.round(T.pts.mid * sc), lo: Math.round(T.pts.lo * sc), hi: Math.round(T.pts.hi * sc) },
+            a: { ypp: a.ypp, eff: a.eff, third: a.third, ex: a.ex, to: a.to, ppd: a.ppd, pts: a.pts } });
+        });
+      }) }, Promise.resolve());
+    }).then(function () {
+      SIM.allowed = allowed; var R = {}; recs.forEach(function (r) { R[r.date] = r });
+      return Promise.all([wkPut("/simAllowed", allowed), wkPut("/simReplay", recs.length ? R : null)]);
+    }).then(function () {
+      say(recs.length ? "Learned from " + recs.length + " past game" + (recs.length === 1 ? "" : "s") + " (" + recs.filter(function (r) { return r.src === "hudl" }).length + " from Hudl). Open How did we do? to see each one." : "No past game had both their film and our plays from before it. Add last season's Hudl files to past weeks, or our Hudl self-scout file here.");
+      SIM.key = null; simKick(lastSimP || []);
+    }, function () { say("Couldn't finish: check the connection and try again.") }).then(function () { if (btn) { btn.disabled = false; btn.textContent = "Learn from past games" } });
+  }
   function simKick(P) {
     lastSimP = P;
     if (SIDE !== "D" || !P.length || !window.SolSim) return;
     var key = simKey(P); if (SIM.key === key && (SIM.res || SIM.busy)) return;
     SIM.key = key; SIM.res = null; SIM.busy = true; SIM.err = null;
     var date = WK.cur ? WK.cur.date : null;
-    Promise.all([simLoadOur(date).catch(function () { return [] }), ONLINE && solSchoolBase() ? wkGet("/simCal").catch(function () { return null }) : Promise.resolve(null)]).then(function (R) {
+    Promise.all([simLoadOur(date).catch(function () { return [] }), ONLINE && solSchoolBase() ? wkGet("/simCal").catch(function () { return null }) : Promise.resolve(null), simLoadAllowed().catch(function () { return {} })]).then(function (R) {
       setTimeout(function () {
         try {
           var src = SIM.src || "app", app = R[0] || [], hud = SIM.hudl || [], ours = src === "hudl" ? hud : src === "both" ? app.concat(hud) : app;
           if (!ours.length && hud.length) ours = hud;
-          var f = SolSim.forecast(P, ours, R[1], 1500, { sample: true }); f.games = SIM.games; f.week = date; f.opp = WK.cur ? WK.cur.opp : (CUR && CUR.team) || "Opponent";
+          if (SIM.hudlGames) simMatchHudl(SIM.hudlGames);
+          var f = SolSim.forecast(P, ours, R[1], 1500, simOpts({ sample: true })); f.games = SIM.games; f.week = date; f.opp = WK.cur ? WK.cur.opp : (CUR && CUR.team) || "Opponent";
           f.src = src; f.ourN = ours.length;
           // their offense from the same Hudl film (ODK O), against an average defense
           var off = ROWS.filter(function (r) { return r.odk === "O" && GAMESON[r.gid] && r.run != null && r.dn != null }).map(function (r) { return { dn: r.dn, dist: r.dist, yl: r.y == null ? null : (r.y < 50 ? -r.y : r.y === 50 ? 50 : 100 - r.y), pt: r.run ? "Run" : "Pass", gain: r.gain, call: r.run ? r.runFam : r.passFam, res: r.res, td: r.td, series: r.series, gid: r.gid } });
-          f.them = off.length >= 40 ? SolSim.forecast([], off, null, 800).tend : null; f.themN = off.length;
+          // ...against our own defense when we have its film (our Hudl self-scout file), otherwise a typical defense
+          var ourD = SIM.hudlD || []; f.themVs = ourD.length >= 60 ? "our defense" : "a typical defense";
+          f.them = off.length >= 40 ? SolSim.forecast(ourD.length >= 60 ? ourD : [], off, null, 800).tend : null; f.themN = off.length;
           try { var pr = predictNow(); f.pred = pr && pr.su != null ? { us: pr.su, them: pr.st, wp: pr.wp, sd: pr.sd } : null } catch (e) { f.pred = null }
           if (SIM.key !== key) return; SIM.res = f; SIM.busy = false; simClips(ours);
           var bx = $("simBox"); if (bx) bx.innerHTML = simHTML(P);
@@ -1707,6 +1790,14 @@ details.more > .rail { margin-top: 8px }
     if (!P.length) return "<div class='simcard'><p class='tnote'>Add this week's Hudl files to build the preview.</p></div>";
     var f = SIM.key === simKey(P) ? SIM.res : null, opp = esc(WK.cur ? WK.cur.opp : (f && f.opp) || "Opponent"), us = esc((ACC && ACC.profile && ACC.profile.name) || "Us");
     var srcBar = "<div class='pv-src'><span>Our offense from</span>" + [["app", "Games charted in the app"], ["hudl", "Hudl self-scout file"], ["both", "Both"]].map(function (x) { return "<button type='button' data-simsrc='" + x[0] + "' aria-pressed='" + ((SIM.src || "app") === x[0]) + "'>" + x[1] + "</button>" }).join("") + "<label class='pv-file'>" + (SIM.hudlName ? "✓ " + esc(SIM.hudlName) + " · change" : "Add our Hudl export") + "<input type='file' id='simFile' accept='.xlsx,.csv' hidden></label></div>";
+    // who's out, which week each Hudl game was, and the one-tap replay of past games
+    srcBar += "<div class='pv-src'><label for='simOut'>Who's out</label><input id='simOut' class='pv-out' inputmode='numeric' placeholder='jersey numbers, e.g. 22, 7' value='" + esc((SIM.out || []).join(", ")) + "'>" +
+      "<button type='button' data-simreplay='1' class='pv-learn'>Learn from past games</button><span id='simReplayMsg' class='tnote' style='margin:0'>" + esc(SIM.replayMsg || "") + "</span></div>";
+    if (SIM.hudlGames && SIM.hudlGames.length && WK.list && WK.list.length) {
+      var D0 = SIM.hudlDates || {}, opts = function (sel) { return "<option value=''>Not on our schedule</option>" + WK.list.map(function (w) { return "<option value='" + w.date + "'" + (w.date === sel ? " selected" : "") + ">" + esc(w.opp) + " · " + w.date + "</option>" }).join("") };
+      srcBar += "<details class='pv-src' style='display:block'><summary style='cursor:pointer'>Our Hudl games and their dates <small>(" + SIM.hudlGames.filter(function (g) { return D0["h" + g.id] }).length + " of " + SIM.hudlGames.length + " matched; dates let recent games count more and let past games be replayed)</small></summary>" +
+        SIM.hudlGames.map(function (g) { return "<div style='display:flex;gap:8px;align-items:center;margin-top:6px'><span style='min-width:150px'>" + esc(g.name) + "</span><select data-hdate='" + esc(g.name) + "'>" + opts(D0["h" + g.id]) + "</select></div>" }).join("") + "</details>";
+    }
     var dc = rawCheck("D"); if (dc && dc.lvl === "stop") return srcBar + SK.checkHTML(dc, "Their defense file");
     srcBar += [[dc, "Their defense file"], [SIM.src && SIM.src !== "app" ? SIM.hudlChk : null, "Our Hudl file"]].map(function (x) { return x[0] && x[0].lvl !== "ok" ? SK.checkHTML(x[0], x[1]) : "" }).join("");
     if (SIM.err) return srcBar + "<div class='simcard'><p class='tnote'>The sim hit a problem: " + esc(SIM.err) + "</p></div>";
@@ -1722,7 +1813,12 @@ details.more > .rail { margin-top: 8px }
     var r1 = spread(ourPts, f.tend.pts.lo, f.tend.pts.hi), r2 = theirPts != null ? spread(theirPts, f.them ? f.them.pts.lo : theirPts - 10, f.them ? f.them.pts.hi : theirPts + 10) : null;
     var h = srcBar + "<div class='pv-board'><div class='pv-top'><div><div class='pv-k'>Projected score</div><div class='pv-score'>" + us + " <b>" + ourPts + "</b> <span>–</span> <b>" + (theirPts == null ? "?" : theirPts) + "</b> " + opp + "</div></div>" + (wp != null ? "<div class='pv-wp'><div class='pv-k'>Win chance</div><b>" + wp + "%</b></div>" : "") + "</div>" +
       bar(us, ourPts, r1[0], r1[1], "us", actUs) + (theirPts != null ? bar(opp, theirPts, r2[0], r2[1], "them", actThem) : "") +
-      "<div class='pv-leg'><span><i class='us'></i>our usual range</span>" + (theirPts != null ? "<span><i class='them'></i>their range</span>" : "") + (e ? "<span><i class='act'></i>final score</span>" : "") + "</div>";
+      "<div class='pv-leg'><span><i class='us'></i>our usual range</span>" + (theirPts != null ? "<span><i class='them'></i>their range</span>" : "") + (e ? "<span><i class='act'></i>final score</span>" : "") + "</div>" +
+      // how sure it is, and what it stands on
+      "<div class='pv-conf c-" + (f.conf || "Low").toLowerCase() + "'><b>" + (f.conf || "Low") + " confidence</b> · based on " + f.oppPlays + " of their plays" + (f.oppGames ? " (" + f.oppGames + " games)" : "") + " and " + f.ourPlays + " of ours" + (f.ourGames ? " (" + f.ourGames + " games)" : "") + ". The range is where 8 of 10 simulated games land." +
+        (f.outN ? " Leaving out " + f.out.map(function (x) { return "#" + esc(x) }).join(", ") + " (" + f.outN + " plays)." : "") + (f.oppAdjN ? " Our results are adjusted for the defenses they came against." : "") + (f.conf === "Low" ? " Thin data: treat it as a starting point." : "") + "</div>" +
+      (f.best && f.best.pts ? "<div class='pv-models'><span>Calling it like we do <b>" + Math.round(f.tend.pts.mid) + "</b></span><span>Best call every time <b>" + Math.round(f.best.pts.mid) + "</b></span><em>" + (f.best.pts.mid - f.tend.pts.mid >= 4 ? "Leaning on the call sheet below is worth about " + Math.round(f.best.pts.mid - f.tend.pts.mid) + " points." : "Our usual calls already fit this defense.") + "</em></div>" : "") +
+      (f.them ? "<div class='pv-models'><em>Their points: their offense from their film against " + esc(f.themVs || "a typical defense") + (f.themVs === "our defense" ? " (from our Hudl self-scout file)" : ". Add our Hudl self-scout file with our defense in it to use ours") + ".</em></div>" : "");
     if (pr) { var gap = Math.abs(pr.us - simUs); h += "<div class='pv-models'><span>Scores model <b>" + pr.us + "–" + pr.them + "</b></span><span>Play-by-play sim <b>" + simUs + (simThem != null ? "–" + Math.round(simThem) : "") + "</b></span>" + (gap >= 10 ? "<em>" + (pr.us > simUs ? "The scores say we're much the better team; the film says their defense can make us earn it. Expect a big game if we avoid stalled drives." : "The film likes our offense more than the season scores do. Their record may flatter them.") + "</em>" : "<em>The two models agree.</em>") + "</div>" }
     else h += "<div class='pv-models'><em>Add scores on the Matchup Predictor to blend in the season-scores model.</em></div>";
     if (e) h += "<div class='pv-models'><span>Final: <b>" + actUs + "–" + actThem + "</b></span><span>Predicted <b>" + ourPts + "–" + (theirPts == null ? "?" : theirPts) + "</b></span><em>" + (Math.abs(actUs - ourPts) <= 7 ? "Within a touchdown of the projection." : actUs > ourPts ? "We beat the projection by " + (actUs - ourPts) + "." : "We fell " + (ourPts - actUs) + " short of the projection.") + "</em></div>";
@@ -1736,6 +1832,11 @@ details.more > .rail { margin-top: 8px }
         "<div class='pv-leg'><span><i class='td'></i>" + cnt("td") + " TD</span>" + (cnt("fg") ? "<span><i class='fg'></i>" + cnt("fg") + " FG</span>" : "") + "<span><i class='st'></i>" + cnt("st") + " stopped</span>" + (cnt("to") ? "<span><i class='to'></i>" + cnt("to") + " turnover</span>" : "") + "</div>" +
         "<div class='pv-h' style='margin-top:12px'>Drive chart <small>tap a drive to see the calls</small></div>" + driveChart(S.drives) + "<div id='pvDrive'></div></div>";
     }
+    // how every drive ends across all the simulated games
+    var EN = f.tend && f.tend.ends;
+    if (EN) { var seg = [["td", "Touchdown", EN.td], ["fg", "Field goal", EN.fg], ["st", "Punt", EN.punt], ["st2", "Missed FG / downs", Math.round(10 * (EN.miss + EN.downs)) / 10], ["to", "Turnover", EN.to]].filter(function (x) { return x[2] > 0 });
+      h += "<div class='simcard'><div class='pv-h'>How our drives end <small>all " + f.tend.n.toLocaleString() + " simulated games · " + (f.tend.ppd ? f.tend.ppd.mid + " points a drive" : "") + "</small></div><div class='pv-ends'>" + seg.map(function (x) { return "<span class='" + x[0] + "' style='flex:" + x[2] + "' title='" + x[1] + " " + x[2] + "%'></span>" }).join("") + "</div><div class='pv-leg'>" + seg.map(function (x) { return "<span><i class='" + x[0] + "'></i>" + x[1] + " " + Math.round(x[2]) + "%</span>" }).join("") + "</div>" +
+        (f.adaptN ? "<p class='tnote'>Their film shows them " + (f.adaptK >= 0.45 ? "adjusting well at halftime" : f.adaptK <= 0.25 ? "not adjusting much during games" : "making normal in-game adjustments") + ", so a call that keeps hurting them loses some punch as the game goes on.</p>" : "") + "</div>" }
     // call sheet: their look and our best call, colored by projected success; tap for film
     var BC = f.bestCalls, L = f.looks, order = ["P&10", "1st", "2nd & 7+", "2nd & 3-6", "2nd & 1-2", "3rd & 7+", "3rd & 3-6", "3rd & 1-2", "4th & 1-2", "4th & 3+"];
     var cell = function (b, x) { if (!x) return "<td>–</td>"; var thin = x.nb < 3 && x.n < 10, cls = thin ? "thin" : x.eff >= 70 ? "hi" : x.eff >= 55 ? "mid" : "lo", fn = SIM.film && SIM.film[b + "|" + x.c] ? SIM.film[b + "|" + x.c].length : 0; return "<td><button type='button' class='pv-call " + cls + "' data-film='" + esc(b + "|" + x.c) + "'>" + esc(x.c) + " <small>" + x.eff + "%</small>" + (fn ? " <span class='pv-cam'>▶ " + fn + "</span>" : "") + "</button></td>" };
@@ -1774,18 +1875,24 @@ details.more > .rail { margin-top: 8px }
   }
   var lastSimP = null;
   document.addEventListener("click", function (e) {
-    var t = e.target.closest && e.target.closest("[data-simsrc],[data-film],[data-drive]"); if (!t || !$("simBox") || !$("simBox").contains(t)) return;
+    var t = e.target.closest && e.target.closest("[data-simsrc],[data-film],[data-drive],[data-simreplay]"); if (!t || !$("simBox") || !$("simBox").contains(t)) return;
+    if (t.dataset.simreplay) { simReplay(t); return }
     if (t.dataset.simsrc) { SIM.src = t.dataset.simsrc; SIM.key = null; if (SIM.src !== "app" && !SIM.hudl) { $("simFile").click(); return } simKick(lastSimP || []); var bx = $("simBox"); if (bx) bx.innerHTML = simHTML(lastSimP || []); return }
     if (t.dataset.drive != null) { driveDetail(+t.dataset.drive); return }
     if (t.dataset.film) { var L = SIM.film && SIM.film[t.dataset.film]; if (!L || !L.length) { toast("No film of this call in this situation yet. Clips show up once you film games in the app."); return } if (window.SolPL) SolPL.open({ title: t.dataset.film.replace("|", " · "), items: L }) }
   });
   document.addEventListener("change", function (e) {
+    if (e.target.id === "simOut") { SIM.out = e.target.value.split(/[\s,]+/).map(function (x) { return x.replace(/^#/, "").trim() }).filter(Boolean); SIM.key = null; simKick(lastSimP || []); var b0 = $("simBox"); if (b0) b0.innerHTML = simHTML(lastSimP || []); return }
+    if (e.target.dataset && e.target.dataset.hdate != null) { SIM.hudlDatesSaved = SIM.hudlDatesSaved || {}; SIM.hudlDatesSaved[e.target.dataset.hdate] = e.target.value || null; if (ONLINE && solSchoolBase()) wkPut("/selfscout/simDates", SIM.hudlDatesSaved).catch(function () {}); simMatchHudl(SIM.hudlGames); SIM.key = null; simKick(lastSimP || []); var b1 = $("simBox"); if (b1) b1.innerHTML = simHTML(lastSimP || []); return }
     if (e.target.id !== "simFile" || !e.target.files.length) return; var f = e.target.files[0];
     f.arrayBuffer().then(function (buf) { return /\.csv$/i.test(f.name) ? parseCsv(new TextDecoder().decode(buf)) : parseXlsx(buf) }).then(function (a) {
       var hi = 0; for (var i = 0; i < Math.min(10, a.length); i++) { if ((a[i] || []).some(function (h) { return /ODK|^DN$|RESULT|PLAY ?#/i.test(String(h || "")) })) { hi = i; break } }
       var d = SK.load([{ name: f.name, header: a[hi] || [], rows: a.slice(hi + 1) }], {}), ck = SK.check(d, { want: "O" });
       if (ck.lvl === "stop") { toast("Can't use " + f.name + ": " + ck.items.filter(function (x) { return x.lvl === "stop" })[0].t); return } SIM.hudlChk = ck;
-      SIM.hudl = SK.plays(d).map(function (p) { return { dn: p.dn, dist: p.dist, yl: p.yl, pt: p.type, gain: p.gain, call: p.type === "Run" ? p.runC : p.passC, res: p.resRaw.split(",")[0].trim(), td: p.td, shell: p.shell, cov: p.cov, front: p.front, blitz: p.blitz, series: p.ser, gid: "h" + p.gid } });
+      var hasOdk = d.rows.some(function (r) { return r.odk });
+      SIM.hudl = simHudlO(SK.plays(d).filter(function (r) { return !hasOdk || r.odk === "O" }));
+      SIM.hudlD = hasOdk ? simHudlD(SK.plays(d).filter(function (r) { return r.odk === "D" })) : [];
+      SIM.hudlGames = d.games.filter(function (g) { return SIM.hudl.some(function (p) { return p.gid === "h" + g.id }) }); simLoadAllowed().then(function () { simMatchHudl(SIM.hudlGames); var bx = $("simBox"); if (bx) bx.innerHTML = simHTML(lastSimP || []) });
       SIM.hudlName = f.name + " (" + d.games.length + " games)"; if (!SIM.src || SIM.src === "app") SIM.src = "hudl"; SIM.key = null; simKick(lastSimP || []); var bx = $("simBox"); if (bx) bx.innerHTML = simHTML(lastSimP || []); toast("Added " + SIM.hudl.length + " of our plays from " + f.name);
     }).catch(function () { toast("Couldn't read " + f.name + ". Export it from Hudl as Excel (.xlsx) or CSV.") });
   });

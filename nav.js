@@ -53,7 +53,7 @@
     if (document.getElementById("solnavCss")) return;
     var st = document.createElement("style"); st.id = "solnavCss";
     st.textContent = "[data-solnav]{display:none!important}" +
-      ".snb{position:relative;z-index:4;display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;background:#0b0f14;border-bottom:1px solid #1f2a36;font:600 14px Barlow,Inter,system-ui,sans-serif;color:#e8edf2}" +
+      ".snb{position:relative;z-index:10001;display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;background:#0b0f14;border-bottom:1px solid #1f2a36;font:600 14px Barlow,Inter,system-ui,sans-serif;color:#e8edf2}" +
       ".snb-btn{display:flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 8px;border-radius:8px;border:1px solid #2a3442;background:#141b24;color:#e8edf2;font:700 14px inherit;font-family:inherit;cursor:pointer}" +
       ".snb-btn[aria-expanded=true],.snb-btn:hover{border-color:#6EC926}" +
       ".snb-dots{display:grid;grid-template-columns:repeat(3,4px);gap:2px}.snb-dots i{width:4px;height:4px;border-radius:1px;background:#6EC926}" +
@@ -67,7 +67,7 @@
       "#solnav #solTheme{position:static!important;margin:0 0 0 auto;height:30px;padding:0 10px;font-size:12px;border-radius:8px;background:#141b24;border:1px solid #2a3442;color:#e8edf2}#solnav #solTheme~.snb-help{margin-left:0}" +
       "body.gs-full .snb{display:none}.snb-help{margin-left:auto;width:30px;height:30px;border-radius:50%;border:1px solid #2a3442;background:#141b24;color:#e8edf2;font:800 15px inherit;font-family:inherit;cursor:pointer;flex:0 0 auto}.snb-help[aria-expanded=true],.snb-help:hover{border-color:#6EC926}" +
       ".snh{position:absolute;top:44px;right:8px;width:min(360px,calc(100vw - 16px));background:#10161e;border:1px solid #2a3442;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.5);padding:12px 14px;font:500 15px/1.45 Barlow,Inter,system-ui,sans-serif;color:#e8edf2}.snh[hidden]{display:none}.snh b{display:block;font-weight:800;margin-bottom:4px;color:#6EC926}" +
-      ".snb.open{z-index:9995}@media print{.snb{display:none}}";
+      ".snb.open{z-index:10001}@media print{.snb{display:none}}";
     document.head.appendChild(st);
   }
   function link(x) { var f = x[2].split("#")[0], cur = f === here && x[2].indexOf("#") < 0 || (here === "app.html" && x[2] === "app.html#role=chart"); return "<a href='" + x[2] + "'" + (cur ? " class='cur' aria-current='page'" : "") + ">" + x[0] + "<small>" + x[1] + "</small></a>" }

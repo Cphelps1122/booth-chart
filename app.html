@@ -182,6 +182,7 @@ nav .navlink { font-family: var(--f-display); font-weight: 700; letter-spacing: 
 nav { display: flex; gap: 4px; padding-bottom: 8px; overflow-x: auto }
 nav button { font-family: var(--f-display); font-weight: 700; font-size: 17px; letter-spacing: .05em; text-transform: uppercase; background: transparent; color: #b9bbc0; border: 0; padding: 6px 14px; border-radius: 6px; cursor: pointer }
 nav button[aria-selected="true"] { background: #f4f4f5; color: #0d0e12 }
+@media (max-width: 700px) { nav[role="tablist"] { flex-wrap: wrap; overflow: visible; gap: 2px 0 } nav[role="tablist"] > * { font-size: 14px; padding: 6px 9px; white-space: nowrap } }
 main { padding-block: 14px 40px }
 .banner { background: var(--amber); color: var(--amber-ink); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-weight: 600 }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
@@ -206,7 +207,7 @@ main { padding-block: 14px 40px }
 .pbp .it.run { border-left-color: #ff4d45 } .pbp .it.pass { border-left-color: #4aa3ff } .pbp .sit { font-size: 12px; font-weight: 800; color: #ff7b72; letter-spacing: .02em } .pbp .tt { font-size: 17px; font-weight: 800 } .pbp .sub { font-size: 13px; color: #9aa7b6 } .pbp .rt { text-align: right; font-size: 12px; color: #9aa7b6; white-space: nowrap }
 .pbp .bd { display: inline-block; font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 4px; margin-left: 5px; vertical-align: 1px } .bd-rz { background: #e5403a; color: #fff } .bd-td { background: #2ee6a6; color: #04241a } .bd-to { background: #ffb020; color: #2a1a00 } .bd-1d { background: #ffd400; color: #000 } .pbp .dh { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted, #555); margin-top: 6px }
 .luhead { display: block; margin-top: 2px; background: none; border: 0; padding: 0; color: #ffd400; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: underline; text-align: left }
-.nc { position: sticky; top: 0; z-index: 6; margin: 0 0 12px; background: #0f141b; color: #e8edf2; border-radius: 12px; padding: 10px 12px; border-left: 5px solid var(--red); box-shadow: 0 6px 18px rgba(0,0,0,.25) }
+.nc { position: sticky; top: var(--hdrH, 0px); z-index: 4; margin: 0 0 12px; background: #0f141b; color: #e8edf2; border-radius: 12px; padding: 10px 12px; border-left: 5px solid var(--red); box-shadow: 0 6px 18px rgba(0,0,0,.25) }
 .nc-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap } .nc-h b { font-family: var(--f-display); letter-spacing: .1em; font-size: 15px; color: #fff } .nc-h span { color: #9aa7b6; font-weight: 700; font-size: 14px; flex: 1 }
 .nc-h button { font: inherit; font-size: 12px; font-weight: 800; background: rgba(255,255,255,.08); color: #e8edf2; border: 1px solid rgba(255,255,255,.2); border-radius: 7px; padding: 4px 9px; cursor: pointer }
 .nc-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px } @media (max-width: 640px) { .nc-row { grid-template-columns: 1fr } }
@@ -1322,7 +1323,7 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
 <div class="toast" id="toast" hidden></div>
 
 <script>window.SOL_CONFIG = window.SOL_CONFIG || {"db": "https://cardinal-booth-default-rtdb.firebaseio.com", "apiKey": "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME", "bucket": "cardinal-booth.firebasestorage.app"};</script>
-<script src="app.js?v=20261203b"></script>
+<script src="app.js?v=20261203c"></script>
 <script>
 (function () {
   var a; try { a = JSON.parse(localStorage.getItem("solutions-auth-v1") || "null") } catch (e) {}

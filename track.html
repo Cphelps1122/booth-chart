@@ -12,6 +12,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(
 .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 12px; min-width: 0 }
 h1 { margin: 0; font: 800 24px/1 var(--f-display); letter-spacing: .06em; text-transform: uppercase } h1 span { color: var(--green) }
 h2 { margin: 0 0 8px; font: 800 17px/1.1 var(--f-display); letter-spacing: .06em; text-transform: uppercase }
+#solnav { margin: -12px calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 10px calc(-1 * max(16px, env(safe-area-inset-left, 0px))) }
+#game:empty { display: none }
 .top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0 }
 .note { color: var(--muted); font-size: 13px; margin: 6px 0 0 }

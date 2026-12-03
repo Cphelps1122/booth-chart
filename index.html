@@ -54,7 +54,9 @@ a { color: var(--ice) }
 .logo span { display: block; font-size: 9.5px; letter-spacing: .5em; color: var(--ice); font-weight: 600; margin-top: -2px }
 .nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; font-weight: 600 }
 .nav .links a { color: #b9c4d0; text-decoration: none } .nav .links a:hover { color: #fff }
-@media (max-width: 760px) { .nav .links { display: none } .nav .acts { margin-left: auto } }
+@media (max-width: 1040px) { .nav .links { display: none } .nav .acts { margin-left: auto } }
+.nav .acts .btn { white-space: nowrap }
+@media (max-width: 560px) { .nav .wrap { gap: 10px } .nav .acts { gap: 6px } .nav .acts .btn { padding: 8px 10px; font-size: 12px; letter-spacing: .02em } .nav .acts:has(#dashBtn:not([hidden])) #loginBtn { display: none } }
 .btn { font-family: var(--f-cond); font-weight: 700; font-size: 17px; letter-spacing: .08em; text-transform: uppercase; padding: 11px 20px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap }
 .btn.pri { background: var(--ice); border-color: var(--ice); color: #1A1F22 }
 .btn:hover { border-color: var(--ice) }

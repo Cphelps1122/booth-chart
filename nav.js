@@ -64,6 +64,7 @@
       ".snp a:hover{border-color:#6EC926}.snp a.cur{border-color:#6EC926;box-shadow:inset 3px 0 0 #6EC926}" +
       ".snp-foot{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #1f2a36;padding-top:10px}.snp-foot a{margin:0;padding:7px 12px}" +
       "@media (max-width:600px){.snp{position:fixed;inset:40px 0 0 0;width:auto;max-height:none;border-radius:0;grid-template-columns:1fr}}" +
+      "#solnav #solTheme{position:static!important;margin:0 0 0 auto;height:30px;padding:0 10px;font-size:12px;border-radius:8px;background:#141b24;border:1px solid #2a3442;color:#e8edf2}#solnav #solTheme~.snb-help{margin-left:0}" +
       "body.gs-full .snb{display:none}.snb-help{margin-left:auto;width:30px;height:30px;border-radius:50%;border:1px solid #2a3442;background:#141b24;color:#e8edf2;font:800 15px inherit;font-family:inherit;cursor:pointer;flex:0 0 auto}.snb-help[aria-expanded=true],.snb-help:hover{border-color:#6EC926}" +
       ".snh{position:absolute;top:44px;right:8px;width:min(360px,calc(100vw - 16px));background:#10161e;border:1px solid #2a3442;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.5);padding:12px 14px;font:500 15px/1.45 Barlow,Inter,system-ui,sans-serif;color:#e8edf2}.snh[hidden]{display:none}.snh b{display:block;font-weight:800;margin-bottom:4px;color:#6EC926}" +
       ".snb.open{z-index:9995}@media print{.snb{display:none}}";
@@ -82,6 +83,10 @@
       "<nav class='snp' id='snbPanel' aria-label='All of Solutions' hidden>" +
       (demo() ? G.map(function (g) { return [g[0], g[1], g[2].filter(function (x) { return x[2].indexOf("app.html") === 0 })] }).filter(function (g) { return g[2].length }) : G).map(function (g) { return "<div><h4>" + g[0] + "<small>" + g[1] + "</small></h4>" + g[2].map(link).join("") + "</div>" }).join("") +
       "<div class='snp-foot'><a href='app.html#go=home'>Home</a>" + (demo() ? "<a href='demo.html'>Demo roles</a>" : "") + "<a href='app.html#go=settings'>Settings</a>" + (admin() ? "<a href='admin.html'" + (here === "admin.html" ? " class='cur'" : "") + ">Admin</a>" : "") + "</div></nav>";
+    // the light/dark button lives in this bar, never floating over the page
+    function pullTheme() { var t = document.getElementById("solTheme"), h = document.getElementById("snbHelp"); if (t && h && t.parentNode !== bar) { bar.insertBefore(t, h); t.classList.remove("float"); t.classList.add("inline") } }
+    pullTheme(); document.addEventListener("DOMContentLoaded", pullTheme); window.addEventListener("load", pullTheme);
+    try { var mo = new MutationObserver(pullTheme); mo.observe(document.body, { childList: true, subtree: true }); setTimeout(function () { mo.disconnect() }, 8000) } catch (e) { }
     var b = document.getElementById("snbBtn"), p = document.getElementById("snbPanel"), hb = document.getElementById("snbHelp"), hx = document.getElementById("snbHelpBox");
     hb.addEventListener("click", function (e) {
       e.stopPropagation(); var open = hx.hidden, nm = (bar.querySelector(".snb-here b") || {}).textContent || "";

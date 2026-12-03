@@ -5143,6 +5143,8 @@
     $("setFindOut").addEventListener("click", function (e) { var b = e.target.closest("[data-fi]"); if (b) go(+b.dataset.fi) });
     window.solFind = find;
   })();
+  // sticky things (Next Call) stop under the sticky header, not on top of it
+  (function () { var h = document.querySelector("header"); if (!h) return; function set() { var b = Math.max(0, Math.round(h.getBoundingClientRect().height)); document.documentElement.style.setProperty("--hdrH", b + "px") } set(); window.addEventListener("resize", set); try { new ResizeObserver(set).observe(h) } catch (e) { } })();
   function areaHead() {
     var w = document.body.dataset.area === "week", el = $("areaHead"); if (!el) return;
     var sb = document.querySelector('#setGrp [data-g="school"]');

@@ -264,7 +264,7 @@
   function gtype() { return S.gtype === "scrim" || S.gtype === "7v7" ? S.gtype : "game" }
   function resList() { return gtype() === "7v7" ? RES_7V7 : RESULTS }
   var GT_BUILT = null;
-  function gtApply() { var t = gtype(); if (GT_BUILT !== null && GT_BUILT !== t && typeof buildChips === "function") buildChips(); GT_BUILT = t; if ($("sStart") && document.activeElement !== $("sStart")) $("sStart").value = S.start; document.body.classList.toggle("gt-scrim", t === "scrim"); document.body.classList.toggle("gt-7v7", t === "7v7"); var g = $("gtTag"); if (!g) { var h = document.querySelector("header .brand, header h1, header"); if (h) { g = document.createElement("span"); g.id = "gtTag"; h.appendChild(g) } } if (g) g.textContent = t === "7v7" ? "7-ON-7" : t === "scrim" ? "SCRIMMAGE" : "" }
+  function gtApply() { var t = gtype(); if (GT_BUILT !== null && GT_BUILT !== t && typeof buildChips === "function") buildChips(); GT_BUILT = t; if ($("sStart") && document.activeElement !== $("sStart")) $("sStart").value = S.start; document.body.classList.toggle("gt-scrim", t === "scrim"); document.body.classList.toggle("gt-7v7", t === "7v7"); var g = $("gtTag"); if (!g) { var h = document.querySelector("header .brand, header h1, header"); if (h) { g = document.createElement("span"); g.id = "gtTag"; g.title = "Change in This week → Game"; g.setAttribute("role", "button"); g.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); solJump("gtype") }); h.appendChild(g) } } if (g) g.textContent = t === "7v7" ? "7-ON-7" : t === "scrim" ? "SCRIMMAGE" : "" }
   var NEG = { Sack: 1, Interception: 1, Fumble: 1, Penalty: 1, Incomplete: 1 };
 
   function fresh_() {
@@ -613,7 +613,7 @@
         (k === cur ? "<b>Open now</b>" : "<button class='edit gopen' data-k='" + esc(k) + "'>Open</button>") +
         (k === cur ? "" : "<button class='del gdel' data-k='" + esc(k) + "'>" + (removeArm === k ? "Tap again to remove" : "Remove") + "</button>") + "</td></tr>";
     });
-    $("tGames").innerHTML = keys.length ? h : "<tr><td>" + (SY.cfg ? "No games saved yet. Your current game appears here after the first play." : "Turn on Live sync in Setup to keep a list of games.") + "</td></tr>";
+    $("tGames").innerHTML = keys.length ? h : "<tr><td>" + (SY.cfg ? "No games saved yet. Your current game appears here after the first play." : "Turn on <button type='button' class='jump' data-jump='sync'>Live sync in This week</button> to keep a list of games.") + "</td></tr>";
     $("gamesState").textContent = note || (keys.length ? keys.length + (keys.length === 1 ? " game" : " games") : "");
     document.querySelectorAll(".gopen").forEach(function (b) { b.addEventListener("click", function () { openGame(b.dataset.k) }) });
     document.querySelectorAll(".gdel").forEach(function (b) { b.addEventListener("click", function () {
@@ -916,7 +916,7 @@
   }
   function startGame() {
     if (!SY.cfg && ONLINE) SY.cfg = { url: SOL_DB, code: "" };
-    if (!SY.cfg) { toast("Turn on Live sync in Setup first"); return }
+    if (!SY.cfg) { toast("Turn on Live sync first: This week → Live sync"); solJump("sync"); return }
     var opp = $("ngOpp").value.trim(); if (!opp) { toast("Type the opponent's name"); $("ngOpp").focus(); return }
     var gcode = $("ngCode").value.trim(); if (gcode.length < 4) { toast("Set a game code (4+ letters or numbers) so staff can open this game"); $("ngCode").focus(); return }
     updateIndex();
@@ -1540,7 +1540,7 @@
   // ---------- call sheet mode: the uploaded sheet on screen, tap a play ----------
   var GS_Z = 1;
   try { GS_Z = +localStorage.getItem("solutions-gsz" + (typeof NS === "string" ? NS : "")) || 1 } catch (e) {}
-  // view settings (Settings → Call sheet view): open = "w" fit width | "all" fit whole sheet | "keep" last zoom
+  // view settings (Settings → This device → Call sheet view): open = "w" fit width | "all" fit whole sheet | "keep" last zoom
   var GS_V = { open: "all", min: 0, full: false, go: true, back: true }, GS_VKEY = "solutions-gsview" + (typeof NS === "string" ? NS : "");
   try { var gsv0 = JSON.parse(localStorage.getItem(GS_VKEY) || "null"); if (gsv0) Object.keys(GS_V).forEach(function (k) { if (gsv0[k] != null) GS_V[k] = gsv0[k] }) } catch (e) {}
   var GS_FIT = GS_V.open === "keep" ? null : GS_V.open, GS_F = 1, GS_FULL = false, GS_WAS = false, GS_TEMP = null;
@@ -1604,12 +1604,12 @@
     $("gsGo").hidden = !(on && GS_FULL && pick.call);
     $("imFull").setAttribute("aria-pressed", on ? "false" : "true"); $("imSheet").setAttribute("aria-pressed", on ? "true" : "false");
     $("gsPanel").hidden = !on; $("fullInPanel").hidden = on;
-    $("imNote").textContent = on && !G ? "Upload this week's call sheet in Setup to see it here." : "";
+    $("imNote").innerHTML = on && !G ? "<button type='button' class='jump' data-jump='callsheet'>Upload this week's call sheet in This week → Call sheet</button> to see it here." : "";
     if (!on) return;
     renderGsHits();
     $("gsPick").textContent = pick.call ? ((pick.form ? pick.form + " " : "") + pick.call + (pick.motion ? " · " + pick.motion : "") + (pick.rpo ? " · " + pick.rpo : "")) : "Tap a play";
     var g = $("gsGrid"); g.innerHTML = "";
-    if (!G || !G.cells) { g.innerHTML = "<div style='padding:14px'>No call sheet layout yet. Setup → Call sheet → Upload this week's call sheet (.xlsx).</div>"; return }
+    if (!G || !G.cells) { g.innerHTML = "<div style='padding:14px'>No call sheet layout yet. <button type='button' class='jump' data-jump='callsheet'>This week → Call sheet → Upload this week's call sheet (.xlsx)</button></div>"; return }
     var Z = GS_FIT ? 1 : GS_Z; g.style.zoom = ""; g.style.width = "";
     g.style.gridTemplateColumns = "repeat(" + G.cols + ", minmax(" + Math.round(120 * Z) + "px, auto))"; g.style.fontSize = Math.round(12 * Z) + "px";
     var keys = sitKeys(S.cur), sitBox = {}; SHEET.forEach(function (b, i) { if (b.kind === "sit" && keys.indexOf(b.key) >= 0) sitBox[i] = 1 });
@@ -2173,7 +2173,7 @@
     renderPlayers();
     var full = S.dmode === "full";
     $("fastD").hidden = full; $("fullD").hidden = !full;
-    $("dModeNote").textContent = full ? "Full tags: switch to Fast in Setup if the charter falls behind." : "Fast tags. Want exact coverage and fronts? Switch to Full in Setup.";
+    $("dModeNote").innerHTML = full ? "Full tags: <button type='button' class='jump' data-jump='dmode'>switch to Fast in This week → Game</button> if the charter falls behind." : "Fast tags. Want exact coverage and fronts? <button type='button' class='jump' data-jump='dmode'>Switch to Full in This week → Game</button>.";
     document.querySelectorAll(".chip").forEach(function (b) {
       var k = b.dataset.k, v = b.dataset.v, on = false;
       if (!k || k === "ot") return;
@@ -3303,7 +3303,7 @@
     var a = authGet() || {}, rc = remoteClips(), notes = S.clipNotes || {};
     var items = r.ids.map(plSnap).filter(Boolean).map(function (s) { var c = rc[s.id]; var tr = trimOf(s.id); return { label: plLabel(s), look: plLook(s), note: notes[s.id] || "", url: c && c.url ? c.url : null, a: tr ? tr.a : null, b: tr ? tr.b : null, s: { n: s.n, qtr: s.qtr, dn: s.dn, dist: s.dist, yl: s.yl, gain: s.gain, td: !!s.td, pt: s.pt || null, res: s.res || null, shell: s.shell || null, blitz: s.blitz || null, kind: s.kind || null } } });
     var on = items.filter(function (x) { return x.url }).length, off = items.length - on;
-    if (!on) { if (!quiet) toast("None of these clips are online yet. Turn on Clips online, then share."); return Promise.resolve(null) }
+    if (!on) { if (!quiet) toast("None of these clips are online yet. On the filming device, tap Upload remaining clips on the film bar, then share."); return Promise.resolve(null) }
     var tok = r.share || (Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10));
     var doc = { by: a.uid || "", school: a.school || "", title: r.name, opp: S.opp || "", date: S.gameDate || "", at: Date.now(), items: items.filter(function (x) { return x.url }) };
     return solToken().then(function (t) { return fetch(SOL_DB + "/share/" + tok + ".json?auth=" + encodeURIComponent(t), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(doc) }) }).then(function (res) {
@@ -5007,12 +5007,12 @@
     if (g === "home") $("t-home").click(); else if (g === "report") $("t-report").click(); else if (g === "week") $("t-week").click(); else if (g === "settings") $("t-setup").click(); else if (g === "games") $("t-games").click();
     else if (g === "practice") { if (typeof openPractice === "function") openPractice() }
     else if (g === "reels") { $("t-report").click(); setTimeout(function () { var rb = $("reelBar"); if (rb && rb.scrollIntoView) rb.scrollIntoView({ block: "start" }) }, 50) }
-    else if (g === "export") { $("t-setup").click(); setTimeout(function () { var ex = document.querySelector('#v-setup [data-sec="export"]'); if (ex && ex.scrollIntoView) ex.scrollIntoView({ block: "start" }) }, 50) }
+    else if (g === "export") { $("t-week").click(); setTimeout(function () { var ex = document.querySelector('#v-setup [data-sec="export"]'); if (ex && ex.scrollIntoView) ex.scrollIntoView({ block: "start" }) }, 50) }
   }
   function goHash() {
-    var m = /^#(go|role)=([a-z]+)$/.exec(location.hash || ""); if (!m) return;
+    var m = /^#(go|role|jump)=([a-z0-9]+)$/.exec(location.hash || ""); if (!m) return;
     try { history.replaceState(null, "", location.pathname + location.search) } catch (e) {}
-    if (m[1] === "role") roleSet(m[2]); else goTo(m[2]);
+    if (m[1] === "role") roleSet(m[2]); else if (m[1] === "jump") setTimeout(function () { solJump(m[2]) }, 300); else goTo(m[2]);
   }
   window.addEventListener("hashchange", goHash);
   function roleSet(r) {
@@ -5051,7 +5051,7 @@
   });
   // the old Setup page becomes two areas: This week (game prep) and Settings
   (function () {
-    var WEEK = { "Game": 1, "Win probability": 1, "Game plan": 1, "Call sheet": 1 };
+    var WEEK = { "Game": 1, "Live sync": 1, "Export": 1, "Win probability": 1, "Game plan": 1, "Next Call": 1, "Call sheet": 1, "Buttons": 1 };
     document.querySelectorAll("#v-setup .panel").forEach(function (p) {
       var h = p.querySelector("h3"), t = h ? (h.childNodes[0] ? h.childNodes[0].textContent : h.textContent).trim() : "";
       if (p.parentElement && p.parentElement.closest && p.parentElement.closest("#v-setup .panel")) return;
@@ -5067,24 +5067,87 @@
     var G = { "Missing tags": "dev", "Call sheet view": "dev", "Chart input": "dev", "Season backup": "school", "Lock mode": "school", "School profile": "school", "Coaches": "school" };
     document.querySelectorAll('#v-setup .panel[data-area="settings"]').forEach(function (p) {
       var h = p.querySelector("h3"), t = h ? (h.childNodes[0] ? h.childNodes[0].textContent : h.textContent).trim() : "";
-      p.dataset.grp = G[t] || "game";
+      p.dataset.grp = G[t] || "dev";
     });
     var bar = document.createElement("div"); bar.className = "setgrp"; bar.id = "setGrp"; bar.dataset.area = "settings"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Settings for");
-    bar.innerHTML = "<button type='button' data-g='dev'>This device</button><button type='button' data-g='game'>This game</button><button type='button' data-g='school'>School</button>";
+    bar.innerHTML = "<button type='button' data-g='dev'>This device</button><button type='button' data-g='school'>School</button>";
     var v = $("v-setup"); v.insertBefore(bar, $("areaHead").nextSibling);
     function pick(g) {
       try { localStorage.setItem("solutions-set-grp", g) } catch (e) {}
       v.dataset.grp = g; bar.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.g === g ? "true" : "false") });
     }
     bar.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { pick(b.dataset.g) }) });
-    var g0 = "dev"; try { g0 = localStorage.getItem("solutions-set-grp") || "dev" } catch (e) {} pick(g0);
+    var g0 = "dev"; try { g0 = localStorage.getItem("solutions-set-grp") || "dev" } catch (e) {} if (g0 !== "school") g0 = "dev"; pick(g0);
     window.setGrpPick = pick;
+  })();
+  // jump to any setting: solJump("sync"), <button data-jump="sync">, or app.html#jump=sync
+  var SPOTS = { gtype: "sType", opp: "sOpp", scout: "scoutNow", dmode: "sMode", start: "sStart", sync: "syncPanel", export: "[data-sec=export]", wp: "wpPanel", callsheet: "cePanel",
+    tags: "tagPanel", csview: "gsvPanel", lock: "lockPanel", profile: "profPanel", coaches: "invPanel", backup: "bkPanel" };
+  function spotEl(k) { var s = SPOTS[k] || k; return s.charAt(0) === "[" ? document.querySelector("#v-setup " + s) : $(s) }
+  function topPanel(el) { var p = el.closest(".panel"); while (p && p.parentElement && p.parentElement.closest("#v-setup .panel")) p = p.parentElement.closest(".panel"); return p }
+  function solJump(k, el) {
+    el = el || spotEl(k); if (!el) return false; var p = topPanel(el) || el;
+    if (p.hidden) { toast("That's for school admins"); return false }
+    (p.dataset.area === "settings" ? $("t-setup") : $("t-week")).click();
+    if (p.dataset.area === "settings" && p.dataset.grp && window.setGrpPick) window.setGrpPick(p.dataset.grp);
+    setTimeout(function () {
+      var t = el.closest("label") || el; if (t.scrollIntoView) t.scrollIntoView({ block: "center" });
+      t.classList.add("spot-flash"); setTimeout(function () { t.classList.remove("spot-flash") }, 2200);
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) try { el.focus({ preventScroll: true }) } catch (e) { }
+    }, 60);
+    return true;
+  }
+  window.solJump = solJump;
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-jump]"); if (b) { e.preventDefault(); solJump(b.dataset.jump) } });
+  (function () {
+    var v = $("v-setup"); if (!v) return;
+    var box = document.createElement("div"); box.className = "setfind"; box.id = "setFind";
+    box.innerHTML = "<input type='search' id='setFindIn' placeholder='Find a setting: 7v7, sync, call sheet, roster…' aria-label='Find a setting' autocomplete='off'><ul id='setFindOut' hidden></ul>";
+    v.insertBefore(box, $("areaHead").nextSibling);
+    function norm(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "") }
+    function words(t) { return String(t || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean) }
+    function idx() {
+      var out = [];
+      [].forEach.call(v.querySelectorAll(".panel"), function (p) {
+        if (topPanel(p) !== p || p.hidden || p.closest("[hidden]")) return; var h = p.querySelector("h3"); if (!h) return;
+        var title = (h.childNodes[0] ? h.childNodes[0].textContent : h.textContent).trim(), where = (p.dataset.area === "settings" ? "Settings" + (p.dataset.grp === "school" ? " → School" : " → This device") : "This week") + " → " + title;
+        out.push({ label: title, where: where, text: h.textContent, el: p });
+        [].forEach.call(p.querySelectorAll("label, .sub, button.btn, h4"), function (l) {
+          var lt = l.cloneNode(true); [].forEach.call(lt.querySelectorAll("input,select,textarea,option"), function (x) { x.remove() });
+          var txt = lt.textContent.replace(/\s+/g, " ").trim(); if (!txt || txt.length > 160) return;
+          var shown = txt.split(/ game type /)[0];
+          out.push({ label: shown.slice(0, 70), where: where, text: txt + " " + title, el: l });
+        });
+      });
+      return out;
+    }
+    function find(q) {
+      var qw = words(q), qn = norm(q); if (!qn) return [];
+      return idx().map(function (r) {
+        var n = norm(r.text), w = words(r.text), sc = 0;
+        if (n.indexOf(qn) >= 0) sc += 10;
+        qw.forEach(function (x) { if (w.some(function (y) { return y.indexOf(x) === 0 })) sc += 3 });
+        if (norm(r.label).indexOf(qn) >= 0) sc += 5;
+        return { r: r, sc: sc };
+      }).filter(function (x) { return x.sc >= Math.max(3, qw.length * 3) }).sort(function (a, b) { return b.sc - a.sc }).slice(0, 6).map(function (x) { return x.r });
+    }
+    var cur = [];
+    function draw() {
+      cur = find($("setFindIn").value); var o = $("setFindOut");
+      o.hidden = !$("setFindIn").value.trim();
+      o.innerHTML = cur.length ? cur.map(function (r, i) { return "<li><button type='button' data-fi='" + i + "'>" + esc(r.label) + "<small>" + esc(r.where) + "</small></button></li>" }).join("") : "<li><button type='button' disabled>Nothing matches. Try a shorter word.<small></small></button></li>";
+    }
+    $("setFindIn").addEventListener("input", draw);
+    $("setFindIn").addEventListener("keydown", function (e) { if (e.key === "Enter" && cur[0]) { e.preventDefault(); go(0) } if (e.key === "Escape") { this.value = ""; draw() } });
+    function go(i) { var r = cur[i]; if (!r) return; $("setFindIn").value = ""; draw(); var f = r.el.querySelector && r.el.querySelector("input,select,textarea"); solJump(null, f || r.el) }
+    $("setFindOut").addEventListener("click", function (e) { var b = e.target.closest("[data-fi]"); if (b) go(+b.dataset.fi) });
+    window.solFind = find;
   })();
   function areaHead() {
     var w = document.body.dataset.area === "week", el = $("areaHead"); if (!el) return;
     var sb = document.querySelector('#setGrp [data-g="school"]');
     if (sb) { var any = [].some.call(document.querySelectorAll('#v-setup .panel[data-grp="school"]'), function (p) { return !p.hidden }); sb.hidden = !any; if (!any && $("v-setup").dataset.grp === "school" && window.setGrpPick) setGrpPick("dev") }
-    el.innerHTML = w ? "<h2>This week</h2><p>Set up the game, load the scout and call sheet, and build the game plan Next Call follows.</p>" : "<h2>Settings</h2><p>This device: how the chart and call sheet look here. This game: sync, buttons, Next Call, exports. School: profile, lock mode and backup (admin).</p>";
+    el.innerHTML = w ? "<h2>This week</h2><p>Everything for this game: what it is (game, scrimmage, 7-on-7), opponent and scout, live sync, call sheet, buttons and roster, game plan, Next Call and exports.</p>" : "<h2>Settings</h2><p>This device: how the chart and call sheet look here. School: profile, coaches, lock mode and backup (admin). Game stuff is in This week.</p>";
   }
   // OC Report and Plays in one tab: Report, every play, or by drive
   (function () {

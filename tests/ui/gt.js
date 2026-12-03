@@ -27,6 +27,26 @@ http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split
  ok(await p.evaluate(()=>document.getElementById('sStart').value==='-30'),'leaving 7-on-7 puts the start back at -30');
  await p.reload(); await p.waitForTimeout(2000);
  ok(await p.evaluate(()=>document.body.classList.contains('gt-scrim') && document.getElementById('gtTag').textContent==='SCRIMMAGE'),'mode survives a reload and shows a tag');
+ // finding things: search, jumps, one home per setting
+ const vis=id=>p.evaluate(i=>{const e=document.getElementById(i); return !!e && e.getBoundingClientRect().height>0},id);
+ const tab=()=>p.evaluate(()=>document.body.dataset.area||'');
+ await p.evaluate(()=>document.getElementById('t-setup').click()); await p.waitForTimeout(200);
+ ok(await p.evaluate(()=>[...document.querySelectorAll('#setGrp button')].map(b=>b.textContent).join('|')==='This device|School'),'Settings only has This device and School');
+ ok(!(await vis('syncPanel')) && !(await vis('sType')),'Live sync and game type are not in Settings');
+ await p.fill('#setFindIn','7v7'); await p.waitForTimeout(150);
+ ok(await p.evaluate(()=>/What is this/.test(document.querySelector('#setFindOut li button').textContent) && /This week → Game/.test(document.querySelector('#setFindOut li small').textContent)),'searching "7v7" from Settings finds This week → Game → What is this?');
+ await p.click('#setFindOut [data-fi="0"]'); await p.waitForTimeout(400);
+ ok(await tab()==='week' && await vis('sType') && await p.evaluate(()=>document.activeElement.id==='sType'),'tapping the result opens This week on the game type');
+ ok(await p.evaluate(()=>document.querySelector('#sType').closest('.panel').querySelector('label').getAttribute('for')==='sType'),'game type is the first thing in the Game panel');
+ for (const [q,id] of [['sync','syncPanel'],['call sheet','cePanel'],['invite','invPanel'],['export','']]) { await p.fill('#setFindIn',q); await p.waitForTimeout(120); ok(await p.evaluate(()=>document.querySelectorAll('#setFindOut [data-fi]').length>0),'search finds "'+q+'"') }
+ await p.fill('#setFindIn','zzzqqq'); await p.waitForTimeout(120); ok(await p.evaluate(()=>/Nothing matches/.test(document.getElementById('setFindOut').textContent)),'no match says so');
+ await p.fill('#setFindIn','');
+ await p.evaluate(()=>document.getElementById('t-chart').click()); await p.evaluate(()=>document.getElementById('gtTag').click()); await p.waitForTimeout(400);
+ ok(await tab()==='week' && await vis('sType'),'tapping the SCRIMMAGE tag opens the game type');
+ await p.evaluate(()=>document.getElementById('t-chart').click()); await p.evaluate(()=>{location.hash='#jump=sync'}); await p.waitForTimeout(800);
+ ok(await tab()==='week' && await vis('syncPanel'),'app.html#jump=sync opens This week on Live sync');
+ await p.evaluate(()=>document.getElementById('t-home').click()); await p.evaluate(()=>solJump('coaches')); await p.waitForTimeout(400);
+ ok(await tab()==='settings' && await vis('invPanel'),'jumping to Coaches opens Settings → School');
  ok(await p.evaluate(()=>!document.getElementById('invPanel').hidden),'signed-in coach sees the Coaches invite panel');
  await p.evaluate(()=>document.getElementById('invNew').click()); await p.waitForTimeout(1200);
  const inv=Object.keys(R.db.invites||{}).find(k=>R.db.invites[k].by==='u1'&&!/^abc|^old/.test(k));

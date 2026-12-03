@@ -388,7 +388,7 @@ details.more > .rail { margin-top: 8px }
   <h2 id="sendT">Send to Solutions Chart</h2>
   <p id="sendMsg"></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="sendFile">Download scout file</button><button class="btn pri" id="sendClose">Done</button></div>
-  <p class="note">On another device, open the Solutions Chart → Setup → Opponent scout → Load scout file.</p>
+  <p class="note">On another device, open the Solutions Chart → <a href="app.html#jump=scout">This week → Game → Opponent scout</a> → Load scout file.</p>
 </div></div>
 
 <div class="sendbox" id="drBox" hidden role="dialog" aria-modal="true" aria-labelledby="drT"><div class="sendin" style="max-width:1000px;width:calc(100% - 32px);max-height:86vh;display:flex;flex-direction:column">
@@ -1128,7 +1128,7 @@ details.more > .rail { margin-top: 8px }
     if (!sc) { toast(SIDE !== "D" ? "Switch to \"" + teamName() + " on defense\" first. The chart's scout is the defense you'll face." : "No plays selected"); return }
     lastScout = sc; var ok = true; try { localStorage.setItem(SCOUT_KEY, JSON.stringify(sc)) } catch (e) { ok = false }
     if (WK.cur) { sc.week = WK.cur.date; wkPut("/weeks/" + WK.cur.date + "/scout", sc).then(function () { WSENT = true; flowRender(); $("sendMsg").textContent = "Saved " + sc.name + " to " + wkNice(WK.cur) + ". Every staff device charting that game loads it automatically." }, function () {}) }
-    $("sendMsg").textContent = (ok ? "Sent " + sc.name + ". If the Solutions Chart is on this same website and device, open Setup and tap Use on the new scout." : "This device couldn't store it.") + " For other devices, download the scout file.";
+    $("sendMsg").innerHTML = (ok ? "Sent " + String(sc.name).replace(/[<>&"]/g, "") + ". If the Solutions Chart is on this same website and device, open <a href='app.html#jump=scout'>This week → Game → Opponent scout</a> and tap Use on the new scout." : "This device couldn't store it.") + " For other devices, download the scout file.";
     $("sendBox").hidden = false;
   }
   $("sendBtn").addEventListener("click", sendScout);

@@ -2294,7 +2294,7 @@
     else if (k === "roster") { if (window.setGrpPick) setGrpPick("game"); at("t-setup", "#lRoster") }
     else if (k === "prof") { at("t-setup", "#profPanel"); if (window.setGrpPick) setGrpPick("school") }
     else if (k === "sheet") at("t-week", "#cePanel");
-    else if (k === "scout" || k === "sim") location.href = "reports.html";
+    else if (k === "scout") location.href = "hub.html"; else if (k === "sim") location.href = "reports.html";
     else if (k === "code") { var c = (w && w.gc) || ""; if (c && navigator.clipboard) navigator.clipboard.writeText(c).then(function () { toast("Game code " + c + " copied. Send it to your staff.") }, function () { toast("Game code: " + c) }); else toast(c ? "Game code: " + c : "Set up the game first") }
   }
   function gdCheck() {
@@ -5059,7 +5059,7 @@
     });
     var v = $("v-setup"), hd = document.createElement("div"); hd.className = "areahead"; hd.id = "areaHead"; v.insertBefore(hd, v.firstChild);
     var wk = document.createElement("div"); wk.className = "panel"; wk.dataset.area = "week"; wk.style.marginBottom = "14px";
-    wk.innerHTML = "<h3>Scout &amp; reports <small>build Monday–Thursday</small></h3><div class='wklinks'><a class='btn' href='reports.html'>Scout from Hudl exports</a><a class='btn' href='reports.html'>Pregame Sim</a><a class='btn' href='reports.html'>Game-day sheet</a><a class='btn' href='scout.html'>Scout reports (PDF)</a><button class='btn' type='button' id='wkPractice'>Practice game</button></div>";
+    wk.innerHTML = "<h3>Scout &amp; reports <small>build Monday–Thursday</small></h3><div class='wklinks'><a class='btn' href='hub.html'>Reports: film, scout, game packet</a><a class='btn' href='reports.html'>Pregame Sim</a><button class='btn' type='button' id='wkPractice'>Practice game</button></div>";
     v.insertBefore(wk, hd.nextSibling);
     $("wkPractice").addEventListener("click", function () { if (typeof openPractice === "function") openPractice() });
   })();

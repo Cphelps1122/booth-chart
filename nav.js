@@ -5,8 +5,8 @@
   var G = [
     ["This week", "Sunday to Thursday", [
       ["Set up the game", "code, opponent, call sheet, game plan", "app.html#go=week"],
-      ["Scout & reports", "Hudl exports, Pregame Sim, game-day sheet", "reports.html"],
-      ["Scout PDFs", "self scout, opponent scout, game card", "scout.html"],
+      ["Reports", "Hudl film, scout reports, game packet", "hub.html"],
+      ["Pregame Sim", "simulate the matchup, report builder", "reports.html"],
       ["Mock game", "call a practice game off your call sheet", "mock.html"]]],
     ["Game night", "Friday: what this device is doing", [
       ["Offense chart", "chart every snap", "app.html#role=chart"],
@@ -21,13 +21,13 @@
       ["Film & reels", "playlists, notes, share", "app.html#go=reels"],
       ["Tracking", "player trails from game film", "track.html"]]],
     ["Season", "every game so far", [
-      ["Stats", "team and player stats", "stats.html"],
+      ["Us: self scout & stats", "our film, self scout, season stats", "hub.html#us"],
       ["Games & schedule", "every game this season", "app.html#go=games"],
       ["Exports & backup", "Hudl CSV, PDF", "app.html#go=export"]]],
     ["Players", "quizzes and film study", [
       ["Player quizzes", "who took them, what they missed", "quizzes.html"]]]
   ];
-  var NAMES = { "app.html": (document.body && document.body.classList.contains("onhome")) ? "Home" : "Solutions Chart", "defense.html": "Defense chart", "reports.html": "Scout & reports", "scout.html": "Scout PDFs", "stats.html": "Stats", "impact.html": "How did we do?", "mock.html": "Mock game", "track.html": "Tracking", "quizzes.html": "Player quizzes", "admin.html": "Admin" };
+  var NAMES = { "app.html": (document.body && document.body.classList.contains("onhome")) ? "Home" : "Solutions Chart", "defense.html": "Defense chart", "hub.html": "Reports", "reports.html": "Report builder", "scout.html": "Scout PDFs", "stats.html": "Stats", "impact.html": "How did we do?", "mock.html": "Mock game", "track.html": "Tracking", "quizzes.html": "Player quizzes", "admin.html": "Admin" };
   // one or two sentences of help for whatever page or tab is showing (keyed by the name in the bar)
   var HELP = {
     "Home": "Your next game and what still needs doing before it. The big button changes with the week: get ready, start charting, then see how you did.",
@@ -38,7 +38,8 @@
     "Settings": "This device: how the chart looks on this iPad. School: profile, coaches, lock mode and backup. Game stuff is in This week. Use the Find box at the top.",
     "Games": "Every game this season. Open one through Home with its game code.",
     "Defense chart": "Chart their plays against our defensive calls, the same way the offense chart works.",
-    "Scout & reports": "Add the opponent's Hudl exports, check the report, then send it to Friday's chart and the mock game.",
+    "Reports": "This week has the next opponent's folder and a checklist. Opponents: every team. Us: our film and self scout. Drop Hudl files on any folder; reports build themselves. Print game packet puts the scout and game card in one PDF.",
+    "Report builder": "Add the opponent's Hudl exports, check the report, then send it to Friday's chart and the mock game.",
     "Scout PDFs": "Printable self scout, opponent scout and game card from your Hudl data.",
     "Stats": "Team and player stats across every game you've charted.",
     "How did we do?": "Every call from the game graded against what the scout predicted. Confirmed picks teach the Matchup Predictor.",

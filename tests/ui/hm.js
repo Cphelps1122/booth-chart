@@ -8,7 +8,7 @@ http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split
   r.setHeader('Content-Type',{'.html':'text/html','.js':'text/javascript','.png':'image/png'}[path.extname(f)]||'application/octet-stream'); fs.createReadStream(f).pipe(r) }).listen(8767);
 let pass=0, fail=0; const ok=(c,m)=>{ console.log((c?'  PASS ':'  FAIL ')+m); c?pass++:fail++ };
 // every page a coach uses; the player quiz, shared reels, pricing and the public site are not coach pages
-const PAGES=['defense.html','reports.html','scout.html','stats.html','impact.html','mock.html','track.html','quizzes.html'];
+const PAGES=['defense.html','reports.html','hub.html','impact.html','mock.html','track.html','quizzes.html'];
 (async()=>{
  const b=await chromium.launch();
  for (const [name,vp] of [['ipad',{width:1024,height:1366}],['phone',{width:390,height:844}]]) {

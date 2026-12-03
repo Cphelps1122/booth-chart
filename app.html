@@ -586,7 +586,7 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
       <button role="tab" id="t-week" aria-selected="false" data-tab="setup" data-area="week">This week</button>
       <button role="tab" id="t-setup" aria-selected="false" data-tab="setup" data-area="settings">Settings</button>
       <a class="navlink" id="navDef" href="defense.html" hidden>Defense ›</a>
-      <a class="navlink" id="navRep" href="reports.html" hidden>Reports ›</a>
+      <a class="navlink" id="navRep" href="hub.html" hidden>Reports ›</a>
       <a class="navlink" id="navStats" href="stats.html" hidden>Stats ›</a>
       <a class="navlink" id="navImp" href="impact.html" hidden>Impact ›</a>
       <a class="navlink" id="navAdm" href="admin.html" hidden style="margin-left:auto">Admin</a>
@@ -619,8 +619,7 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
     <div class="h-doors">
       <div class="h-door" data-door="prep"><div class="hd-t">Get ready</div><p class="hd-s">Sunday to Thursday: scout, call sheet, game plan</p><div class="hd-l">
         <button type="button" data-go="week">Set up the game <small>code, opponent, sync, call sheet, roster, game plan</small></button>
-        <a href="reports.html">Scout &amp; reports <small>Hudl exports, game-day sheet</small></a>
-        <a href="scout.html">Scout reports (PDF) <small>self scout, opponent scout, game card</small></a>
+        <a href="hub.html">Reports <small>Hudl film, scout report, game packet</small></a>
         <a href="reports.html">Pregame Sim <small>run the matchup</small></a>
         <a href="mock.html">Mock game <small>call a practice game off your call sheet</small></a>
         <a href="quizzes.html">Player quizzes <small>who took them, what they missed</small></a>
@@ -658,7 +657,7 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
         <p>Their personnel, formation and run direction against our calls, with a DC report that tells you what's coming next drive.</p>
         <span class="h-go">Open →</span>
       </a>
-      <a class="h-card" id="homePrep" href="reports.html">
+      <a class="h-card" id="homePrep" href="hub.html">
         <div class="h-ico"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="6" width="30" height="36" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M15 32 V26 M22 32 V20 M29 32 V23" stroke="#6EC926" stroke-width="3" stroke-linecap="round"/><path d="M15 13 H33" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></div>
         <div class="h-ct">Report Builder</div>
         <p>Drop in Hudl exports and build custom scout and self-scout reports. Send the opponent's tendencies straight to the live chart.</p>
@@ -1326,7 +1325,7 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
 <div class="toast" id="toast" hidden></div>
 
 <script>window.SOL_CONFIG = window.SOL_CONFIG || {"db": "https://cardinal-booth-default-rtdb.firebaseio.com", "apiKey": "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME", "bucket": "cardinal-booth.firebasestorage.app"};</script>
-<script src="app.js?v=20261203d"></script>
+<script src="app.js?v=20261203e"></script>
 <script>
 (function () {
   var a; try { a = JSON.parse(localStorage.getItem("solutions-auth-v1") || "null") } catch (e) {}

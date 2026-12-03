@@ -1,0 +1,557 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Reports"><link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAEzUlEQVR42u3dv28bZRzH8c/z+Lnc+Zw0OEBbMVRCFUUU2Ap/An8DbOxInUGqyr/A0kqV2AgSY6NOsLGzkCJIQLEECxMgu4md2HfPlyEIBDihJP5xuXu/lC0Z/JzfPp/vnO+5a9dvCJjGswlAHCAOEAeIA8QB4gBxgDhAHCAOgDhAHCAOEAeIA8QB4sAFF9gEcif/yoijsVV4WVQsTsjDyQdZJI4GluFUjNRKla3L4j/3H86pHOtooNBu7v4jNHafURxq42W9eVvpuqyc8uZipm821ftCSd7Q/Udo5kGGRbVSvXFb3Zc02Z92XG7yQbfe068/aPCjWqnM+LTSDFZqZVXZusb7sigr/vVTajKUD8qfVyxOPWhlz1HDPqKs/OOYdOpz77wkWVPLaPx5DjejvyEOEAdAHCAOEAeIA8QB4gBxgDhAHCAOEAebAMQB4gBxgDhAHCAOEAeIA8QB4gCIA8QB4gBxgDhAHCAOiPkcOn30VlVmGNjsZvPUclELjcN7H2OcTCZL35Rm8t6FEGKMLGr5cTjnhqNRO0s3Njbm9+if+hl1h4dH/X4/z/PzvNRquahFx+G9H41Gr7/26od3P+h2u2VZLvF1ZibnFKPdv//g4dajTqcTzzQbsOqLmkOs7tr1GzPfZ5iZ5DY/+fjmzVcGgyfe+6W/MSdJEmP59jvv9nq9LEvLia1c0lsfaeXSiVO/LCpp68u7+vkrray6WFZ6UWmaznz/MZc9R1mW3W632+0OBk/Kslz6HljSeDxeW1u9evXy7u5uu52dYfBsxReVZdnFiENSjLEsy+PDtyoc23vvzawoivM8mFouajnnOarzee/Px3P+h1TLRXESDMQB4gBxgDhAHCAOEAeIA8SheZwetcrc+8rMzOycV8tquSgt+NqKc+7o6Oj4suF4PF76BczjyxAhhIOD4ZkfTC0Xteg4zCyE0O/37917cOfO+2tra2a2xCsSZpIshLD56Wfb24/b7Xb5/y+oVn9R87hKHOZ0STbP84dbj779bufKlcvzu2z4dBtS3vvhcPj19uMkSczsbHfmqvqiLtDXBM2s0+ns7fV2dnar8XVLn+ftc27EWi5qOV8wjjFmWZplWUUO32ay463lopbzrwkxWv1u9l3LRXGeA8QB4gBxgDhAHCAOEAeIA8QBEAeIA8QB4gBxgDhAHCAOEAeIAyAOiMH4YjA+g/EZjM9gfAbjMxifwfgMxmcwPoPxxWB8BuOLwfgMxmcwPoPxIc6QAsQB4gBxgDhAHCAOEAeIQwzGZzA+g/EZjM9gfAbjMxifwfgMxmcwPoPxGYzPYHwG43OeA8QB4gBxgDhAHABxgDhAHCAOEAeIA8QB4gBxgDhAHABxgDhAHCAOEAeIA8QB4gBxgDgA4gBxgDh0ljFOkv7r3+VNznN3yOaVUYxlJh9UTCQ/rRInFzQZqWJ30Vic1vrGs02Mo6XJviYHeuGWQiYf1Er++vGJfKKQ6vst7X2ukMmskS+hmd/j7eIsXcVIz7yo/DnF8m+7BzM5r2KkX3bkg+R4W2kaU5Kr/5N+653w7DuFdkNm+BDHtPs/hhUpPe0PxO3Km9uHNXrfwEdZEAeIA8QB4gBxgDhAHCAOEAdAHCAOEAeIA8QB4gBxgDhQb78DQRmJbYVReHYAAAAASUVORK5CYII="><link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAEzUlEQVR42u3dv28bZRzH8c/z+Lnc+Zw0OEBbMVRCFUUU2Ap/An8DbOxInUGqyr/A0kqV2AgSY6NOsLGzkCJIQLEECxMgu4md2HfPlyEIBDihJP5xuXu/lC0Z/JzfPp/vnO+5a9dvCJjGswlAHCAOEAeIA8QB4gBxgDhAHCAOgDhAHCAOEAeIA8QB4sAFF9gEcif/yoijsVV4WVQsTsjDyQdZJI4GluFUjNRKla3L4j/3H86pHOtooNBu7v4jNHafURxq42W9eVvpuqyc8uZipm821ftCSd7Q/Udo5kGGRbVSvXFb3Zc02Z92XG7yQbfe068/aPCjWqnM+LTSDFZqZVXZusb7sigr/vVTajKUD8qfVyxOPWhlz1HDPqKs/OOYdOpz77wkWVPLaPx5DjejvyEOEAdAHCAOEAeIA8QB4gBxgDhAHCAOEAebAMQB4gBxgDhAHCAOEAeIA8QB4gCIA8QB4gBxgDhAHCAOiPkcOn30VlVmGNjsZvPUclELjcN7H2OcTCZL35Rm8t6FEGKMLGr5cTjnhqNRO0s3Njbm9+if+hl1h4dH/X4/z/PzvNRquahFx+G9H41Gr7/26od3P+h2u2VZLvF1ZibnFKPdv//g4dajTqcTzzQbsOqLmkOs7tr1GzPfZ5iZ5DY/+fjmzVcGgyfe+6W/MSdJEmP59jvv9nq9LEvLia1c0lsfaeXSiVO/LCpp68u7+vkrray6WFZ6UWmaznz/MZc9R1mW3W632+0OBk/Kslz6HljSeDxeW1u9evXy7u5uu52dYfBsxReVZdnFiENSjLEsy+PDtyoc23vvzawoivM8mFouajnnOarzee/Px3P+h1TLRXESDMQB4gBxgDhAHCAOEAeIA8SheZwetcrc+8rMzOycV8tquSgt+NqKc+7o6Oj4suF4PF76BczjyxAhhIOD4ZkfTC0Xteg4zCyE0O/37917cOfO+2tra2a2xCsSZpIshLD56Wfb24/b7Xb5/y+oVn9R87hKHOZ0STbP84dbj779bufKlcvzu2z4dBtS3vvhcPj19uMkSczsbHfmqvqiLtDXBM2s0+ns7fV2dnar8XVLn+ftc27EWi5qOV8wjjFmWZplWUUO32ay463lopbzrwkxWv1u9l3LRXGeA8QB4gBxgDhAHCAOEAeIA8QBEAeIA8QB4gBxgDhAHCAOEAeIAyAOiMH4YjA+g/EZjM9gfAbjMxifwfgMxmcwPoPxxWB8BuOLwfgMxmcwPoPxIc6QAsQB4gBxgDhAHCAOEAeIQwzGZzA+g/EZjM9gfAbjMxifwfgMxmcwPoPxGYzPYHwG43OeA8QB4gBxgDhAHABxgDhAHCAOEAeIA8QB4gBxgDhAHABxgDhAHCAOEAeIA8QB4gBxgDgA4gBxgDh0ljFOkv7r3+VNznN3yOaVUYxlJh9UTCQ/rRInFzQZqWJ30Vic1vrGs02Mo6XJviYHeuGWQiYf1Er++vGJfKKQ6vst7X2ukMmskS+hmd/j7eIsXcVIz7yo/DnF8m+7BzM5r2KkX3bkg+R4W2kaU5Kr/5N+653w7DuFdkNm+BDHtPs/hhUpPe0PxO3Km9uHNXrfwEdZEAeIA8QB4gBxgDhAHCAOEAdAHCAOEAeIA8QB4gBxgDhQb78DQRmJbYVReHYAAAAASUVORK5CYII="><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}</style><script>
+// light / dark switch shared by every page; first visit follows the device, then remembers the choice
+(function () {
+  var K = "solutions-theme", root = document.documentElement, get = function () { try { return localStorage.getItem(K) } catch (e) { return null } };
+  var dev = function () { return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light" };
+  var cur = function () { return get() || dev() };
+  function apply() { var t = cur(); root.setAttribute("data-theme", t); root.style.colorScheme = t; var b = document.getElementById("solTheme"); if (b) { b.textContent = t === "dark" ? "☀︎ Light" : "☾ Dark"; b.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode") } }
+  apply();
+  window.solThemeNow = cur;
+  // paper is always light
+  window.addEventListener("beforeprint", function () { root.setAttribute("data-theme", "light"); root.style.colorScheme = "light" });
+  window.addEventListener("afterprint", apply);
+  function mount() {
+    if (document.getElementById("solTheme")) return;
+    var b = document.createElement("button"); b.id = "solTheme"; b.type = "button";
+    b.addEventListener("click", function () { var n = cur() === "dark" ? "light" : "dark"; try { localStorage.setItem(K, n) } catch (e) {} apply(); try { window.dispatchEvent(new Event("solthemechange")) } catch (e) {} });
+    var slot = document.getElementById("solThemeSlot"), h = document.querySelector("header");
+    if (slot) { slot.appendChild(b); b.classList.add("inline") } else { (h || document.body).appendChild(b); if (!h) b.classList.add("float") }
+    apply();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
+  if (window.matchMedia) try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { if (!get()) apply() }) } catch (e) {}
+})();
+</script>
+<style>
+#solTheme { font: 700 13px/1 "Barlow", "Segoe UI", Arial, sans-serif; letter-spacing: .04em; padding: 7px 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.1); color: #f4f4f5; cursor: pointer; white-space: nowrap; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); right: 10px; z-index: 50 }
+#solTheme:hover { background: rgba(255,255,255,.2) }
+#solTheme.inline { position: static; margin-left: 8px; align-self: center }
+#solTheme.float { position: fixed; background: #111; }
+header { position: relative }
+@media print { #solTheme { display: none } }
+
+</style>
+</head><body><title>Solutions Reports</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* Scout reports: print-ready self scout, opponent scout and game management card. */
+:root {
+  --bg: #f3f2f0; --panel: #ffffff; --ink: #16171b; --muted: #62656d; --line: #dcdad6;
+  --red: #e0302a; --hot: #fff1c7; --hotink: #6b4a00; --bar: #0d0e12; --barink: #f4f4f5;
+  --chip: #ecebe8; --chipon: #16171b; --chiponink: #fff; --blue: #2563eb; --school: #e0302a;
+  --f-display: "Barlow Condensed", "Arial Narrow", sans-serif; --f-body: "Barlow", "Segoe UI", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121316; --panel: #1b1d21; --ink: #ecedef; --muted: #a2a5ad; --line: #2e3137; --hot: #4a3a10; --hotink: #ffe08a; --chip: #2a2d33; --chipon: #ecedef; --chiponink: #121316; color-scheme: dark } }
+:root[data-theme="dark"] { --red-txt: color-mix(in srgb, var(--red) 60%, #fff); --school-txt: color-mix(in srgb, var(--school) 60%, #fff); --bg: #121316; --panel: #1b1d21; --ink: #ecedef; --muted: #a2a5ad; --line: #2e3137; --hot: #4a3a10; --hotink: #ffe08a; --chip: #2a2d33; --chipon: #ecedef; --chiponink: #121316; color-scheme: dark }
+* { box-sizing: border-box } [hidden] { display: none !important }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.4; margin: 0 }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bar) }
+.gut { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bar); color: var(--barink); border-bottom: 3px solid var(--school); padding-block: 10px }
+.hrow { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; max-width: 1400px; margin: 0 auto }
+.brand { font-family: var(--f-display); font-weight: 800; font-size: 22px; letter-spacing: .03em; text-transform: uppercase }
+.brand .school { color: color-mix(in srgb, var(--school) 60%, #fff) }
+.opp { color: #b9bbc0; font-size: 13px }
+.side { display: inline-flex; border: 1px solid #33363d; border-radius: 9px; overflow: hidden }
+.side a, .side span { font-family: var(--f-display); font-weight: 800; font-size: 15px; letter-spacing: .08em; padding: 7px 14px; color: #9a9ca3; text-decoration: none }
+.side span { background: var(--school); color: #fff }
+.sb { display: flex; flex-direction: column; align-items: center; min-width: 88px; padding: 3px 12px 4px; border-radius: 8px; border: 1px solid #2c2f36; background: #050506 }
+.sb .tm { font-family: var(--f-display); font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #b9bbc0; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.sb .pts { font-family: var(--f-display); font-weight: 800; font-size: 28px; line-height: 1; color: #ffb21e; font-variant-numeric: tabular-nums }
+.sb.us .pts { color: #ff4d45 }
+.board { display: flex; gap: 8px }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; align-items: center }
+.pill { font-family: var(--f-display); font-weight: 700; font-size: 20px; padding: 4px 10px; border-radius: 7px; background: #22252b; color: #f4f4f5; border: 0 }
+.pill.dd { background: var(--school) } .pill.on { color: #4ade80 } .pill.off { color: #fbbf24 } .pill.err { color: #f87171 }
+.tabs { display: flex; gap: 6px; max-width: 1400px; margin: 8px auto 0; flex-wrap: wrap }
+.tabs button, .tabs a { font-family: var(--f-display); font-weight: 700; font-size: 16px; letter-spacing: .06em; text-transform: uppercase; padding: 6px 12px; border-radius: 7px; border: 0; background: transparent; color: #b9bbc0; cursor: pointer; text-decoration: none }
+.tabs [aria-selected="true"] { background: #fff; color: #0d0e12 }
+.notice { background: var(--hot); color: var(--hotink); font-weight: 600; font-size: 14px; padding-block: 10px }
+.notice div { max-width: 1400px; margin: 0 auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+main { max-width: 1400px; margin: 0 auto; padding-block: 14px }
+.grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 14px; align-items: start }
+@media (max-width: 980px) { .grid { grid-template-columns: minmax(0, 1fr) } }
+.col { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0 }
+h2 { font-family: var(--f-display); font-weight: 700; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline }
+h2 small { font-family: var(--f-body); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); font-size: 12.5px; margin-left: auto }
+.lab { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 8px 0 4px }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.chip { font-family: var(--f-display); font-weight: 700; font-size: 17px; letter-spacing: .03em; padding: 8px 13px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); color: var(--ink); cursor: pointer; min-height: 42px }
+.chip[aria-pressed="true"] { background: var(--chipon); color: var(--chiponink); border-color: var(--chipon) }
+.chip.run[aria-pressed="true"] { background: #b42318; border-color: #b42318; color: #fff }
+.chip.pass[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff }
+.chip.same { background: #6d28d9; border-color: #6d28d9; color: #fff; width: 100%; text-align: left; font-size: 19px }
+.chip:focus-visible, .btn:focus-visible { outline: 3px solid var(--school); outline-offset: 2px }
+.btn { font-family: var(--f-display); font-weight: 700; font-size: 16px; letter-spacing: .05em; text-transform: uppercase; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); color: var(--ink); cursor: pointer }
+.btn.pri { background: var(--school); border-color: var(--school); color: var(--on-school, #fff) }
+.field { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: none; user-select: none; -webkit-user-select: none }
+.spotrow { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap }
+.spotout { flex: 1 1 200px; text-align: center; font-family: var(--f-display); font-weight: 800; font-size: 23px }
+.step { border-left: 4px solid transparent; padding-left: 10px; margin-left: -14px }
+.step.now { border-left-color: var(--school) }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px } @media (max-width: 560px) { .row2 { grid-template-columns: 1fr } }
+.gaps { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px }
+.gaps .chip { padding: 8px 0; text-align: center; font-size: 15px; min-width: 0 }
+.ol { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; margin-top: 3px; font-size: 11px; color: var(--muted); text-align: center; font-weight: 700 }
+.tbl { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums }
+th { background: var(--bar); color: var(--barink); font-family: var(--f-display); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 12.5px; text-align: left; padding: 6px 8px; white-space: nowrap; border-bottom: 2px solid var(--school) }
+td { padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap }
+td:first-child { font-weight: 700 } td.hot { background: var(--hot); color: var(--hotink); font-weight: 700 } tr.small td { color: var(--muted) }
+.dc { background: var(--bar); color: var(--barink); border-radius: 10px; padding: 14px 16px; border-left: 5px solid var(--school) }
+.dc h3 { margin: 0 0 8px; font-family: var(--f-display); font-size: 20px; letter-spacing: .03em }
+.dc ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px }
+.dc li { display: grid; grid-template-columns: 22px 1fr; gap: 8px }
+.dc li b { color: #ff4d45; font-family: var(--f-display); font-size: 20px }
+.dc .k { display: block; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #9a9ca3; font-weight: 700 }
+.bars { display: flex; flex-direction: column; gap: 6px }
+.bar { display: grid; grid-template-columns: 100px 1fr 92px; gap: 8px; align-items: center; font-size: 13.5px; font-weight: 600 }
+.track { height: 16px; border-radius: 4px; background: var(--chip); overflow: hidden } .track i { display: block; height: 100% }
+.note { color: var(--muted); font-size: 12.5px; margin: 6px 0 0 }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--chip); margin-right: 3px }
+.tag.good { background: #dcfce7; color: #166534 } .tag.bad { background: #fee2e2; color: #991b1b }
+textarea { font: inherit; width: 100%; min-height: 60px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--bg); color: var(--ink) }
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; margin-bottom: 10px }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--bar); color: var(--barink); padding: 10px 16px; border-radius: 8px; font-weight: 600; z-index: 20; max-width: 90vw }
+</style>
+
+<style>
+.seg { display: flex; gap: 6px; flex-wrap: wrap }
+.seg button { font-family: var(--f-display); font-weight: 700; font-size: 15px; letter-spacing: .04em; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); color: var(--ink); cursor: pointer }
+.seg button[aria-pressed="true"] { background: var(--chipon); color: var(--chiponink); border-color: var(--chipon) }
+.seg button small { display: block; font-family: var(--f-body); font-weight: 500; font-size: 11.5px; opacity: .8; letter-spacing: 0 }
+.stack { display: flex; flex-direction: column; gap: 12px }
+tr.tot td { font-weight: 800; background: var(--chip) }
+tr.pick td { background: var(--hot); color: var(--hotink) }
+.wl { font-weight: 800 } .wl.w { color: #16a34a } .wl.l { color: #dc2626 }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px }
+.kpi { background: var(--bar); color: var(--barink); border-radius: 10px; padding: 10px 12px; border-left: 4px solid var(--school) }
+.kpi b { display: block; font-family: var(--f-display); font-size: 26px; line-height: 1.1 } .kpi span { font-size: 12px; color: #b9bbc0; letter-spacing: .06em; text-transform: uppercase; font-weight: 700 }
+.empty { padding: 30px 10px; text-align: center; color: var(--muted) }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px } @media (max-width: 1300px) { .grid3 { grid-template-columns: minmax(0, 1fr) } }
+select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink) }
+@media print { header .tabs, .noprint { display: none !important } .panel { break-inside: avoid } }
+</style>
+
+<style>
+.rgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px } @media (max-width: 900px) { .rgrid { grid-template-columns: 1fr } }
+.rcard { border: 2px solid var(--line); border-radius: 12px; padding: 12px; background: var(--panel); cursor: pointer; text-align: left; font: inherit; color: var(--ink) } .rcard[aria-pressed=true] { border-color: var(--school) } .rcard b { display: block; font-family: var(--f-display); font-size: 20px; letter-spacing: .03em; text-transform: uppercase } .rcard span { font-size: 13.5px; color: var(--muted) }
+.drop2 { display: block; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; cursor: pointer; text-align: center } .drop2 b { display: block } .drop2 .note { margin: 4px 0 0 }
+.files { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px } @media (max-width: 900px) { .files { grid-template-columns: 1fr } }
+.flist { font-size: 13px; color: var(--muted); margin-top: 6px } .flist button { font: inherit; font-size: 12px; border: 0; background: none; color: var(--school); cursor: pointer; text-decoration: underline }
+.glist { display: flex; flex-direction: column; gap: 6px; margin-top: 8px } .grow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap } .grow input[type=text] { font: inherit; font-size: 14px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); width: 180px } .grow small { color: var(--muted) }
+.opts { display: flex; gap: 12px; flex-wrap: wrap; align-items: end } .opts label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted) } .opts input, .opts select { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); text-transform: none; letter-spacing: 0 }
+#pages { display: flex; flex-direction: column; align-items: safe center; gap: 16px; padding: 16px 0; background: #6b6f76; border-radius: 12px; overflow-x: auto } #pages .skpage { box-shadow: 0 6px 24px rgba(0,0,0,.35); flex: 0 0 auto }
+.srcseg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--chip, #e9e7e3) } .srcseg button { font: 700 14px Barlow, sans-serif; padding: 6px 12px; border-radius: 8px; border: 0; background: none; color: var(--ink); cursor: pointer } .srcseg button[aria-pressed=true] { background: var(--panel); box-shadow: 0 1px 3px rgba(0,0,0,.15) }
+@media print { @page { size: letter; margin: 0 } html, body { background: #fff !important } body > *:not(main) { display: none !important } main > .stack > *:not(#pagesWrap) { display: none !important } main, .stack, #pagesWrap, #pages { padding: 0 !important; margin: 0 !important; background: #fff !important; gap: 0 !important; display: block !important; border-radius: 0 !important } #pagesWrap > :not(#pages) { display: none !important } #pages .skpage { box-shadow: none !important; zoom: 1 !important } }
+</style>
+<style>
+.htabs{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 0}.htabs button{font:700 16px var(--f-display,Barlow);letter-spacing:.05em;text-transform:uppercase;background:none;border:0;color:#b9bbc0;padding:7px 14px;border-radius:7px;cursor:pointer}.htabs button[aria-selected=true]{background:#f4f4f5;color:#0d0e12}
+.view[hidden]{display:none!important}
+.fhead{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:0 0 4px}.fhead h2{margin:0;font-family:var(--f-display);font-size:clamp(24px,4vw,34px);text-transform:uppercase;letter-spacing:.02em}.fhead .note{margin:0}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px;align-items:start}@media(max-width:980px){.fgrid{grid-template-columns:1fr}}
+.gtab{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.gtab th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 6px}.gtab td{padding:6px;border-top:1px solid var(--line);vertical-align:top}.gtab td.n{text-align:right;font-variant-numeric:tabular-nums}.gtab tr.dup td{opacity:.45;text-decoration:line-through}.gtab{table-layout:fixed}.gtab th.n,.gtab td.n{width:44px}.gtab td{overflow-wrap:anywhere}
+.warn{border-left:4px solid #f5c518;background:rgba(245,197,24,.12);padding:8px 10px;border-radius:6px;margin:8px 0 0;font-size:14px}.warn.stop{border-color:#e5484d;background:rgba(229,72,77,.12)}
+.files2{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.files2 li{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px}.files2 li small{display:block;color:var(--muted)}.files2 button{font:inherit;font-size:13px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:7px;padding:4px 9px;cursor:pointer}
+.repseg{display:flex;gap:6px;flex-wrap:wrap}.repseg button{font:700 14px Barlow,sans-serif;padding:8px 12px;border-radius:9px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.repseg button[aria-pressed=true]{border-color:var(--school,#c8102e)}
+.ract{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.prev{display:flex;flex-direction:column;align-items:safe center;gap:14px;padding:14px 0;background:#6b6f76;border-radius:12px;overflow-x:auto;min-height:120px}.prev .skpage{box-shadow:0 6px 24px rgba(0,0,0,.35);flex:0 0 auto}.prev .empty{color:#eef;padding:30px 16px;text-align:center}
+.ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.ocard{text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}.ocard b{display:block;font-family:var(--f-display);font-size:19px;text-transform:uppercase}.ocard span{display:block;color:var(--muted);font-size:13px;margin-top:2px}.ocard.now{border-color:var(--school,#c8102e)}.ocard .film{color:var(--ink);font-weight:600}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:6px}.chk li{display:flex;gap:10px;align-items:center;font-size:15px}.chk i{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;border:2px solid var(--line);font-size:13px}.chk li.ok i{background:#6EC926;border-color:#6EC926;color:#111}.chk a,.chk button.lnk{margin-left:auto;font-size:13px}
+.lnk{font:inherit;background:none;border:0;padding:0;color:var(--school,#c8102e);text-decoration:underline;cursor:pointer;font-weight:700}
+.links3{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ntab input{font:inherit;font-size:14px;padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%;box-sizing:border-box}
+#pagesWrap{display:none}
+#dropAll{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20000;display:grid;place-items:center;color:#fff;font:800 28px var(--f-display,Barlow);text-transform:uppercase}
+</style>
+<header class="gut">
+  <div class="hrow">
+    <div><div class="brand"><span class="school" id="schoolName">MELISSA</span> REPORTS</div><div class="opp" id="sub">Hudl film in, scout reports out. Upload once, use everywhere.</div></div>
+    <div class="pills" id="solThemeSlot"></div>
+  </div>
+  <nav class="htabs" role="tablist" aria-label="Reports">
+    <button role="tab" data-v="week" aria-selected="true">This week</button>
+    <button role="tab" data-v="opps" aria-selected="false">Opponents</button>
+    <button role="tab" data-v="us" aria-selected="false">Us</button>
+    <button role="tab" data-v="set" aria-selected="false">Settings</button>
+  </nav>
+</header>
+<main class="gut">
+  <div class="stack">
+    <section class="view" id="vWeek">
+      <div class="panel" id="wkCheck"><h2>This week <small id="wkWhen"></small></h2><ul class="chk" id="chkList"></ul></div>
+      <div id="wkFolder"></div>
+    </section>
+    <section class="view" id="vOpps" hidden>
+      <div class="panel"><h2>Opponents <small>every game on the schedule · tap one to open its folder</small></h2><div class="ocards" id="oppCards"><span class="note">Loading the schedule…</span></div>
+        <p class="note" style="margin-top:10px">No schedule yet? Add games on <a href="app.html#go=home">Home → Games</a>.</p></div>
+      <div id="oppFolder"></div>
+    </section>
+    <section class="view" id="vUs" hidden>
+      <div id="usFolder"></div>
+      <div class="panel"><h2>More about us</h2><div class="links3"><a class="btn" href="stats.html">Season stats</a><a class="btn" href="impact.html">How did we do? (calls vs the scout)</a></div></div>
+    </section>
+    <section class="view" id="vSet" hidden>
+      <div class="panel"><h2>Team names <small>Hudl's short codes → the name on every report · saved for your whole staff</small></h2>
+        <table class="gtab ntab"><thead><tr><th>In the Hudl file</th><th>Show as</th></tr></thead><tbody id="nameRows"><tr><td colspan="2" class="note">Open a folder with film first.</td></tr></tbody></table>
+        <div class="ract"><button class="btn primary" type="button" id="nameSave">Save names</button><span class="note" id="nameMsg"></span></div></div>
+      <div class="panel"><h2>Advanced</h2><p class="note">Custom report templates, down &amp; distance groups, field zones and how plays are counted live in the report builder.</p><div class="links3"><a class="btn" href="reports.html">Open the report builder</a></div></div>
+    </section>
+    <div id="pagesWrap"><div id="pages"></div></div>
+  </div>
+</main>
+<input type="file" id="upAny" accept=".xlsx,.csv" multiple hidden>
+<div id="dropAll" hidden>Drop Hudl files to add them</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="scoutkit.js"></script>
+<script>window.SOL_CONFIG = window.SOL_CONFIG || {"db": "https://cardinal-booth-default-rtdb.firebaseio.com", "apiKey": "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME"};</script>
+<script>
+(function () {
+  "use strict";
+  var SOL = window.SOL_CONFIG || {};
+  var SOL_DB = SOL.db || "https://cardinal-booth-default-rtdb.firebaseio.com", SOL_KEY = SOL.apiKey || "";
+  var AUTH_KEY = "solutions-auth-v1";
+  function authGet() { try { return JSON.parse(localStorage.getItem(AUTH_KEY) || "null") } catch (e) { return null } }
+  function authSet(a) { try { if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a)); else localStorage.removeItem(AUTH_KEY) } catch (e) {} }
+  function authErr(code) {
+    code = String(code || "");
+    if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(code)) return "That email and password don't match an account.";
+    if (/TOO_MANY_ATTEMPTS/.test(code)) return "Too many tries. Wait a few minutes, then try again.";
+    if (/USER_DISABLED/.test(code)) return "This account is turned off. Contact Solutions.";
+    if (/INVALID_EMAIL/.test(code)) return "Check the email address.";
+    if (/API key|API_KEY/.test(code)) return "Login isn't set up on this site yet (missing API key).";
+    return "Couldn't log in. Check the connection and try again.";
+  }
+  function solLogin(email, password) {
+    if (!SOL_KEY) return Promise.reject(new Error("API_KEY"));
+    return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + SOL_KEY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email, password: password, returnSecureToken: true }) })
+      .then(function (r) { return r.json() }).then(function (d) {
+        if (d.error) throw new Error(d.error.message);
+        var a = { uid: d.localId, email: d.email, idToken: d.idToken, refreshToken: d.refreshToken, exp: Date.now() + (+d.expiresIn - 60) * 1000 };
+        authSet(a); return solLoadSchool(a);
+      });
+  }
+  function solToken() {
+    var a = authGet(); if (!a) return Promise.reject(new Error("NO_SESSION"));
+    if (a.exp > Date.now() + 60000) return Promise.resolve(a.idToken);
+    return fetch("https://securetoken.googleapis.com/v1/token?key=" + SOL_KEY, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(a.refreshToken) })
+      .then(function (r) { return r.json() }).then(function (d) {
+        if (d.error) throw new Error("NO_SESSION") // never log anyone out from this page
+        a.idToken = d.id_token; a.refreshToken = d.refresh_token; a.exp = Date.now() + (+d.expires_in - 60) * 1000; authSet(a); return a.idToken;
+      });
+  }
+  function solLoadSchool(a) {
+    return solToken().then(function (t) { return fetch(SOL_DB + "/members/" + a.uid + ".json?auth=" + t).then(function (r) { return r.json() }) }).then(function (school) {
+      a = authGet(); if (!school || typeof school !== "string") { a.school = null; authSet(a); return a }
+      a.school = school; authSet(a);
+      return solToken().then(function (t) { return fetch(SOL_DB + "/schools/" + encodeURIComponent(school) + "/profile.json?auth=" + t).then(function (r) { return r.json() }) }).then(function (p) { a = authGet(); a.profile = p || {}; authSet(a); return a });
+    });
+  }
+
+  var $ = function (id) { return document.getElementById(id) };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] }) };
+  var ONLINE = /^https?:/.test(location.protocol), ACC = authGet();
+  if (ONLINE && (!ACC || !ACC.school)) { location.replace("index.html#login"); return }
+  var PROF = (ACC && ACC.profile) || {};
+  var SCHOOL = PROF.name || (ACC && ACC.school) || "Melissa";
+  $("schoolName").textContent = String(SCHOOL).toUpperCase();
+  (function theme(p) {
+    var c1 = /^#[0-9a-f]{6}$/i.test(p.color || "") ? p.color : null; if (!c1) return;
+    document.documentElement.style.setProperty("--school", c1);
+  })(PROF);
+  var NS = (!ONLINE || (ACC && ACC.school === "melissa")) ? "" : "-" + ACC.school;
+
+
+  function get(path, shallow) {
+    return solToken().then(function (t) { return fetch(SOL_DB + "/schools/" + encodeURIComponent(ACC.school) + path + ".json?auth=" + encodeURIComponent(t) + (shallow ? "&shallow=true" : "")) })
+      .then(function (r) { return r.ok ? r.json() : null }, function () { return null });
+  }
+  function vals(o) { if (!o) return []; if (Array.isArray(o)) return o.filter(Boolean); return Object.keys(o).map(function (k) { var x = o[k]; if (typeof x === "string") { try { x = JSON.parse(x) } catch (e) { return null } } if (x && typeof x === "object") x.id = x.id || k; return x }).filter(Boolean) }
+  function toast(t) { var el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true }, 2200) }
+  // ---- built-in .xlsx / .csv reader (no outside libraries) ----
+  function inflateRaw(u8) { var ds = new DecompressionStream("deflate-raw"); return new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer().then(function (b) { return new Uint8Array(b) }) }
+  function unzip(buf) {
+    var u = new Uint8Array(buf), dv = new DataView(buf), e = -1;
+    for (var i = u.length - 22; i >= Math.max(0, u.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break }
+    if (e < 0) return Promise.reject(new Error("not a zip"));
+    var n = dv.getUint16(e + 10, true), off = dv.getUint32(e + 16, true), out = {}, jobs = [], td = new TextDecoder();
+    for (var k = 0; k < n; k++) {
+      var meth = dv.getUint16(off + 10, true), csz = dv.getUint32(off + 20, true), nl = dv.getUint16(off + 28, true), xl = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true), lo = dv.getUint32(off + 42, true);
+      var name = td.decode(u.subarray(off + 46, off + 46 + nl)); off += 46 + nl + xl + cl;
+      (function (name, meth, csz, lo) {
+        var ds = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), data = u.subarray(ds, ds + csz);
+        jobs.push((meth === 0 ? Promise.resolve(data) : inflateRaw(data)).then(function (d) { out[name] = td.decode(d) }));
+      })(name, meth, csz, lo);
+    }
+    return Promise.all(jobs).then(function () { return out });
+  }
+  function colIdx(ref) { var m = /^([A-Z]+)/.exec(ref), n = 0; for (var i = 0; i < m[1].length; i++) n = n * 26 + m[1].charCodeAt(i) - 64; return n - 1 }
+  function parseXlsx(buf) {
+    return unzip(buf).then(function (z) {
+      var P = new DOMParser(), ss = [];
+      if (z["xl/sharedStrings.xml"]) { var sd = P.parseFromString(z["xl/sharedStrings.xml"], "application/xml"); Array.prototype.forEach.call(sd.getElementsByTagName("si"), function (si) { ss.push(Array.prototype.map.call(si.getElementsByTagName("t"), function (t) { return t.textContent }).join("")) }) }
+      var sheetPath = "xl/worksheets/sheet1.xml";
+      try { var wb = P.parseFromString(z["xl/workbook.xml"], "application/xml"), first = wb.getElementsByTagName("sheet")[0], rid = first.getAttribute("r:id") || first.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+        var rel = P.parseFromString(z["xl/_rels/workbook.xml.rels"], "application/xml"); Array.prototype.forEach.call(rel.getElementsByTagName("Relationship"), function (r) { if (r.getAttribute("Id") === rid) { var t = r.getAttribute("Target").replace(/^\//, ""); sheetPath = t.indexOf("xl/") === 0 ? t : "xl/" + t } }) } catch (e) {}
+      if (!z[sheetPath]) sheetPath = Object.keys(z).filter(function (k) { return /^xl\/worksheets\/.*\.xml$/.test(k) }).sort()[0];
+      var sh = P.parseFromString(z[sheetPath], "application/xml"), rows = [];
+      Array.prototype.forEach.call(sh.getElementsByTagName("row"), function (r) {
+        var arr = [];
+        Array.prototype.forEach.call(r.getElementsByTagName("c"), function (c) {
+          var t = c.getAttribute("t"), v = c.getElementsByTagName("v")[0], val = null;
+          if (t === "s" && v) val = ss[+v.textContent]; else if (t === "inlineStr") { var is = c.getElementsByTagName("t")[0]; val = is ? is.textContent : null } else if (t === "b" && v) val = v.textContent === "1"; else if (v) { var x = v.textContent; val = t === "str" || t === "e" ? x : (isNaN(+x) ? x : +x) }
+          arr[colIdx(c.getAttribute("r") || "A")] = val;
+        });
+        for (var i = 0; i < arr.length; i++) if (arr[i] === undefined) arr[i] = null;
+        rows.push(arr);
+      });
+      return rows;
+    });
+  }
+  function parseCsv(text) {
+    var rows = [], row = [], f = "", q = false;
+    for (var i = 0; i < text.length; i++) { var ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++ } else q = false } else f += ch }
+      else if (ch === '"') q = true; else if (ch === ",") { row.push(f); f = "" } else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = "" } else f += ch }
+    if (f || row.length) { row.push(f); rows.push(row) }
+    return rows.map(function (r) { return r.map(function (v) { v = v.trim(); return v === "" ? null : (isNaN(+v) ? v : +v) }) });
+  }
+
+  // ================= Reports hub: folders per opponent + Us =================
+  function put(path, v) { return solToken().then(function (t) { return fetch(SOL_DB + "/schools/" + encodeURIComponent(ACC.school) + path + ".json?auth=" + encodeURIComponent(t), { method: v == null ? "DELETE" : "PUT", body: v == null ? undefined : JSON.stringify(v) }) }).then(function (r) { if (!r.ok) throw new Error("save") }) }
+  function niceDate(iso) { if (!iso) return ""; var p = iso.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString([], { weekday: "short" }) + " " + (+p[1]) + "/" + (+p[2]) }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) }
+  var SCHED = [], NAMES = {}, FOLD = {}, VIEW = "week", OPEN = { opps: null }, REPSEL = {};
+  try { NAMES = JSON.parse(localStorage.getItem("solutions-teamnames" + NS) || "{}") } catch (e) {}
+  function pathOf(k) { return k === "self" ? "/selfscout/report/files" : "/weeks/" + k + "/report/files" }
+  function oppOf(k) { var e = SCHED.filter(function (x) { return x.date === k })[0]; return e || { date: k, opp: "Opponent" } }
+  function sched() {
+    return get("/schedule").then(function (l) {
+      l = Array.isArray(l) ? l : (l ? Object.keys(l).map(function (k) { return l[k] }) : []);
+      SCHED = l.filter(function (x) { return x && x.date && x.opp }).sort(function (a, b) { return a.date.localeCompare(b.date) }); return SCHED;
+    });
+  }
+  function nextGame() { var t = today(); return SCHED.filter(function (x) { return x.date >= t })[0] || SCHED[SCHED.length - 1] || null }
+  // our charted games, one Hudl-style "file" per game so each can be matched against Hudl film
+  function loadLive() {
+    return Promise.all([get("/season"), get("/games", true)]).then(function (R) {
+      var ks = {}; if (typeof R[0] === "string" && R[0]) ks[R[0]] = 1; Object.keys(R[1] || {}).forEach(function (k) { if (/^season-/.test(k)) ks[k] = 1 });
+      return Promise.all(Object.keys(ks).map(function (k) { return get("/games/" + encodeURIComponent(k) + "/list") }));
+    }).then(function (lists) {
+      var L = {}; (lists || []).forEach(function (l) { Object.keys(l || {}).forEach(function (c) { var e = l[c]; if (e && e.real && !e.unfiled && !e.gt) L[c] = e }) });
+      var codes = Object.keys(L).sort(function (a, b) { return String(L[a].date).localeCompare(String(L[b].date)) });
+      return Promise.all(codes.map(function (c) { return get("/games/" + encodeURIComponent(c) + "/snaps").then(function (sn) { return { e: L[c], snaps: vals(sn) } }) }));
+    }).then(function (G) {
+      var H = ["PLAY #", "ODK", "QTR", "SERIES", "DN", "DIST", "YARD LN", "PLAY TYPE", "RESULT", "GN/LS", "HASH", "O FORMATION", "MOTION", "RUN FAMILY", "PASS FAMILY", "RPO", "FRONT", "BLITZ", "MFC/MFO/0", "COVERAGE", "TARGET", "BALL CARRIER", "TEAM"];
+      return G.filter(function (g) { return g.snaps.length }).map(function (g) {
+        var rows = [];
+        g.snaps.sort(function (a, b) { return (a.t || 0) - (b.t || 0) }).forEach(function (s, i) {
+          if (s.vic || s.kind === "try") return;
+          var pt = s.res === "Penalty" ? "" : (s.pt || (s.res === "Rush" ? "Run" : "Pass"));
+          rows.push([i + 1, "O", s.qtr, s.series, s.dn, s.dist, s.yl, pt, (s.res || "") + (s.td ? ", TD" : ""), s.res === "Penalty" ? null : s.gain, s.hash, s.form, s.motion, pt === "Run" ? s.call : null, pt === "Pass" ? s.call : null, s.rpo, s.front, s.blitz === "No" ? null : s.blitz, ({ "1-HIGH": "MFC", "2-HIGH": "MFO", "ZERO": "0" })[s.shell] || null, s.cov, s.target, s.carrier, g.e.opp || "Game"]);
+        });
+        return { name: "Charted live · vs " + (g.e.opp || "Game") + (g.e.date ? " · " + g.e.date : ""), header: H, rows: rows, live: 1, opp: g.e.opp || "" };
+      });
+    }, function () { return [] });
+  }
+  function loadFolder(k, force) {
+    if (FOLD[k] && !force) return Promise.resolve(FOLD[k]);
+    return Promise.all([get(pathOf(k)), k === "self" ? loadLive() : Promise.resolve([]), k === "self" ? null : get("/weeks/" + k + "/scout")]).then(function (R) {
+      var files = []; (Array.isArray(R[0]) ? R[0] : vals(R[0])).forEach(function (f) { if (!f || !f.data) return; try { var d = JSON.parse(f.data); files.push({ name: f.name, header: d.h || [], rows: d.r || [] }) } catch (e) {} });
+      FOLD[k] = { k: k, files: files, live: R[1] || [], sent: !!(R[2] && R[2].team) }; return FOLD[k];
+    });
+  }
+  function saveFolder(k) { var F0 = FOLD[k]; return put(pathOf(k), F0.files.length ? F0.files.map(function (f) { return { name: f.name, data: JSON.stringify({ h: f.header, r: f.rows }) } }) : null) }
+  // --- what's in a folder: one row per game, duplicates and problems called out ---
+  function norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "") }
+  function analyze(F0) {
+    var A = { games: [], warns: [], hud: null, keep: {}, liveKeep: [] };
+    F0.files.forEach(function (f) { if (f.rows.length >= 1000) A.warns.push({ lvl: "warn", t: f.name + " has exactly " + f.rows.length + " plays, Hudl's export limit. Games are probably missing. Export the season in smaller pieces (a few games per file) and add them all." }) });
+    if (F0.files.length) {
+      // pass 1: find games that are in more than one file (same plays, same order), drop the copies, then name the games
+      var first = SK.load(F0.files, { names: NAMES }), seen = {}, drop = new Set(), dups = [];
+      first.games.forEach(function (g) {
+        var R = first.rows.filter(function (r) { return r.gid === g.id });
+        var sig = R.length + "|" + R.map(function (r) { return JSON.stringify(r.raw) }).join(";");
+        if (seen[sig]) { R.forEach(function (r) { drop.add(r.raw) }); dups.push({ sig: sig, file: g.file, n: R.length }) } else seen[sig] = g.file;
+      });
+      var files = drop.size ? F0.files.map(function (f) { return { name: f.name, header: f.header, rows: f.rows.filter(function (r) { return !drop.has(r) }) } }).filter(function (f) { return f.rows.length }) : F0.files;
+      A.hud = SK.load(files, { names: NAMES });
+      A.hud.games.forEach(function (g) {
+        var R = A.hud.rows.filter(function (r) { return r.gid === g.id }), c = { O: 0, D: 0, K: 0 }; R.forEach(function (r) { if (c[r.odk] != null) c[r.odk]++ });
+        var sig = R.length + "|" + R.map(function (r) { return JSON.stringify(r.raw) }).join(";");
+        A.keep[g.id] = 1; A.games.push({ name: g.name, raw: g.raw, src: g.file, n: R.length, O: c.O, D: c.D, K: c.K, dup: false, why: "", sig: sig });
+        dups.filter(function (d) { return d.sig === sig }).forEach(function (d) { A.games.push({ name: g.name, raw: g.raw, src: d.file, n: d.n, O: c.O, D: c.D, K: c.K, dup: true, why: "copy of the game in " + g.file + ", counted once" }) });
+      });
+      var dn = A.games.filter(function (x) { return x.dup }).length; if (dn) A.warns.push({ lvl: "warn", t: dn + " game" + (dn === 1 ? " is" : "s are") + " in more than one file. Each is counted once (crossed out below)." });
+      var small = A.games.filter(function (x) { return !x.dup && x.n < 25 }); if (small.length) A.warns.push({ lvl: "warn", t: small.map(function (x) { return x.name + " has only " + x.n + " plays" }).join("; ") + ". It may be part of a game." });
+      A.notes = []; try { var ck = SK.check(A.hud, { want: F0.k === "self" ? "O" : "full" }); (ck.items || []).forEach(function (it) { if (it.lvl === "warn" || it.lvl === "stop") A.warns.push({ lvl: it.lvl, t: it.t }); else if (it.lvl === "info") A.notes.push(it.t) }) } catch (e) {}
+    }
+    var hudNames = A.games.map(function (x) { return norm(x.name) });
+    F0.live.forEach(function (f) {
+      var dup = hudNames.some(function (n) { var o = norm(NAMES[f.opp] || f.opp); return n && o && (n.indexOf(o) === 0 || o.indexOf(n) === 0) });
+      if (!dup) A.liveKeep.push(f);
+      A.games.push({ name: "vs " + f.opp + " (charted live)", raw: f.opp, src: "Charted in the app", n: f.rows.length, O: f.rows.length, D: 0, K: 0, dup: dup, why: dup ? "Hudl film of this game is used instead" : "" });
+    });
+    return A;
+  }
+  function subset(d, keep, odk) { if (!d) return null; var gs = d.games.filter(function (g) { return keep[g.id] }), rows = d.rows.filter(function (r) { return keep[r.gid] && (!odk || !r.odk || r.odk === odk) }); var ids = {}; rows.forEach(function (r) { ids[r.gid] = 1 }); return { rows: rows, games: gs.filter(function (g) { return ids[g.id] }), inferred: d.inferred } }
+  // our offense: Hudl self scout + charted games that aren't already in Hudl
+  function ours(A) {
+    var hud = A.hud ? subset(A.hud, A.keep, "O") : null, live = A.liveKeep.length ? SK.load(A.liveKeep, { names: NAMES }) : null;
+    if (!live) return hud; if (!hud) return live;
+    return { rows: hud.rows.concat(live.rows), games: hud.games.concat(live.games), inferred: (hud.inferred || 0) + (live.inferred || 0) };
+  }
+  var LOGO = PROF.logo || (ACC && ACC.school === "melissa" ? "team_logo_melissa.png" : null);
+  function dayTxt(iso) { if (!iso) return ""; var p = iso.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString("en-US", { weekday: "short" }) + " " + ("0" + d.getDate()).slice(-2) + "-" + d.toLocaleDateString("en-US", { month: "short" }) + "-" + String(d.getFullYear()).slice(-2) }
+  // build one report into a host element; returns pages or a reason it can't
+  function build(k, rep, host) {
+    var F0 = FOLD[k], A = analyze(F0), self = FOLD.self ? ours(analyze(FOLD.self)) : null, o = { logo: LOGO, mark: String(SCHOOL).slice(0, 10).toUpperCase(), date: dayTxt(today()) }, S;
+    if (rep === "self") { var me = ours(A); if (!me || !me.games.length) return "Add our Hudl film or chart a game first."; S = SK.selfScout(me, {}); Object.assign(o, { subtitle: "OFFENSIVE SELF SCOUT", code: "SS", gameNames: me.games.map(function (g) { return g.name }) }) }
+    else {
+      var e = oppOf(k), team = e.opp, ab = team.replace(/[^A-Za-z ]/g, "").split(/\s+/).pop().slice(0, 3).toUpperCase(), gd = dayTxt(e.date);
+      if (!A.hud) return "Add " + team + "'s Hudl film first.";
+      var src = rep === "opp" ? subset(A.hud, A.keep, "D") : subset(A.hud, A.keep, null);
+      if (!src.games.length) return rep === "opp" ? "This film has no defense (D) plays. Export " + team + "'s games with their defense tagged." : "No plays to build from.";
+      var us = self && self.games.length ? self : null;
+      S = rep === "opp" ? SK.oppScout(src, us, { team: team, abbr: ab }) : SK.gmCard(src, us, { team: team, abbr: ab, bold: 1 });
+      Object.assign(o, { subtitle: (rep === "opp" ? "DEFENSIVE SCOUT  |  " : "GAME PLAN  |  ") + team.toUpperCase() + (rep === "gm" && gd ? "  |  " + gd.toUpperCase() : ""), code: rep === "opp" ? "OS" : "GM", metaRight: (gd ? "Game: " + gd + "  |  " : "") + "Built " + o.date, legend: false,
+        extraMeta: "<div style='display:grid;grid-template-columns:100px 1fr;gap:2px 8px'><b>Their games:</b><span>" + src.games.map(function (g, i) { return (i + 1) + ". " + esc(g.name) }).join("  ") + "</span><b>Our data:</b><span>" + (us ? us.games.length + " games" : "none yet: add our film under Us") + "</span></div>" });
+    }
+    var wrap = document.createElement("div"); host.appendChild(wrap); SK.paginate(S, wrap, o); return null;
+  }
+  function fit(host) { var w = host.clientWidth - 16, z = Math.min(1, w / 816); host.querySelectorAll(".skpage").forEach(function (pg) { pg.style.zoom = z < 1 ? z.toFixed(3) : "" }) }
+  window.addEventListener("resize", function () { document.querySelectorAll(".prev").forEach(fit) });
+  function reps(k) { return k === "self" ? [["self", "Offensive self scout"]] : [["opp", "Defensive scout"], ["gm", "Game management card"]] }
+  function printNow(k, which) {
+    var P = $("pages"); P.innerHTML = ""; var why = null;
+    which.forEach(function (r) { if (!why) why = build(k, r, P) });
+    if (why) { toast(why); return }
+    P.querySelectorAll(".skpage").forEach(function (pg) { pg.style.zoom = "" });
+    if (which.length > 1) try { localStorage.setItem("solutions-packet-" + k + NS, "1") } catch (e) {}
+    setTimeout(function () { window.print(); if (VIEW === "week") drawCheck() }, 80);
+  }
+  // --- one folder on screen: film on the left, the report on the right ---
+  function folderHTML(k) {
+    var self = k === "self", e = self ? null : oppOf(k);
+    return "<div class='fhead'><h2>" + (self ? "Us · " + esc(SCHOOL) : (e.ha === "A" ? "at " : "vs ") + esc(e.opp)) + "</h2><span class='note'>" + (self ? "our Hudl film and every game we charted" : esc(niceDate(e.date))) + "</span></div>" +
+      "<div class='fgrid'><section class='panel'><h2>Film <small>" + (self ? "our games" : "their games") + "</small></h2>" +
+      "<label class='drop2' data-drop='" + k + "'><b>Add Hudl files</b><span class='note'>Excel (.xlsx) or CSV from Hudl. Drop them here or tap. Several files add together.</span><input type='file' accept='.xlsx,.csv' multiple hidden data-up='" + k + "'></label>" +
+      "<div data-film='" + k + "'><p class='note'>Loading…</p></div></section>" +
+      "<section class='panel'><h2>Reports</h2><div class='repseg' data-reps='" + k + "'>" + reps(k).map(function (r, i) { return "<button type='button' data-rep='" + r[0] + "' aria-pressed='" + ((REPSEL[k] || reps(k)[0][0]) === r[0]) + "'>" + r[1] + "</button>" }).join("") + "</div>" +
+      "<div class='ract'><button class='btn primary' type='button' data-print='" + k + "'>Print / PDF</button>" + (self ? "" : "<button class='btn' type='button' data-packet='" + k + "'>Print game packet</button><a class='btn' href='reports.html' data-sim='" + k + "'>Pregame Sim</a>") + "<a class='btn' href='reports.html' data-sim='" + k + "'>Edit in report builder</a></div>" +
+      (self ? "" : "<p class='note' data-sent='" + k + "'></p>") +
+      "<div class='prev' data-prev='" + k + "'><div class='empty'>Loading…</div></div></section></div>";
+  }
+  function drawFolder(k, host) {
+    host.innerHTML = folderHTML(k);
+    return Promise.all([loadFolder(k), FOLD.self ? null : loadFolder("self")]).then(function () { fillFolder(k, host) }, function () { host.querySelector("[data-film]").innerHTML = "<p class='warn stop'>Couldn't load this folder. Check the connection.</p>" });
+  }
+  function fillFolder(k, host) {
+    var F0 = FOLD[k], A = analyze(F0), film = host.querySelector("[data-film]");
+    film.innerHTML = (F0.files.length ? "<ul class='files2'>" + F0.files.map(function (f, i) { return "<li><span><b>" + esc(f.name) + "</b><small>" + f.rows.length + " plays</small></span><button type='button' data-rm='" + k + "|" + i + "'>Remove</button></li>" }).join("") + "</ul>" : "") +
+      A.warns.map(function (w) { return "<div class='warn" + (w.lvl === "stop" ? " stop" : "") + "'>" + esc(w.t) + "</div>" }).join("") +
+      (A.notes && A.notes.length ? "<details class='note' style='margin-top:8px'><summary>File notes (" + A.notes.length + ")</summary><ul style='margin:6px 0 0 18px;padding:0'>" + A.notes.map(function (t) { return "<li>" + esc(t) + "</li>" }).join("") + "</ul></details>" : "") +
+      (A.games.length ? "<table class='gtab'><thead><tr><th>Game</th><th class='n'>Plays</th><th class='n'>O</th><th class='n'>D</th><th class='n'>K</th></tr></thead><tbody>" + A.games.map(function (g) { return "<tr class='" + (g.dup ? "dup" : "") + "' title='" + esc(g.src + (g.why ? " · " + g.why : "")) + "'><td>" + esc(g.name) + "<br><small class='note' style='text-decoration:none'>" + esc(g.why || g.src) + "</small></td><td class='n'>" + g.n + "</td><td class='n'>" + g.O + "</td><td class='n'>" + g.D + "</td><td class='n'>" + g.K + "</td></tr>" }).join("") + "</tbody></table>" +
+        "<p class='note'>Wrong team name? Fix it once under <button type='button' class='lnk' data-v2='set'>Team names in the Settings tab</button>.</p>" : "<p class='note'>" + (k === "self" ? "No film or charted games yet." : "No film yet. Export " + esc(oppOf(k).opp) + "'s games from Hudl with every column, then add the files here.") + "</p>");
+    var s = host.querySelector("[data-sent]"); if (s) s.innerHTML = F0.sent ? "✓ The scout for this game is on the live chart." : "The live chart doesn't have this scout yet. <a href='reports.html'>Send it from the report builder</a>.";
+    host.querySelectorAll("[data-sim]").forEach(function (a) { a.addEventListener("click", function () { try { localStorage.setItem("solutions-week" + NS, JSON.stringify({ date: k === "self" ? (nextGame() || {}).date : k, day: today() })) } catch (e) {} }) });
+    drawPrev(k, host);
+  }
+  function drawPrev(k, host) {
+    var pv = host.querySelector("[data-prev]"); pv.innerHTML = ""; var why = build(k, REPSEL[k] || reps(k)[0][0], pv);
+    if (why) pv.innerHTML = "<div class='empty'>" + esc(why) + "</div>"; else fit(pv);
+  }
+  function hostOf(k) { return VIEW === "us" ? $("usFolder") : VIEW === "week" ? $("wkFolder") : $("oppFolder") }
+  function addFiles(k, files) {
+    return Promise.all(Array.prototype.map.call(files, function (f) {
+      return f.arrayBuffer().then(function (buf) { return /\.csv$/i.test(f.name) ? parseCsv(new TextDecoder().decode(buf)) : parseXlsx(buf) }).then(function (a) {
+        var hi = -1; for (var i = 0; i < Math.min(10, a.length); i++) { if ((a[i] || []).some(function (h) { return /^(ODK|DN|RESULT|PLAY ?#|PLAY TYPE)$/i.test(String(h || "").trim()) })) { hi = i; break } }
+        if (hi < 0) { toast(f.name + " doesn't look like a Hudl export (no ODK, DN or RESULT column)."); return null }
+        return { name: f.name, header: a[hi], rows: a.slice(hi + 1).filter(function (r) { return r && r.some(function (v) { return v != null && v !== "" }) }) };
+      }).catch(function () { toast("Couldn't read " + f.name + ". Export it from Hudl as Excel (.xlsx) or CSV."); return null });
+    })).then(function (got) {
+      got = got.filter(Boolean); if (!got.length) return;
+      return loadFolder(k).then(function (F0) {
+        got.forEach(function (g) { var same = F0.files.filter(function (x) { return x.name === g.name && x.rows.length === g.rows.length }).length; if (!same) F0.files.push(g) });
+        return saveFolder(k).then(function () { toast("Added " + got.length + " file" + (got.length === 1 ? "" : "s") + " to " + (k === "self" ? "Us" : "vs " + oppOf(k).opp)) }, function () { toast("Couldn't save. Check the connection.") });
+      }).then(function () { var h = hostOf(k); if (h.querySelector("[data-film='" + k + "']")) fillFolder(k, h); if (VIEW === "week") drawCheck(); if (VIEW === "opps") drawOpps() });
+    });
+  }
+  // which folder does a dropped file belong to? match its TEAM names against the schedule
+  function guess(files) {
+    var cur = VIEW === "us" ? "self" : VIEW === "week" ? (nextGame() || {}).date : OPEN.opps;
+    if (cur) return Promise.resolve(cur);
+    return Promise.resolve(null);
+  }
+  // --- views ---
+  function drawCheck() {
+    var e = nextGame(); if (!e) { $("chkList").innerHTML = "<li class='note'>No games on the schedule yet. <a href='app.html#go=home'>Add them on Home</a>.</li>"; return }
+    $("wkWhen").textContent = (e.ha === "A" ? "at " : "vs ") + e.opp + " · " + niceDate(e.date);
+    var F0 = FOLD[e.date], U = FOLD.self, items = [
+      [F0 && F0.files.length, "Their film is in", F0 && F0.files.length ? analyze(F0).games.filter(function (g) { return !g.dup }).length + " games" : "<button type='button' class='lnk' data-jumpfilm='1'>Add it</button>"],
+      [U && (U.files.length || U.live.length), "Our film or charted games are in", U && (U.files.length || U.live.length) ? "" : "<button type='button' class='lnk' data-v2='us'>Add ours</button>"],
+      [F0 && F0.files.length, "Scout report ready to read", ""],
+      [F0 && F0.sent, "Scout sent to the live chart", F0 && F0.sent ? "" : "<a href='reports.html'>Send it</a>"],
+      [(function () { try { return localStorage.getItem("solutions-packet-" + e.date + NS) === "1" } catch (x) { return false } })(), "Game packet printed", "<button type='button' class='lnk' data-packet='" + e.date + "'>Print it</button>"]];
+    $("chkList").innerHTML = items.map(function (x) { return "<li class='" + (x[0] ? "ok" : "") + "'><i>" + (x[0] ? "✓" : "") + "</i><span>" + x[1] + "</span>" + (x[2] ? "<span style='margin-left:auto'>" + x[2] + "</span>" : "") + "</li>" }).join("");
+  }
+  function drawWeek() { var e = nextGame(); if (!e) { drawCheck(); $("wkFolder").innerHTML = ""; return } drawFolder(e.date, $("wkFolder")).then(drawCheck) }
+  function drawOpps() {
+    var t = today(), nx = nextGame();
+    $("oppCards").innerHTML = SCHED.length ? SCHED.map(function (e) { var F0 = FOLD[e.date], n = F0 ? analyze(F0).games.filter(function (g) { return !g.dup }).length : null;
+      return "<button type='button' class='ocard" + (nx && nx.date === e.date ? " now" : "") + "' data-open='" + e.date + "'><b>" + (e.ha === "A" ? "at " : "vs ") + esc(e.opp) + "</b><span>" + esc(niceDate(e.date)) + (e.date < t ? " · played" : nx && nx.date === e.date ? " · this week" : "") + "</span><span class='film'>" + (n == null ? "…" : n ? n + " game" + (n === 1 ? "" : "s") + " of film" : "no film yet") + "</span></button>" }).join("") : "<span class='note'>No games on the schedule yet.</span>";
+    SCHED.forEach(function (e) { if (!FOLD[e.date]) loadFolder(e.date).then(function () { var c = document.querySelector("[data-open='" + e.date + "'] .film"); if (c) { var n = analyze(FOLD[e.date]).games.filter(function (g) { return !g.dup }).length; c.textContent = n ? n + " game" + (n === 1 ? "" : "s") + " of film" : "no film yet" } }) });
+    if (OPEN.opps) drawFolder(OPEN.opps, $("oppFolder"));
+  }
+  function drawNames() {
+    var raw = {}; Object.keys(FOLD).forEach(function (k) { analyze(FOLD[k]).games.forEach(function (g) { if (g.raw) raw[g.raw] = 1 }) }); Object.keys(NAMES).forEach(function (r) { raw[r] = 1 });
+    var ks = Object.keys(raw).filter(function (r) { return !/^Game \d+$/.test(r) }).sort();
+    $("nameRows").innerHTML = ks.length ? ks.map(function (r) { return "<tr><td>" + esc(r) + "</td><td><input type='text' data-name='" + esc(r) + "' value='" + esc(NAMES[r] || "") + "' placeholder='" + esc(r) + "'></td></tr>" }).join("") : "<tr><td colspan='2' class='note'>Open a folder with film first.</td></tr>";
+  }
+  function show(v) {
+    VIEW = v; document.querySelectorAll(".htabs [role=tab]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.v === v ? "true" : "false") });
+    ["week", "opps", "us", "set"].forEach(function (x) { $({ week: "vWeek", opps: "vOpps", us: "vUs", set: "vSet" }[x]).hidden = x !== v });
+    if (v === "week") drawWeek(); else if (v === "opps") drawOpps(); else if (v === "us") drawFolder("self", $("usFolder")); else drawNames();
+    try { history.replaceState(null, "", "#" + v) } catch (e) {}
+  }
+  document.querySelectorAll(".htabs [role=tab]").forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.v) }) });
+  // one click handler for the whole page
+  document.addEventListener("click", function (ev) {
+    var t = ev.target.closest ? ev.target.closest("button,a") : null; if (!t) return;
+    if (t.dataset.v2) { ev.preventDefault(); show(t.dataset.v2); return }
+    if (t.dataset.open) { OPEN.opps = t.dataset.open; drawFolder(OPEN.opps, $("oppFolder")).then(function () { $("oppFolder").scrollIntoView({ behavior: "smooth" }) }); return }
+    if (t.dataset.rep) { var k = t.closest("[data-reps]").dataset.reps; REPSEL[k] = t.dataset.rep; t.parentNode.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b === t ? "true" : "false") }); drawPrev(k, hostOf(k)); return }
+    if (t.dataset.print) { printNow(t.dataset.print, [REPSEL[t.dataset.print] || reps(t.dataset.print)[0][0]]); return }
+    if (t.dataset.packet) { var pk = t.dataset.packet; loadFolder(pk).then(function () { printNow(pk, ["opp", "gm"]) }); return }
+    if (t.dataset.jumpfilm) { var d = $("wkFolder").querySelector(".drop2"); if (d) { d.scrollIntoView({ behavior: "smooth", block: "center" }); d.classList.add("spot-flash"); setTimeout(function () { d.classList.remove("spot-flash") }, 1800) } return }
+    if (t.dataset.rm) { var p = t.dataset.rm.split("|"), F0 = FOLD[p[0]], f = F0 && F0.files[+p[1]]; if (!f || !confirm("Remove " + f.name + " from this folder?")) return; F0.files.splice(+p[1], 1); saveFolder(p[0]).then(function () { fillFolder(p[0], hostOf(p[0])); if (VIEW === "week") drawCheck() }, function () { toast("Couldn't save. Check the connection.") }); return }
+  });
+  document.addEventListener("change", function (ev) { var i = ev.target; if (i.dataset && i.dataset.up) { addFiles(i.dataset.up, i.files); i.value = "" } });
+  // drop files anywhere: they go to the folder on screen
+  var dragN = 0;
+  window.addEventListener("dragenter", function (e) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], "Files") >= 0) { dragN++; $("dropAll").hidden = false } });
+  window.addEventListener("dragleave", function () { if (--dragN <= 0) { dragN = 0; $("dropAll").hidden = true } });
+  window.addEventListener("dragover", function (e) { e.preventDefault() });
+  window.addEventListener("drop", function (e) { e.preventDefault(); dragN = 0; $("dropAll").hidden = true; var fs = e.dataTransfer && e.dataTransfer.files; if (!fs || !fs.length) return;
+    guess(fs).then(function (k) { if (!k) { toast("Open an opponent's folder first, then drop the files on it."); return } addFiles(k, fs) }) });
+  $("nameSave").addEventListener("click", function () {
+    document.querySelectorAll("[data-name]").forEach(function (i) { var v = i.value.trim(); if (v) NAMES[i.dataset.name] = v; else delete NAMES[i.dataset.name] });
+    try { localStorage.setItem("solutions-teamnames" + NS, JSON.stringify(NAMES)) } catch (e) {}
+    put("/teamnames", Object.keys(NAMES).length ? NAMES : null).then(function () { $("nameMsg").textContent = "Saved. Every report uses these names now." }, function () { $("nameMsg").textContent = "Saved on this device. Couldn't reach the server." });
+  });
+  // start: names, schedule, then the tab in the address (default This week)
+  Promise.all([get("/teamnames"), sched().catch(function () { return [] })]).then(function (R) {
+    if (R[0] && typeof R[0] === "object") Object.keys(R[0]).forEach(function (k) { NAMES[k] = R[0][k] });
+    var h = (location.hash || "").replace("#", ""); show(["week", "opps", "us", "set"].indexOf(h) >= 0 ? h : "week");
+  });
+  window.__hub = { FOLD: FOLD, analyze: analyze, NAMES: NAMES };
+})();
+</script>
+<script src="plan.js"></script>
+<script>if (window.SolPlan && !window.MOCK_DATA) SolPlan.gate("scout");</script><script src="nav.js"></script>
+<script src="usage.js" defer></script>
+</body></html>

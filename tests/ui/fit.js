@@ -5,7 +5,7 @@ const http=require('http'),fs=require('fs'),path=require('path'),ROOT='/home/cla
 start({admins:{u1:true},members:{u1:'melissa'},schools:{melissa:{season:SEASON,profile:{name:'Melissa',mascot:'Cardinals'},schedule:[{date:'2026-12-04',opp:'Anna',ha:'H'}],games:{[SEASON]:{list:{}}}}}},9151);
 http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.statusCode=404;return r.end()}r.setHeader('Content-Type',{'.html':'text/html','.js':'text/javascript','.png':'image/png','.svg':'image/svg+xml','.css':'text/css'}[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(r)}).listen(8791);
 const VIEWS=[['app.html#go=home'],['app.html#role=chart'],['app.html#go=report'],['app.html#go=week'],['app.html#go=settings'],['app.html#go=games'],
- ['reports.html'],['scout.html'],['stats.html'],['impact.html'],['mock.html'],['track.html'],['quizzes.html'],['defense.html'],['film.html'],['admin.html'],
+ ['reports.html'],['hub.html'],['hub.html#us'],['hub.html#opps'],['hub.html#set'],['scout.html'],['stats.html'],['impact.html'],['mock.html'],['track.html'],['quizzes.html'],['defense.html'],['film.html'],['admin.html'],
  ['index.html'],['demo.html'],['pricing.html'],['privacy.html'],['terms.html'],['quiz.html'],['passquiz.html'],['reel.html']];
 const probe=()=>{const W=innerWidth,out=[];const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
  const inScroll=e=>{for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){const s=getComputedStyle(p);if(/(auto|scroll|hidden)/.test(s.overflowX))return true}return false};

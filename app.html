@@ -7,6 +7,9 @@ body.gt-scrim #gtTag,body.gt-7v7 #gtTag{display:inline-block}
 .setfind{position:relative;margin:0 0 14px}.setfind input{width:100%;box-sizing:border-box;font-size:17px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .setfind ul{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}.setfind li button{display:block;width:100%;text-align:left;padding:10px 12px;background:var(--panel,#151b23);color:var(--ink);border:0;border-top:1px solid var(--line);font:inherit;font-size:15px;cursor:pointer}
 .setfind li:first-child button{border-top:0}.setfind li small{display:block;color:var(--muted,#93a1b1);font-size:12px;margin-top:2px}
+#hsToggle { max-width: 100%; white-space: normal; text-align: left }
+.bkbar > span { min-width: 180px }
+@media (max-width: 560px) { .wz li { flex-wrap: wrap !important } .wz li .wzt { flex: 1 1 150px !important } }
 </style><script>
 // light / dark switch shared by every page; first visit follows the device, then remembers the choice
 (function () {
@@ -1013,7 +1016,7 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
       <div class="panel">
         <h3>Game</h3>
         <label for="sType">What is this? <span class="kw" hidden>game type 7v7 7-on-7 7 on 7 seven on seven scrimmage scrim spring practice</span>
-          <select id="sType" style="font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
+          <select id="sType" style="width:100%;max-width:100%;box-sizing:border-box;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
             <option value="game">Game</option>
             <option value="scrim">Scrimmage or spring practice (no clock, no win chance)</option>
             <option value="7v7">7-on-7 (passes only, no kicks, starts at the 40)</option>
@@ -1323,7 +1326,7 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
 <div class="toast" id="toast" hidden></div>
 
 <script>window.SOL_CONFIG = window.SOL_CONFIG || {"db": "https://cardinal-booth-default-rtdb.firebaseio.com", "apiKey": "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME", "bucket": "cardinal-booth.firebasestorage.app"};</script>
-<script src="app.js?v=20261203c"></script>
+<script src="app.js?v=20261203d"></script>
 <script>
 (function () {
   var a; try { a = JSON.parse(localStorage.getItem("solutions-auth-v1") || "null") } catch (e) {}

@@ -31,11 +31,35 @@ http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split
  ok(g.length===4 && g.filter(x=>x[1]==='dup').length===1,'the same game in two files shows once and the copy is crossed out: '+g.map(x=>x[0]+(x[1]?'*':'')).join(', '));
  ok(await ev(()=>/more than one file/.test(document.querySelector('#wkFolder [data-film]').textContent)),'it says a game was in more than one file');
  ok(await ev(()=>document.querySelectorAll('#wkFolder [data-prev] .skpage').length>3),'the defensive scout builds itself, no button needed');
- await p.click('#wkFolder [data-rep="gm"]'); await wait(500);
+ await p.selectOption('#wkFolder [data-rsel]','gm'); await wait(500);
  ok(await ev(()=>document.querySelectorAll('#wkFolder [data-prev] .skpage').length===1),'Game management card is one page');
  await ev(()=>document.querySelector('#wkFolder [data-packet]').click()); await wait(800);
  ok(await ev(()=>window.__printed===1 && document.querySelectorAll('#pages .skpage').length>4),'Print game packet prints the scout and the card together');
  ok(await ev(()=>document.querySelectorAll('#chkList li')[4].className==='ok'),'the checklist ticks Game packet printed');
+ // reports, styles, position views
+ ok(await ev(()=>document.querySelectorAll('#wkFolder [data-rsel] option').length===10 && document.querySelectorAll('#wkFolder [data-ssel] option').length===16 && document.querySelectorAll('#wkFolder [data-psel] option').length===9),'opponent folder: 10 reports, 16 styles, 9 position views');
+ ok(await ev(()=>document.querySelector('#wkFolder [data-psel]').value==='all' && /All \(no position\)/.test(document.querySelector('#wkFolder [data-psel] option').textContent)),'position starts on All (no position)');
+ for (const r of ['matchup','tells','heatmaps','flow','formmap','personnel','summary','special']) { await p.selectOption('#wkFolder [data-rsel]',r); await wait(250); ok(await ev(()=>!document.querySelector('#wkFolder [data-prev] .empty') && document.querySelectorAll('#wkFolder [data-prev] .skfsec, #wkFolder [data-prev] .skpage').length>0),'new report builds: '+r) }
+ await p.selectOption('#wkFolder [data-rsel]','summary'); await wait(300); ok(await ev(()=>!document.querySelector('#wkFolder [data-gwrap]').hidden && document.querySelectorAll('#wkFolder [data-gsel] option').length>=2),'game summary lets you pick the game');
+ await p.selectOption('#wkFolder [data-rsel]','opp'); await p.setViewportSize({width:390,height:844}); await wait(600);
+ const styleChecks={dashboard:'.sktiles',heat:'td[style*="background"]',field:'svg.skviz',multiples:'.skmult',deviation:'.skbars.deviation',goal:'.skbars.goal',waffle:'.skbars.waffle,.skbars.bars',corners:'svg.skviz',gameflow:'svg.skviz',flow:'.sksank',thennow:'.skdumb,.sknote',trend:'.skdatabar',cards:'.skcards',ranked:'.skbars.ranked',ink:'.st-ink',classic:'table.skt'};
+ for (const [st,sel] of Object.entries(styleChecks)) { await p.selectOption('#wkFolder [data-ssel]',st); await wait(200); ok(await p.evaluate(([sel])=>!!document.querySelector('#wkFolder [data-prev] .skflow').querySelector(sel) || document.querySelector('#wkFolder [data-prev] .skflow').matches(sel),[sel]) && await ev(()=>document.documentElement.scrollWidth<=innerWidth+2),'style draws and fits a phone: '+st) }
+ ok(await ev(()=>/^solutions-style-u1$/.test(Object.keys(localStorage).find(k=>/solutions-style/.test(k))||'')),'the style choice is remembered for this coach');
+ await p.selectOption('#wkFolder [data-ssel]','classic'); await p.selectOption('#wkFolder [data-psel]','rb'); await wait(300);
+ ok(await ev(()=>/RB view/.test(document.querySelector('#wkFolder .skflow').textContent) && !!document.querySelector('#wkFolder .skrest')),'RB view leads with the run game and folds the rest under Everything else');
+ await p.selectOption('#wkFolder [data-psel]','all'); await wait(300);
+ ok(await ev(()=>!document.querySelector('#wkFolder .skrest')),'All (no position) shows the whole report');
+ await ev(()=>document.querySelector('#wkFolder [data-present]').click()); await wait(400);
+ ok(await ev(()=>!!document.querySelector('.skpresent') && /1 \//.test(document.querySelector('.skp-n').textContent)),'Present opens the report full screen, one section at a time');
+ await p.keyboard.press('ArrowRight'); await wait(200);
+ ok(await ev(()=>/^2 \//.test(document.querySelector('.skp-n').textContent)),'arrow key moves to the next section');
+ await p.keyboard.press('Escape'); await wait(200);
+ ok(await ev(()=>!document.querySelector('.skpresent')),'Escape closes it');
+ await ev(()=>localStorage.setItem('solutions-motion','on')); await p.selectOption('#wkFolder [data-ssel]','dashboard'); await wait(150);
+ ok(await ev(()=>document.querySelector('#wkFolder .skflow').classList.contains('moving')),'with motion on, charts animate in');
+ await ev(()=>localStorage.setItem('solutions-motion','off')); await p.selectOption('#wkFolder [data-ssel]','goal'); await wait(150);
+ ok(await ev(()=>document.querySelector('#wkFolder .skflow').classList.contains('still')),'with motion off, nothing moves');
+ await p.selectOption('#wkFolder [data-ssel]','classic'); await p.setViewportSize({width:1280,height:1000}); await wait(500);
  // upload a CSV into this week's folder
  await p.setInputFiles('#wkFolder [data-up]',[up]); await wait(1500);
  ok((R.db.schools.lo.weeks['2099-12-11'].report.files||[]).length===3,'an uploaded CSV is saved to the opponent folder');
@@ -50,13 +74,17 @@ http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split
  ok(await ev(()=>/Hudl's export limit/.test(document.getElementById('oppFolder').textContent)),'a 1,000-play file warns that Hudl cut it off');
  // Us
  await p.click('[data-v="us"]'); await wait(2000);
- ok(await ev(()=>document.querySelectorAll('#usFolder [data-prev] .skpage').length>3),'Us builds the offensive self scout');
+ ok(await ev(()=>document.querySelectorAll('#usFolder [data-prev] .skpage, #usFolder [data-prev] .skfsec').length>3),'Us builds the offensive self scout');
  ok(await ev(()=>!!document.querySelector('#vUs a[href="stats.html"]')),'Us links to season stats');
+ ok(await ev(()=>document.querySelectorAll('#usFolder [data-rsel] option').length===7),'Us has 7 reports');
+ for (const r of ['giving','weekly','summary','heatmaps','flow']) { await p.selectOption('#usFolder [data-rsel]',r); await wait(250); ok(await ev(()=>!document.querySelector('#usFolder [data-prev] .empty')),'our report builds: '+r) }
+ await p.selectOption('#usFolder [data-rsel]','self'); await wait(300);
  const us=await ev(()=>[...document.querySelectorAll('#usFolder .gtab tbody tr')].map(t=>[t.cells[0].firstChild.textContent,t.className]));
  ok(us.filter(x=>!x[1]).length===2 && us.some(x=>x[1]==='dup'),'the same game in another file under our own team name counts once: '+us.map(x=>x[0]+(x[1]?'*':'')).join(', '));
  ok(!us.some(x=>!x[1]&&/lone oak/i.test(x[0])),'the copy kept is named for the opponent, not us');
  // Settings: team names
  await p.click('[data-v="set"]'); await wait(400);
+ ok(await ev(()=>!!document.getElementById('motionOn')),'Settings has the motion switch');
  ok(await ev(()=>!!document.querySelector('[data-name="NORTH"]')),'Settings lists the Hudl team codes');
  await p.fill('[data-name="NORTH"]','North Mesquite'); await p.click('#nameSave'); await wait(600);
  ok(R.db.schools.lo.teamnames && R.db.schools.lo.teamnames.NORTH==='North Mesquite','team names save for the whole school');

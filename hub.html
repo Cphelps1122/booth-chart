@@ -157,7 +157,7 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
 .files2{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.files2 li{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px}.files2 li small{display:block;color:var(--muted)}.files2 button{font:inherit;font-size:13px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:7px;padding:4px 9px;cursor:pointer}
 .repseg{display:flex;gap:6px;flex-wrap:wrap}.repseg button{font:700 14px Barlow,sans-serif;padding:8px 12px;border-radius:9px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.repseg button[aria-pressed=true]{border-color:var(--school,#c8102e)}
 .ract{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.prev{display:flex;flex-direction:column;align-items:safe center;gap:14px;padding:14px 0;background:#6b6f76;border-radius:12px;overflow-x:auto;min-height:120px}.prev .skpage{box-shadow:0 6px 24px rgba(0,0,0,.35);flex:0 0 auto}.prev .empty{color:#eef;padding:30px 16px;text-align:center}.prev.read{background:none;padding:0;overflow:visible;display:block}.vmseg{margin:4px 0 10px}.vmseg button{font-size:13px;padding:6px 10px}
+.prev{display:flex;flex-direction:column;align-items:safe center;gap:14px;padding:14px 0;background:#6b6f76;border-radius:12px;overflow-x:auto;min-height:120px}.prev .skpage{box-shadow:0 6px 24px rgba(0,0,0,.35);flex:0 0 auto}.prev .empty{color:#eef;padding:30px 16px;text-align:center}.prev.read{background:none;padding:0;overflow:visible;display:block}.rctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:0 0 6px}.rctl label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.rctl select{font:600 15px Barlow,sans-serif;text-transform:none;letter-spacing:0;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:0;width:100%}.vmseg{margin:4px 0 10px}.vmseg button{font-size:13px;padding:6px 10px}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.ocard{text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}.ocard b{display:block;font-family:var(--f-display);font-size:19px;text-transform:uppercase}.ocard span{display:block;color:var(--muted);font-size:13px;margin-top:2px}.ocard.now{border-color:var(--school,#c8102e)}.ocard .film{color:var(--ink);font-weight:600}
 .chk{list-style:none;margin:0;padding:0;display:grid;gap:6px}.chk li{display:flex;gap:10px;align-items:center;font-size:15px}.chk i{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;border:2px solid var(--line);font-size:13px}.chk li.ok i{background:#6EC926;border-color:#6EC926;color:#111}.chk a,.chk button.lnk{margin-left:auto;font-size:13px}
@@ -198,6 +198,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <div class="panel"><h2>Team names <small>Hudl's short codes → the name on every report · saved for your whole staff</small></h2>
         <table class="gtab ntab"><thead><tr><th>In the Hudl file</th><th>Show as</th></tr></thead><tbody id="nameRows"><tr><td colspan="2" class="note">Open a folder with film first.</td></tr></tbody></table>
         <div class="ract"><button class="btn primary" type="button" id="nameSave">Save names</button><span class="note" id="nameMsg"></span></div></div>
+      <div class="panel"><h2>Look and motion</h2><label style="display:flex;gap:10px;align-items:center;font-size:16px"><input type="checkbox" id="motionOn" style="width:22px;height:22px"> Animate charts and numbers when a report opens</label><p class="note">Never animates on printouts or PDFs, and stays still if your phone is set to reduce motion. Style and position are picked above each report and remembered for you.</p></div>
       <div class="panel"><h2>Advanced</h2><p class="note">Custom report templates, down &amp; distance groups, field zones and how plays are counted live in the report builder.</p><div class="links3"><a class="btn" href="reports.html">Open the report builder</a></div></div>
     </section>
     <div id="pagesWrap"><div id="pages"></div></div>
@@ -208,6 +209,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="toast" id="toast" hidden></div>
 
 <script src="scoutkit.js?v=20261203r"></script>
+<script src="viz.js?v=20261204e"></script>
 <script>window.SOL_CONFIG = window.SOL_CONFIG || {"db": "https://cardinal-booth-default-rtdb.firebaseio.com", "apiKey": "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME"};</script>
 <script>
 (function () {
@@ -325,7 +327,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   function put(path, v) { return solToken().then(function (t) { return fetch(SOL_DB + "/schools/" + encodeURIComponent(ACC.school) + path + ".json?auth=" + encodeURIComponent(t), { method: v == null ? "DELETE" : "PUT", body: v == null ? undefined : JSON.stringify(v) }) }).then(function (r) { if (!r.ok) throw new Error("save") }) }
   function niceDate(iso) { if (!iso) return ""; var p = iso.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString([], { weekday: "short" }) + " " + (+p[1]) + "/" + (+p[2]) }
   function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) }
-  var VMODE = (function () { try { return localStorage.getItem("solutions-repview") } catch (e) { return null } })(); function vmode() { return VMODE || (innerWidth < 900 ? "read" : "page") }
+  var VMODE = (function () { try { return localStorage.getItem("solutions-repview") } catch (e) { return null } })(); function vmode() { return VMODE || (innerWidth < 900 || (function () { try { return Object.keys(localStorage).some(function (k) { return /^solutions-style-/.test(k) && localStorage.getItem(k) !== "classic" }) } catch (e) { return false } })() ? "read" : "page") }
   var SCHED = [], NAMES = {}, FOLD = {}, VIEW = "week", OPEN = { opps: null }, REPSEL = {};
   try { NAMES = JSON.parse(localStorage.getItem("solutions-teamnames" + NS) || "{}") } catch (e) {}
   function pathOf(k) { return k === "self" ? "/selfscout/report/files" : "/weeks/" + k + "/report/files" }
@@ -416,8 +418,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   function dayTxt(iso) { if (!iso) return ""; var p = iso.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString("en-US", { weekday: "short" }) + " " + ("0" + d.getDate()).slice(-2) + "-" + d.toLocaleDateString("en-US", { month: "short" }) + "-" + String(d.getFullYear()).slice(-2) }
   // build one report into a host element; returns pages or a reason it can't
   function build(k, rep, host, mode) {
-    var F0 = FOLD[k], A = analyze(F0), self = FOLD.self ? ours(analyze(FOLD.self)) : null, o = { logo: LOGO, mark: String(SCHOOL).slice(0, 10).toUpperCase(), date: dayTxt(today()) }, S;
-    if (rep === "self") { var me = ours(A); if (!me || !me.games.length) return "Add our Hudl film or chart a game first."; S = SK.selfScout(me, {}); Object.assign(o, { subtitle: "OFFENSIVE SELF SCOUT", code: "SS", gameNames: me.games.map(function (g) { return g.name }) }) }
+    var F0 = FOLD[k], A = analyze(F0), self = FOLD.self ? ours(analyze(FOLD.self)) : null, o = { logo: LOGO, mark: String(SCHOOL).slice(0, 10).toUpperCase(), date: dayTxt(today()) }, S, VR = [];
+    if (window.SOLVIZ && SOLVIZ.REPORTS[rep]) {
+      var cx = ctxOf(k, A, self), R = SOLVIZ.REPORTS[rep], e0 = k === "self" ? null : oppOf(k);
+      if (k !== "self" && !A.hud) return "Add " + e0.opp + "'s Hudl film first.";
+      S = R.build(cx); if (!S || !S.length) return "Not enough tagged plays for " + R.name + " yet. More film, or more columns tagged in Hudl, fills it in.";
+      if (S[0].games) { GAMESEL[k] = S[0].game; host.dataset.games = JSON.stringify(S[0].games) }
+      VR = /^(formmap|personnel)$/.test(rep) ? cx.theirO : k === "self" ? cx.ours : cx.their;
+      Object.assign(o, { subtitle: R.name.toUpperCase() + (e0 ? "  |  " + e0.opp.toUpperCase() : ""), metaRight: "Built " + o.date, legend: false, code: "SX" });
+    } else if (rep === "self") { var me = ours(A); if (!me || !me.games.length) return "Add our Hudl film or chart a game first."; S = SK.selfScout(me, {}); Object.assign(o, { subtitle: "OFFENSIVE SELF SCOUT", code: "SS", gameNames: me.games.map(function (g) { return g.name }) }) }
     else {
       var e = oppOf(k), team = e.opp, ab = team.replace(/[^A-Za-z ]/g, "").split(/\s+/).pop().slice(0, 3).toUpperCase(), gd = dayTxt(e.date);
       if (!A.hud) return "Add " + team + "'s Hudl film first.";
@@ -428,14 +437,28 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       Object.assign(o, { subtitle: (rep === "opp" ? "DEFENSIVE SCOUT  |  " : "GAME PLAN  |  ") + team.toUpperCase() + (rep === "gm" && gd ? "  |  " + gd.toUpperCase() : ""), code: rep === "opp" ? "OS" : "GM", metaRight: (gd ? "Game: " + gd + "  |  " : "") + "Built " + o.date, legend: false,
         extraMeta: "<div style='display:grid;grid-template-columns:100px 1fr;gap:2px 8px'><b>Their games:</b><span>" + src.games.map(function (g, i) { return (i + 1) + ". " + esc(g.name) }).join("  ") + "</span><b>Our data:</b><span>" + (us ? us.games.length + " games" : "none yet: add our film under Us") + "</span></div>" });
     }
-    var wrap = document.createElement("div"); host.appendChild(wrap); if (mode === "read" && SK.flow) SK.flow(S, wrap, o); else { SK.paginate(S, wrap, o); if (mode === "read") fit(host) } return null;
+    if (!VR.length) { if (rep === "self") { var me2 = ours(A); VR = me2 ? me2.rows : [] } else if (A.hud) VR = subset(A.hud, A.keep, rep === "opp" ? "D" : null).rows }
+    var wrap = document.createElement("div"); host.appendChild(wrap);
+    if (mode === "read" && window.SOLVIZ && SK.flow) SOLVIZ.render(wrap, S, Object.assign(o, { style: pref("style", "classic"), pos: pref("pos", "all"), color: COLOR }), { rows: VR });
+    else if (mode === "read" && SK.flow) SK.flow(S, wrap, o); else { SK.paginate(S, wrap, o); if (mode === "read") fit(host) } return null;
   }
   function fit(host) { var w = host.clientWidth - 16, z = Math.min(1, w / 816); host.querySelectorAll(".skpage").forEach(function (pg) { pg.style.zoom = z < 1 ? z.toFixed(3) : "" }) }
   var LASTM = vmode(); window.addEventListener("resize", function () { var m = vmode(); if (LASTM && m !== LASTM) document.querySelectorAll("[data-prev]").forEach(function (pv) { var h = pv.closest("[id$=Folder]"); if (h) drawPrev(pv.dataset.prev, h) }); else document.querySelectorAll(".prev:not(.read)").forEach(fit); LASTM = m });
-  function reps(k) { return k === "self" ? [["self", "Offensive self scout"]] : [["opp", "Defensive scout"], ["gm", "Game management card"]] }
+  function reps(k) { return k === "self" ? [["self", "Offensive self scout"], ["giving", "What we're giving away"], ["weekly", "Week over week"], ["summary", "One-page game summary"], ["heatmaps", "Field heat maps"], ["flow", "Game flow"], ["special", "Special teams"]]
+    : [["opp", "Defensive scout"], ["gm", "Game management card"], ["matchup", "Call sheet matchup"], ["tells", "Tells checklist"], ["heatmaps", "Field heat maps"], ["flow", "Game flow"], ["formmap", "Formation → play map (their offense)"], ["personnel", "Personnel cards (their offense)"], ["summary", "One-page game summary"], ["special", "Special teams"]] }
+  // style, position and game choices; style and position stick per coach
+  var GAMESEL = {}, COLOR = /^#[0-9a-f]{6}$/i.test(PROF.color || "") ? PROF.color : "#d93732";
+  function pref(k, d) { try { return localStorage.getItem("solutions-" + k + "-" + (ACC.uid || "") ) || d } catch (e) { return d } }
+  function setPref(k, v) { try { localStorage.setItem("solutions-" + k + "-" + (ACC.uid || ""), v) } catch (e) {} }
+  function ctxOf(k, A, self) {
+    var side = k === "self" ? "self" : "opp", all = A.hud ? subset(A.hud, A.keep, null).rows : [], live = A.liveKeep && A.liveKeep.length ? SK.load(A.liveKeep, { names: NAMES }).rows : [];
+    return { side: side, their: side === "opp" && A.hud ? subset(A.hud, A.keep, "D").rows : [], theirO: side === "opp" && A.hud ? subset(A.hud, A.keep, "O").rows : [], theirAll: side === "opp" ? all : [],
+      ours: side === "self" ? ((ours(A) || {}).rows || []) : self ? self.rows : [], oursAll: side === "self" ? all.concat(live) : [], game: GAMESEL[k] };
+  }
   function printNow(k, which) {
     var P = $("pages"); P.innerHTML = ""; var why = null;
-    which.forEach(function (r) { if (!why) why = build(k, r, P) });
+    var pm = pref("style", "classic") === "classic" ? "page" : "read";
+    which.forEach(function (r) { if (!why) why = build(k, r, P, pm) });
     if (why) { toast(why); return }
     P.querySelectorAll(".skpage").forEach(function (pg) { pg.style.zoom = "" });
     if (which.length > 1) try { localStorage.setItem("solutions-packet-" + k + NS, "1") } catch (e) {}
@@ -448,8 +471,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       "<div class='fgrid'><section class='panel'><h2>Film <small>" + (self ? "our games" : "their games") + "</small></h2>" +
       "<label class='drop2' data-drop='" + k + "'><b>Add Hudl files</b><span class='note'>Excel (.xlsx) or CSV from Hudl. Drop them here or tap. Several files add together.</span><input type='file' accept='.xlsx,.csv' multiple hidden data-up='" + k + "'></label>" +
       "<div data-film='" + k + "'><p class='note'>Loading…</p></div></section>" +
-      "<section class='panel'><h2>Reports</h2><div class='repseg' data-reps='" + k + "'>" + reps(k).map(function (r, i) { return "<button type='button' data-rep='" + r[0] + "' aria-pressed='" + ((REPSEL[k] || reps(k)[0][0]) === r[0]) + "'>" + r[1] + "</button>" }).join("") + "</div>" +
-      "<div class='ract'><button class='btn primary' type='button' data-print='" + k + "'>Print / PDF</button>" + (self ? "" : "<button class='btn' type='button' data-packet='" + k + "'>Print game packet</button><a class='btn' href='reports.html' data-sim='" + k + "'>Pregame Sim</a>") + "<a class='btn' href='reports.html' data-sim='" + k + "'>Edit in report builder</a></div>" +
+      "<section class='panel'><h2>Reports</h2><div class='rctl' data-reps='" + k + "'>" +
+        "<label>Report<select data-rsel='" + k + "'>" + reps(k).map(function (r) { return "<option value='" + r[0] + "'" + ((REPSEL[k] || reps(k)[0][0]) === r[0] ? " selected" : "") + ">" + esc(r[1]) + "</option>" }).join("") + "</select></label>" +
+        "<label>Style<select data-ssel='1'>" + (window.SOLVIZ ? SOLVIZ.STYLES : []).map(function (x) { return "<option value='" + x.id + "'" + (pref("style", "classic") === x.id ? " selected" : "") + ">" + esc(x.name) + " · " + esc(x.desc) + "</option>" }).join("") + "</select></label>" +
+        "<label>Position<select data-psel='1'>" + (window.SOLVIZ ? SOLVIZ.POS : []).map(function (x) { return "<option value='" + x.id + "'" + (pref("pos", "all") === x.id ? " selected" : "") + ">" + esc(x.name) + "</option>" }).join("") + "</select></label>" +
+        "<label data-gwrap='" + k + "' hidden>Game<select data-gsel='" + k + "'></select></label></div>" +
+      "<div class='ract'><button class='btn primary' type='button' data-print='" + k + "'>Print / PDF</button><button class='btn' type='button' data-present='" + k + "'>Present</button>" + (self ? "" : "<button class='btn' type='button' data-packet='" + k + "'>Print game packet</button><a class='btn' href='reports.html' data-sim='" + k + "'>Pregame Sim</a>") + "<a class='btn' href='reports.html' data-sim='" + k + "'>Edit in report builder</a></div>" +
       (self ? "" : "<p class='note' data-sent='" + k + "'></p>") +
       "<div class='repseg vmseg' role='group' aria-label='How to show the report'><button type='button' data-vm='read'>Reading view</button><button type='button' data-vm='page'>Printed pages</button></div>" +
       "<div class='prev' data-prev='" + k + "'><div class='empty'>Loading…</div></div></section></div>";
@@ -474,6 +501,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     host.querySelectorAll("[data-vm]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.vm === m ? "true" : "false") });
     var why; try { why = build(k, REPSEL[k] || reps(k)[0][0], pv, m) } catch (err) { why = "Couldn't build this report (" + (err && err.message || err) + "). Refresh the page; if it keeps happening, send a screenshot." }
     if (why) pv.innerHTML = "<div class='empty'>" + esc(why) + "</div>"; else if (m === "page") fit(pv);
+    var gw = host.querySelector("[data-gwrap='" + k + "']"), gl = null; try { gl = pv.dataset.games ? JSON.parse(pv.dataset.games) : null } catch (e) {} delete pv.dataset.games;
+    if (gw) { gw.hidden = !(gl && (REPSEL[k] === "summary")); if (gl) gw.querySelector("select").innerHTML = gl.map(function (g) { return "<option" + (g === GAMESEL[k] ? " selected" : "") + ">" + esc(g) + "</option>" }).join("") }
   }
   function hostOf(k) { return VIEW === "us" ? $("usFolder") : VIEW === "week" ? $("wkFolder") : $("oppFolder") }
   function addFiles(k, files) {
@@ -488,7 +517,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       return loadFolder(k).then(function (F0) {
         got.forEach(function (g) { var same = F0.files.filter(function (x) { return x.name === g.name && x.rows.length === g.rows.length }).length; if (!same) F0.files.push(g) });
         return saveFolder(k).then(function () { toast("Added " + got.length + " file" + (got.length === 1 ? "" : "s") + " to " + (k === "self" ? "Us" : "vs " + oppOf(k).opp)) }, function () { toast("Couldn't save. Check the connection.") });
-      }).then(function () { var h = hostOf(k); if (h.querySelector("[data-film='" + k + "']")) fillFolder(k, h); if (VIEW === "week") drawCheck(); if (VIEW === "opps") drawOpps() });
+      }).then(function () { var h = hostOf(k), pv0 = h.querySelector("[data-prev='" + k + "']"), snap = pv0 && window.SOLVIZ ? SOLVIZ.snapshot(pv0) : null; if (h.querySelector("[data-film='" + k + "']")) { fillFolder(k, h); if (snap) SOLVIZ.flash(h.querySelector("[data-prev='" + k + "']"), snap) } if (VIEW === "week") drawCheck(); if (VIEW === "opps") drawOpps() });
     });
   }
   // which folder does a dropped file belong to? match its TEAM names against the schedule
@@ -522,6 +551,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     var ks = Object.keys(raw).filter(function (r) { return !/^Game \d+$/.test(r) }).sort();
     $("nameRows").innerHTML = ks.length ? ks.map(function (r) { return "<tr><td>" + esc(r) + "</td><td><input type='text' data-name='" + esc(r) + "' value='" + esc(NAMES[r] || "") + "' placeholder='" + esc(r) + "'></td></tr>" }).join("") : "<tr><td colspan='2' class='note'>Open a folder with film first.</td></tr>";
   }
+  try { $("motionOn").checked = localStorage.getItem("solutions-motion") !== "off" } catch (e) {}
   function show(v) {
     VIEW = v; document.querySelectorAll(".htabs [role=tab]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.v === v ? "true" : "false") });
     ["week", "opps", "us", "set"].forEach(function (x) { $({ week: "vWeek", opps: "vOpps", us: "vUs", set: "vSet" }[x]).hidden = x !== v });
@@ -536,12 +566,23 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     if (t.dataset.open) { OPEN.opps = t.dataset.open; drawFolder(OPEN.opps, $("oppFolder")).then(function () { $("oppFolder").scrollIntoView({ behavior: "smooth" }) }); return }
     if (t.dataset.rep) { var k = t.closest("[data-reps]").dataset.reps; REPSEL[k] = t.dataset.rep; t.parentNode.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b === t ? "true" : "false") }); drawPrev(k, hostOf(k)); return }
     if (t.dataset.vm) { VMODE = t.dataset.vm; try { localStorage.setItem("solutions-repview", VMODE) } catch (e) {} document.querySelectorAll("[data-prev]").forEach(function (pv) { var kk = pv.dataset.prev, h = pv.closest(".view").querySelector("[data-reps='" + kk + "']") ? pv.closest("[id$=Folder]") : null; if (h) drawPrev(kk, h) }); return }
+    if (t.dataset.present) { var kp = t.dataset.present, pvp = hostOf(kp).querySelector("[data-prev]"), fl = pvp.querySelector(".skflow");
+      if (!fl) { var tmp = document.createElement("div"); tmp.style.cssText = "position:absolute;left:-9999px;width:1000px"; document.body.appendChild(tmp); build(kp, REPSEL[kp] || reps(kp)[0][0], tmp, "read"); fl = tmp.querySelector(".skflow"); setTimeout(function () { tmp.remove() }, 500) }
+      if (fl) SOLVIZ.present(fl, (kp === "self" ? "Us" : "vs " + oppOf(kp).opp) + " · " + (reps(kp).filter(function (r) { return r[0] === (REPSEL[kp] || reps(kp)[0][0]) })[0] || ["", ""])[1]); else toast("Add film first."); return }
     if (t.dataset.print) { printNow(t.dataset.print, [REPSEL[t.dataset.print] || reps(t.dataset.print)[0][0]]); return }
-    if (t.dataset.packet) { var pk = t.dataset.packet; loadFolder(pk).then(function () { printNow(pk, ["opp", "gm"]) }); return }
+    if (t.dataset.packet) { var pk = t.dataset.packet; loadFolder(pk).then(function () { printNow(pk, ["opp", "gm", "tells"]) }); return }
     if (t.dataset.jumpfilm) { var d = $("wkFolder").querySelector(".drop2"); if (d) { d.scrollIntoView({ behavior: "smooth", block: "center" }); d.classList.add("spot-flash"); setTimeout(function () { d.classList.remove("spot-flash") }, 1800) } return }
     if (t.dataset.rm) { var p = t.dataset.rm.split("|"), F0 = FOLD[p[0]], f = F0 && F0.files[+p[1]]; if (!f || !confirm("Remove " + f.name + " from this folder?")) return; F0.files.splice(+p[1], 1); saveFolder(p[0]).then(function () { fillFolder(p[0], hostOf(p[0])); if (VIEW === "week") drawCheck() }, function () { toast("Couldn't save. Check the connection.") }); return }
   });
-  document.addEventListener("change", function (ev) { var i = ev.target; if (i.dataset && i.dataset.up) { addFiles(i.dataset.up, i.files); i.value = "" } });
+  function redrawAll() { document.querySelectorAll("[data-prev]").forEach(function (pv) { var h = pv.closest("[id$=Folder]"); if (h) drawPrev(pv.dataset.prev, h) }) }
+  document.addEventListener("change", function (ev) { var i = ev.target; if (!i.dataset) return;
+    if (i.dataset.up) { addFiles(i.dataset.up, i.files); i.value = ""; return }
+    if (i.dataset.rsel) { REPSEL[i.dataset.rsel] = i.value; drawPrev(i.dataset.rsel, hostOf(i.dataset.rsel)); return }
+    if (i.dataset.gsel) { GAMESEL[i.dataset.gsel] = i.value; drawPrev(i.dataset.gsel, hostOf(i.dataset.gsel)); return }
+    if (i.dataset.ssel) { setPref("style", i.value); if (i.value !== "classic") { VMODE = "read"; try { localStorage.setItem("solutions-repview", "read") } catch (e) {} } document.querySelectorAll("[data-ssel]").forEach(function (x) { x.value = i.value }); redrawAll(); return }
+    if (i.dataset.psel) { setPref("pos", i.value); document.querySelectorAll("[data-psel]").forEach(function (x) { x.value = i.value }); redrawAll(); return }
+    if (i.id === "motionOn") { try { localStorage.setItem("solutions-motion", i.checked ? "on" : "off") } catch (e) {} redrawAll(); return }
+  });
   // drop files anywhere: they go to the folder on screen
   var dragN = 0;
   window.addEventListener("dragenter", function (e) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], "Files") >= 0) { dragN++; $("dropAll").hidden = false } });
@@ -559,6 +600,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     if (R[0] && typeof R[0] === "object") Object.keys(R[0]).forEach(function (k) { NAMES[k] = R[0][k] });
     var h = (location.hash || "").replace("#", ""); show(["week", "opps", "us", "set"].indexOf(h) >= 0 ? h : "week");
   });
+  window.addEventListener("hashchange", function () { var h = (location.hash || "").replace("#", ""); if (["week", "opps", "us", "set"].indexOf(h) >= 0 && h !== VIEW) show(h) });
   window.__hub = { FOLD: FOLD, analyze: analyze, NAMES: NAMES };
 })();
 </script>

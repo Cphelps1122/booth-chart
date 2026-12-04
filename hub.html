@@ -151,13 +151,15 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
 .htabs{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 0}.htabs button{font:700 16px var(--f-display,Barlow);letter-spacing:.05em;text-transform:uppercase;background:none;border:0;color:#b9bbc0;padding:7px 14px;border-radius:7px;cursor:pointer}.htabs button[aria-selected=true]{background:#f4f4f5;color:#0d0e12}
 .view[hidden]{display:none!important}
 .fhead{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:0 0 4px}.fhead h2{margin:0;font-family:var(--f-display);font-size:clamp(24px,4vw,34px);text-transform:uppercase;letter-spacing:.02em}.fhead .note{margin:0}
-.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px;align-items:start}@media(max-width:980px){.fgrid{grid-template-columns:1fr}}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start;max-width:1100px}@media(max-width:980px){.fgrid{grid-template-columns:1fr}}
 .gtab{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.gtab th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 6px}.gtab td{padding:6px;border-top:1px solid var(--line);vertical-align:top}.gtab td.n{text-align:right;font-variant-numeric:tabular-nums}.gtab tr.dup td{opacity:.45;text-decoration:line-through}.gtab{table-layout:fixed}.gtab th.n,.gtab td.n{width:44px}.gtab td{overflow-wrap:anywhere}
 .warn{border-left:4px solid #f5c518;background:rgba(245,197,24,.12);padding:8px 10px;border-radius:6px;margin:8px 0 0;font-size:14px}.warn.stop{border-color:#e5484d;background:rgba(229,72,77,.12)}
 .files2{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.files2 li{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px}.files2 li small{display:block;color:var(--muted)}.files2 button{font:inherit;font-size:13px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:7px;padding:4px 9px;cursor:pointer}
 .repseg{display:flex;gap:6px;flex-wrap:wrap}.repseg button{font:700 14px Barlow,sans-serif;padding:8px 12px;border-radius:9px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.repseg button[aria-pressed=true]{border-color:var(--school,#c8102e)}
 .ract{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.prev{display:flex;flex-direction:column;align-items:safe center;gap:14px;padding:14px 0;background:#6b6f76;border-radius:12px;overflow-x:auto;min-height:120px}.prev .skpage{box-shadow:0 6px 24px rgba(0,0,0,.35);flex:0 0 auto}.prev .empty{color:#eef;padding:30px 16px;text-align:center}.prev.read{background:none;padding:0;overflow:visible;display:block}.rctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:0 0 6px}.rctl label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.rctl select{font:600 15px Barlow,sans-serif;text-transform:none;letter-spacing:0;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:0;width:100%}.vmseg{margin:4px 0 10px}.vmseg button{font-size:13px;padding:6px 10px}
+.prev{display:flex;flex-direction:column;align-items:safe center;gap:14px;padding:14px 0;background:#6b6f76;border-radius:12px;overflow-x:auto;min-height:120px}.prev .skpage{box-shadow:0 6px 24px rgba(0,0,0,.35);flex:0 0 auto}.prev .empty{color:#eef;padding:30px 16px;text-align:center}.prev.read{background:none;padding:0;overflow:visible;display:block}.more3{position:relative}.more3>summary{list-style:none;cursor:pointer;min-width:44px;text-align:center}.more3>summary::-webkit-details-marker{display:none}.more3>div{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;min-width:210px;box-shadow:0 8px 24px rgba(0,0,0,.25)}.more3>div>*{font:600 15px Barlow,sans-serif;text-align:left;padding:9px 10px;border:0;background:none;color:var(--ink);border-radius:7px;cursor:pointer;text-decoration:none}.more3>div>*:hover{background:rgba(127,127,127,.15)}.more3 [aria-pressed=true]{font-weight:800}.more3 [aria-pressed=true]:after{content:" ✓"}
+.filmsum>summary{cursor:pointer;font-size:15px;padding:6px 0}.filmsum .wn{color:#b45309;font-weight:700}
+.rctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:0 0 6px}.rctl label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.rctl select{font:600 15px Barlow,sans-serif;text-transform:none;letter-spacing:0;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:0;width:100%}.vmseg{margin:4px 0 10px}.vmseg button{font-size:13px;padding:6px 10px}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.ocard{text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}.ocard b{display:block;font-family:var(--f-display);font-size:19px;text-transform:uppercase}.ocard span{display:block;color:var(--muted);font-size:13px;margin-top:2px}.ocard.now{border-color:var(--school,#c8102e)}.ocard .film{color:var(--ink);font-weight:600}
 .chk{list-style:none;margin:0;padding:0;display:grid;gap:6px}.chk li{display:flex;gap:10px;align-items:center;font-size:15px}.chk i{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;border:2px solid var(--line);font-size:13px}.chk li.ok i{background:#6EC926;border-color:#6EC926;color:#111}.chk a,.chk button.lnk{margin-left:auto;font-size:13px}
@@ -198,6 +200,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <div class="panel"><h2>Team names <small>Hudl's short codes → the name on every report · saved for your whole staff</small></h2>
         <table class="gtab ntab"><thead><tr><th>In the Hudl file</th><th>Show as</th></tr></thead><tbody id="nameRows"><tr><td colspan="2" class="note">Open a folder with film first.</td></tr></tbody></table>
         <div class="ract"><button class="btn primary" type="button" id="nameSave">Save names</button><span class="note" id="nameMsg"></span></div></div>
+      <div class="panel"><h2>Your position</h2><p class="note">Reports lead with what matters most for your position. The rest of each report is still one tap away.</p><select id="posSel" data-psel="1" style="font:600 16px Barlow,sans-serif;padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:340px;width:100%"></select></div>
       <div class="panel"><h2>Look and motion</h2><label style="display:flex;gap:10px;align-items:center;font-size:16px"><input type="checkbox" id="motionOn" style="width:22px;height:22px"> Animate charts and numbers when a report opens</label><p class="note">Never animates on printouts or PDFs, and stays still if your phone is set to reduce motion. Style and position are picked above each report and remembered for you.</p></div>
       <div class="panel"><h2>Advanced</h2><p class="note">Custom report templates, down &amp; distance groups, field zones and how plays are counted live in the report builder.</p><div class="links3"><a class="btn" href="reports.html">Open the report builder</a></div></div>
     </section>
@@ -209,7 +212,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="toast" id="toast" hidden></div>
 
 <script src="scoutkit.js?v=20261203r"></script>
-<script src="viz.js?v=20261204e"></script>
+<script src="viz.js?v=20261204g"></script>
 <script>window.SOL_CONFIG = window.SOL_CONFIG || {"db": "https://cardinal-booth-default-rtdb.firebaseio.com", "apiKey": "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME"};</script>
 <script>
 (function () {
@@ -327,7 +330,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   function put(path, v) { return solToken().then(function (t) { return fetch(SOL_DB + "/schools/" + encodeURIComponent(ACC.school) + path + ".json?auth=" + encodeURIComponent(t), { method: v == null ? "DELETE" : "PUT", body: v == null ? undefined : JSON.stringify(v) }) }).then(function (r) { if (!r.ok) throw new Error("save") }) }
   function niceDate(iso) { if (!iso) return ""; var p = iso.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString([], { weekday: "short" }) + " " + (+p[1]) + "/" + (+p[2]) }
   function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) }
-  var VMODE = (function () { try { return localStorage.getItem("solutions-repview") } catch (e) { return null } })(); function vmode() { return VMODE || (innerWidth < 900 || (function () { try { return Object.keys(localStorage).some(function (k) { return /^solutions-style-/.test(k) && localStorage.getItem(k) !== "classic" }) } catch (e) { return false } })() ? "read" : "page") }
+  var VMODE = (function () { try { return localStorage.getItem("solutions-repview") } catch (e) { return null } })(); function vmode() { return VMODE || "read" }
   var SCHED = [], NAMES = {}, FOLD = {}, VIEW = "week", OPEN = { opps: null }, REPSEL = {};
   try { NAMES = JSON.parse(localStorage.getItem("solutions-teamnames" + NS) || "{}") } catch (e) {}
   function pathOf(k) { return k === "self" ? "/selfscout/report/files" : "/weeks/" + k + "/report/files" }
@@ -437,6 +440,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       Object.assign(o, { subtitle: (rep === "opp" ? "DEFENSIVE SCOUT  |  " : "GAME PLAN  |  ") + team.toUpperCase() + (rep === "gm" && gd ? "  |  " + gd.toUpperCase() : ""), code: rep === "opp" ? "OS" : "GM", metaRight: (gd ? "Game: " + gd + "  |  " : "") + "Built " + o.date, legend: false,
         extraMeta: "<div style='display:grid;grid-template-columns:100px 1fr;gap:2px 8px'><b>Their games:</b><span>" + src.games.map(function (g, i) { return (i + 1) + ". " + esc(g.name) }).join("  ") + "</span><b>Our data:</b><span>" + (us ? us.games.length + " games" : "none yet: add our film under Us") + "</span></div>" });
     }
+    if ((rep === "opp" || rep === "self") && window.SOLVIZ && mode === "read") { var cx2 = ctxOf(k, A, self); EXTRA[rep].forEach(function (x) { try { var X = SOLVIZ.REPORTS[x].build(cx2); if (X) X.forEach(function (sec) { if (!/no kicking plays|no strong tells/i.test(JSON.stringify(sec.blocks).slice(0, 400))) S.push(sec) }) } catch (e) {} }) }
     if (!VR.length) { if (rep === "self") { var me2 = ours(A); VR = me2 ? me2.rows : [] } else if (A.hud) VR = subset(A.hud, A.keep, rep === "opp" ? "D" : null).rows }
     var wrap = document.createElement("div"); host.appendChild(wrap);
     if (mode === "read" && window.SOLVIZ && SK.flow) SOLVIZ.render(wrap, S, Object.assign(o, { style: pref("style", "classic"), pos: pref("pos", "all"), color: COLOR }), { rows: VR });
@@ -444,12 +448,16 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   }
   function fit(host) { var w = host.clientWidth - 16, z = Math.min(1, w / 816); host.querySelectorAll(".skpage").forEach(function (pg) { pg.style.zoom = z < 1 ? z.toFixed(3) : "" }) }
   var LASTM = vmode(); window.addEventListener("resize", function () { var m = vmode(); if (LASTM && m !== LASTM) document.querySelectorAll("[data-prev]").forEach(function (pv) { var h = pv.closest("[id$=Folder]"); if (h) drawPrev(pv.dataset.prev, h) }); else document.querySelectorAll(".prev:not(.read)").forEach(fit); LASTM = m });
-  function reps(k) { return k === "self" ? [["self", "Offensive self scout"], ["giving", "What we're giving away"], ["weekly", "Week over week"], ["summary", "One-page game summary"], ["heatmaps", "Field heat maps"], ["flow", "Game flow"], ["special", "Special teams"]]
-    : [["opp", "Defensive scout"], ["gm", "Game management card"], ["matchup", "Call sheet matchup"], ["tells", "Tells checklist"], ["heatmaps", "Field heat maps"], ["flow", "Game flow"], ["formmap", "Formation → play map (their offense)"], ["personnel", "Personnel cards (their offense)"], ["summary", "One-page game summary"], ["special", "Special teams"]] }
+  function reps(k) { return k === "self" ? [["quick", "Quick look"], ["self", "Self scout"], ["giving", "What we're giving away"], ["weekly", "Week over week"]]
+    : [["quick", "Quick look"], ["opp", "Full scout"], ["gm", "Game plan card"], ["summary", "Game summary"]] }
+  // the full scouts also carry the extra sections (matchup, tells, field maps, flow, their offense, special teams)
+  var EXTRA = { opp: ["matchup", "tells", "heatmaps", "flow", "formmap", "personnel", "special"], self: ["heatmaps", "flow", "summary", "special"] };
   // style, position and game choices; style and position stick per coach
   var GAMESEL = {}, COLOR = /^#[0-9a-f]{6}$/i.test(PROF.color || "") ? PROF.color : "#d93732";
   function pref(k, d) { try { return localStorage.getItem("solutions-" + k + "-" + (ACC.uid || "") ) || d } catch (e) { return d } }
   function setPref(k, v) { try { localStorage.setItem("solutions-" + k + "-" + (ACC.uid || ""), v) } catch (e) {} }
+  function styleOpts() { if (!window.SOLVIZ) return ""; var cur = pref("style", "classic"), o = function (x) { return "<option value='" + x.id + "'" + (cur === x.id ? " selected" : "") + ">" + esc(x.name) + "</option>" }, main = ["classic", "visual", "cards", "ink"];
+    return main.map(function (id) { return o(SOLVIZ.STYLES.filter(function (x) { return x.id === id })[0]) }).join("") + "<optgroup label='More styles'>" + SOLVIZ.STYLES.filter(function (x) { return main.indexOf(x.id) < 0 }).map(o).join("") + "</optgroup>" }
   function ctxOf(k, A, self) {
     var side = k === "self" ? "self" : "opp", all = A.hud ? subset(A.hud, A.keep, null).rows : [], live = A.liveKeep && A.liveKeep.length ? SK.load(A.liveKeep, { names: NAMES }).rows : [];
     return { side: side, their: side === "opp" && A.hud ? subset(A.hud, A.keep, "D").rows : [], theirO: side === "opp" && A.hud ? subset(A.hud, A.keep, "O").rows : [], theirAll: side === "opp" ? all : [],
@@ -473,12 +481,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       "<div data-film='" + k + "'><p class='note'>Loading…</p></div></section>" +
       "<section class='panel'><h2>Reports</h2><div class='rctl' data-reps='" + k + "'>" +
         "<label>Report<select data-rsel='" + k + "'>" + reps(k).map(function (r) { return "<option value='" + r[0] + "'" + ((REPSEL[k] || reps(k)[0][0]) === r[0] ? " selected" : "") + ">" + esc(r[1]) + "</option>" }).join("") + "</select></label>" +
-        "<label>Style<select data-ssel='1'>" + (window.SOLVIZ ? SOLVIZ.STYLES : []).map(function (x) { return "<option value='" + x.id + "'" + (pref("style", "classic") === x.id ? " selected" : "") + ">" + esc(x.name) + " · " + esc(x.desc) + "</option>" }).join("") + "</select></label>" +
-        "<label>Position<select data-psel='1'>" + (window.SOLVIZ ? SOLVIZ.POS : []).map(function (x) { return "<option value='" + x.id + "'" + (pref("pos", "all") === x.id ? " selected" : "") + ">" + esc(x.name) + "</option>" }).join("") + "</select></label>" +
+        "<label>Look<select data-ssel='1'>" + styleOpts() + "</select></label>" +
         "<label data-gwrap='" + k + "' hidden>Game<select data-gsel='" + k + "'></select></label></div>" +
-      "<div class='ract'><button class='btn primary' type='button' data-print='" + k + "'>Print / PDF</button><button class='btn' type='button' data-present='" + k + "'>Present</button>" + (self ? "" : "<button class='btn' type='button' data-packet='" + k + "'>Print game packet</button><a class='btn' href='reports.html' data-sim='" + k + "'>Pregame Sim</a>") + "<a class='btn' href='reports.html' data-sim='" + k + "'>Edit in report builder</a></div>" +
+      "<div class='ract'><button class='btn primary' type='button' data-print='" + k + "'>Print / PDF</button><button class='btn' type='button' data-present='" + k + "'>Present</button>" +
+        "<details class='more3'><summary class='btn' aria-label='More'>⋯</summary><div>" + (self ? "" : "<button type='button' data-packet='" + k + "'>Print game packet</button><a href='reports.html' data-sim='" + k + "'>Pregame Sim</a>") + "<a href='reports.html' data-sim='" + k + "'>Edit in report builder</a><button type='button' data-vm='read'>Reading view</button><button type='button' data-vm='page'>Printed pages</button></div></details></div>" +
       (self ? "" : "<p class='note' data-sent='" + k + "'></p>") +
-      "<div class='repseg vmseg' role='group' aria-label='How to show the report'><button type='button' data-vm='read'>Reading view</button><button type='button' data-vm='page'>Printed pages</button></div>" +
       "<div class='prev' data-prev='" + k + "'><div class='empty'>Loading…</div></div></section></div>";
   }
   function drawFolder(k, host) {
@@ -487,11 +494,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   }
   function fillFolder(k, host) {
     var F0 = FOLD[k], A = analyze(F0), film = host.querySelector("[data-film]");
-    film.innerHTML = (F0.files.length ? "<ul class='files2'>" + F0.files.map(function (f, i) { return "<li><span><b>" + esc(f.name) + "</b><small>" + f.rows.length + " plays</small></span><button type='button' data-rm='" + k + "|" + i + "'>Remove</button></li>" }).join("") + "</ul>" : "") +
+    var nG = A.games.filter(function (g) { return !g.dup }).length, nW = A.warns.length;
+    film.innerHTML = (A.games.length || F0.files.length ? "<details class='filmsum'" + (A.warns.some(function (w) { return w.lvl === "stop" }) ? " open" : "") + "><summary><b>" + nG + " game" + (nG === 1 ? "" : "s") + "</b> · " + F0.files.length + " file" + (F0.files.length === 1 ? "" : "s") + (nW ? " · <span class='wn'>" + nW + " warning" + (nW === 1 ? "" : "s") + "</span>" : "") + "</summary>" : "") + (F0.files.length ? "<ul class='files2'>" + F0.files.map(function (f, i) { return "<li><span><b>" + esc(f.name) + "</b><small>" + f.rows.length + " plays</small></span><button type='button' data-rm='" + k + "|" + i + "'>Remove</button></li>" }).join("") + "</ul>" : "") +
       A.warns.map(function (w) { return "<div class='warn" + (w.lvl === "stop" ? " stop" : "") + "'>" + esc(w.t) + "</div>" }).join("") +
       (A.notes && A.notes.length ? "<details class='note' style='margin-top:8px'><summary>File notes (" + A.notes.length + ")</summary><ul style='margin:6px 0 0 18px;padding:0'>" + A.notes.map(function (t) { return "<li>" + esc(t) + "</li>" }).join("") + "</ul></details>" : "") +
       (A.games.length ? "<table class='gtab'><thead><tr><th>Game</th><th class='n'>Plays</th><th class='n'>O</th><th class='n'>D</th><th class='n'>K</th></tr></thead><tbody>" + A.games.map(function (g) { return "<tr class='" + (g.dup ? "dup" : "") + "' title='" + esc(g.src + (g.why ? " · " + g.why : "")) + "'><td>" + esc(g.name) + "<br><small class='note' style='text-decoration:none'>" + esc(g.why || g.src) + "</small></td><td class='n'>" + g.n + "</td><td class='n'>" + g.O + "</td><td class='n'>" + g.D + "</td><td class='n'>" + g.K + "</td></tr>" }).join("") + "</tbody></table>" +
-        "<p class='note'>Wrong team name? Fix it once under <button type='button' class='lnk' data-v2='set'>Team names in the Settings tab</button>.</p>" : "<p class='note'>" + (k === "self" ? "No film or charted games yet." : "No film yet. Export " + esc(oppOf(k).opp) + "'s games from Hudl with every column, then add the files here.") + "</p>");
+        "<p class='note'>Wrong team name? Fix it once under <button type='button' class='lnk' data-v2='set'>Team names in the Settings tab</button>.</p></details>" : "<p class='note'>" + (k === "self" ? "No film or charted games yet." : "No film yet. Export " + esc(oppOf(k).opp) + "'s games from Hudl with every column, then add the files here.") + "</p>");
     var s = host.querySelector("[data-sent]"); if (s) s.innerHTML = F0.sent ? "✓ The scout for this game is on the live chart." : "The live chart doesn't have this scout yet. <a href='reports.html'>Send it from the report builder</a>.";
     host.querySelectorAll("[data-sim]").forEach(function (a) { a.addEventListener("click", function () { try { localStorage.setItem("solutions-week" + NS, JSON.stringify({ date: k === "self" ? (nextGame() || {}).date : k, day: today() })) } catch (e) {} }) });
     drawPrev(k, host);
@@ -551,6 +559,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     var ks = Object.keys(raw).filter(function (r) { return !/^Game \d+$/.test(r) }).sort();
     $("nameRows").innerHTML = ks.length ? ks.map(function (r) { return "<tr><td>" + esc(r) + "</td><td><input type='text' data-name='" + esc(r) + "' value='" + esc(NAMES[r] || "") + "' placeholder='" + esc(r) + "'></td></tr>" }).join("") : "<tr><td colspan='2' class='note'>Open a folder with film first.</td></tr>";
   }
+  if (window.SOLVIZ) $("posSel").innerHTML = SOLVIZ.POS.map(function (x) { return "<option value='" + x.id + "'" + (pref("pos", "all") === x.id ? " selected" : "") + ">" + esc(x.name) + "</option>" }).join("");
   try { $("motionOn").checked = localStorage.getItem("solutions-motion") !== "off" } catch (e) {}
   function show(v) {
     VIEW = v; document.querySelectorAll(".htabs [role=tab]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.v === v ? "true" : "false") });
@@ -561,6 +570,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   document.querySelectorAll(".htabs [role=tab]").forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.v) }) });
   // one click handler for the whole page
   document.addEventListener("click", function (ev) {
+    var q = ev.target.closest && ev.target.closest(".skquick li[data-sec]"); if (q) { var pvq = q.closest("[data-prev]"), kq = pvq.dataset.prev, full = kq === "self" ? "self" : "opp", h = hostOf(kq); REPSEL[kq] = full; var sel = h.querySelector("[data-rsel]"); if (sel) sel.value = full; drawPrev(kq, h); setTimeout(function () { var fl = h.querySelector("[data-prev] .skflow"); if (fl && !SOLVIZ.openSection(fl, q.dataset.sec)) fl.scrollIntoView({ behavior: "smooth" }) }, 60); return }
     var t = ev.target.closest ? ev.target.closest("button,a") : null; if (!t) return;
     if (t.dataset.v2) { ev.preventDefault(); show(t.dataset.v2); return }
     if (t.dataset.open) { OPEN.opps = t.dataset.open; drawFolder(OPEN.opps, $("oppFolder")).then(function () { $("oppFolder").scrollIntoView({ behavior: "smooth" }) }); return }
@@ -570,7 +580,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       if (!fl) { var tmp = document.createElement("div"); tmp.style.cssText = "position:absolute;left:-9999px;width:1000px"; document.body.appendChild(tmp); build(kp, REPSEL[kp] || reps(kp)[0][0], tmp, "read"); fl = tmp.querySelector(".skflow"); setTimeout(function () { tmp.remove() }, 500) }
       if (fl) SOLVIZ.present(fl, (kp === "self" ? "Us" : "vs " + oppOf(kp).opp) + " · " + (reps(kp).filter(function (r) { return r[0] === (REPSEL[kp] || reps(kp)[0][0]) })[0] || ["", ""])[1]); else toast("Add film first."); return }
     if (t.dataset.print) { printNow(t.dataset.print, [REPSEL[t.dataset.print] || reps(t.dataset.print)[0][0]]); return }
-    if (t.dataset.packet) { var pk = t.dataset.packet; loadFolder(pk).then(function () { printNow(pk, ["opp", "gm", "tells"]) }); return }
+    if (t.dataset.packet) { var pk = t.dataset.packet; loadFolder(pk).then(function () { printNow(pk, ["quick", "opp", "gm"]) }); return }
     if (t.dataset.jumpfilm) { var d = $("wkFolder").querySelector(".drop2"); if (d) { d.scrollIntoView({ behavior: "smooth", block: "center" }); d.classList.add("spot-flash"); setTimeout(function () { d.classList.remove("spot-flash") }, 1800) } return }
     if (t.dataset.rm) { var p = t.dataset.rm.split("|"), F0 = FOLD[p[0]], f = F0 && F0.files[+p[1]]; if (!f || !confirm("Remove " + f.name + " from this folder?")) return; F0.files.splice(+p[1], 1); saveFolder(p[0]).then(function () { fillFolder(p[0], hostOf(p[0])); if (VIEW === "week") drawCheck() }, function () { toast("Couldn't save. Check the connection.") }); return }
   });

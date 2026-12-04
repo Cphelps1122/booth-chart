@@ -20,7 +20,7 @@
   function count(list, f) { var m = {}; list.forEach(function (r) { var k = f(r); if (k == null || k === "") return; m[k] = (m[k] || 0) + 1 }); return Object.keys(m).map(function (k) { return [k, m[k]] }).sort(function (a, b) { return b[1] - a[1] }) }
   function top(list, f) { var c = count(list, f); return c.length ? c[0] : null }
   function concept(r) { return isRun(r) ? r.runC : isPass(r) ? r.passC : null }
-  function look(r) { return r.cov || r.shell || null }
+  function look(r) { var v = r.cov || r.shell || null; if (v == null) return null; v = String(v).trim(); return /^\d$/.test(v) ? "Cover " + v : v }
   function blitzed(r) { return r.blitz != null && !/^(no|none|0|-)$/i.test(String(r.blitz)) }
   // a block that SK.flow / SK.paginate already understand: head html + row html list
   function tbl(head, rows, cls) {
@@ -64,7 +64,34 @@
 
   // ---------- the 9 extra reports (plus special teams) ----------
   function sit(list) { var by = {}; list.forEach(function (r) { var k = dnb(r); if (k) (by[k] = by[k] || []).push(r); var z = zone(r); if (z === "Red zone" || z === "Backed up") (by[z] = by[z] || []).push(r) }); return by }
+  // plain sentences a coach can read in 10 seconds; each can open the full section behind it
+  function line(t, n, sec) { return { t: t, n: n, sec: sec } }
+  function bestBy(list, key, ok, min) { var g = {}; list.forEach(function (r) { var k = key(r); if (k) (g[k] = g[k] || []).push(r) }); return Object.keys(g).filter(function (k) { return g[k].length >= (min || 8) }).map(function (k) { return [k, pct(g[k].filter(ok).length, g[k].length), g[k].length] }).sort(function (a, b) { return b[1] - a[1] }) }
+  var HASH = { L: "left hash", M: "middle of the field", R: "right hash" };
+  function quickOpp(c) {
+    var D = c.their.filter(rp), out = []; if (!D.length) return out;
+    var lk = top(D.filter(look), look); if (lk) out.push(line("Base look: " + lk[0] + " " + pct(lk[1], D.filter(look).length) + "% of the time", D.filter(look).length, "Defense by down"));
+    ["1st & 10+", "3rd short (1-3)", "3rd medium (4-6)", "3rd long (7+)"].forEach(function (k) { var P = D.filter(function (r) { return dnb(r) === k && look(r) }), t = top(P, look); if (t && P.length >= 6 && t[1] / P.length >= .45) out.push(line("On " + k.replace(/ \(.*\)/, "") + ": " + t[0] + " " + pct(t[1], P.length) + "%", P.length, "Defense by down")) });
+    var bz = D.filter(function (r) { return r.blitz != null }); if (bz.length >= 10) { var w = bestBy(bz, dnb, blitzed, 6)[0]; out.push(line("They blitz " + pct(bz.filter(blitzed).length, bz.length) + "% overall" + (w && w[1] >= 30 ? ", most on " + w[0] + " (" + w[1] + "%)" : ""), bz.length, "Blitz report")) }
+    var rz = D.filter(function (r) { return zone(r) === "Red zone" }); if (rz.length >= 8) { var rl = top(rz.filter(look), look); out.push(line("Red zone: " + (rl ? rl[0] + " " + pct(rl[1], rz.filter(look).length) + "%, " : "") + "runs work " + pct(rz.filter(function (r) { return isRun(r) && eff(r) }).length, rz.filter(isRun).length) + "%", rz.length, "Hash, field zone")) }
+    var rh = bestBy(D.filter(isRun), function (r) { return HASH[r.hash] }, eff)[0]; if (rh) out.push(line("Runs work best from the " + rh[0] + " (" + rh[1] + "% success)", rh[2], "Hash, field zone"));
+    var hurt = bestBy(D, concept, eff, 6).slice(0, 2); hurt.forEach(function (h) { if (h[1] >= 50) out.push(line(h[0] + " hurts them: " + h[1] + "% success", h[2], "What hurts them")) });
+    var sr = pct(D.filter(isRun).filter(eff).length, D.filter(isRun).length), sp = pct(D.filter(isPass).filter(eff).length, D.filter(isPass).length); out.push(line("Against them: runs " + sr + "% success, passes " + sp + "%", D.length, "Defense by game"));
+    return out;
+  }
+  function quickSelf(c) {
+    var O = c.ours.filter(rp), out = []; if (!O.length) return out;
+    out.push(line("We run " + pct(O.filter(isRun).length, O.length) + "% of the time; " + pct(O.filter(eff).length, O.length) + "% of plays succeed", O.length, "Key tendencies"));
+    var t3 = O.filter(function (r) { return r.dn === 3 }); if (t3.length >= 8) out.push(line("3rd down: we convert " + pct(t3.filter(function (r) { return r.gain >= r.dist }).length, t3.length) + "%", t3.length, "3rd down calls"));
+    var fs = bestBy(O, function (r) { return r.form }, isRun, 10).filter(function (x) { return x[1] >= 75 || x[1] <= 25 }).sort(function (a, b) { return Math.abs(b[1] - 50) - Math.abs(a[1] - 50) })[0]; if (fs) out.push(line("Tell: " + fs[0] + " is " + (fs[1] >= 75 ? fs[1] + "% run" : (100 - fs[1]) + "% pass"), fs[2], "R/P totals by formation"));
+    var best = bestBy(O, concept, eff, 8); if (best[0]) out.push(line("Best call: " + best[0][0] + " (" + best[0][1] + "% success)", best[0][2], "Efficiency report")); if (best.length > 2) { var w = best[best.length - 1]; if (w[1] < 45) out.push(line("Struggling: " + w[0] + " (" + w[1] + "% success)", w[2], "Efficiency report")) }
+    var rz = O.filter(function (r) { return zone(r) === "Red zone" }); if (rz.length >= 8) out.push(line("Red zone: " + pct(rz.filter(isRun).length, rz.length) + "% run, " + rz.filter(function (r) { return r.td }).length + " touchdowns", rz.length, "Red zone"));
+    out.push(line(pct(O.filter(expl).length, O.length) + "% of our plays go for 10+ (runs) or 15+ (passes)", O.length, "Explosive plays"));
+    return out;
+  }
+  function quickHTML(lines) { return "<ol class='skquick'>" + lines.map(function (l, i) { return "<li class='mv-pop' style='--d:" + i * 70 + "ms'" + (l.sec ? " data-sec='" + esc(l.sec) + "'" : "") + "><span>" + esc(l.t) + "</span><small>" + l.n + " plays" + (l.n < 10 ? " · small sample" : "") + (l.sec ? " · details ›" : "") + "</small></li>" }).join("") + "</ol>" }
   var REPORTS = {
+    quick: { name: "Quick look", who: "both", build: function (c) { var L = c.side === "self" ? quickSelf(c) : quickOpp(c); if (!L.length) return null; return [{ title: "Quick look", blocks: [quickHTML(L)], quick: 1 }] } },
     matchup: { name: "Call sheet matchup", who: "opp", build: function (c) {
       var D = c.their.filter(rp), O = (c.ours || []).filter(rp), by = sit(D), ob = sit(O), keys = DNS.concat(["Red zone", "Backed up"]).filter(function (k) { return by[k] && by[k].length >= 3 });
       if (!keys.length) return null;
@@ -184,6 +211,8 @@
     ["corners", "Four corners", "Success vs volume"], ["gameflow", "Game flow", "Every play in order"], ["flow", "Flow", "Formation → play → result"], ["thennow", "Then vs now", "Early season vs lately"],
     ["trend", "Trend table", "Data bars + trend lines"], ["cards", "Cards", "One card per row"], ["ranked", "Ranked list", "Best to worst"], ["ink", "Ink saver", "Prints cheap"]
   ].map(function (s) { return { id: s[0], name: s[1], desc: s[2] } });
+  STYLES.unshift({ id: "visual", name: "Visual", desc: "Charts + field", main: 1 }); STYLES.forEach(function (x) { if (/^(classic|cards|ink)$/.test(x.id)) x.main = 1 });
+  STYLES.filter(function (x) { return x.id === "classic" })[0].name = "Simple"; STYLES.filter(function (x) { return x.id === "ink" })[0].name = "Print";
   function num(t) { var m = String(t).replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null }
   function parseTable(t) {
     var hr = t.tHead ? t.tHead.rows[t.tHead.rows.length - 1] : null; if (!hr || !t.tBodies[0]) return null;
@@ -245,6 +274,7 @@
   function topVisual(style, ctx) {
     var L = (ctx.rows || []).filter(rp); if (!L.length) return "";
     if (style === "dashboard") { var n = L.length, t3 = L.filter(function (r) { return r.dn === 3 }); var tiles = [["Plays", n, ""], ["Run %", pct(L.filter(isRun).length, n), "%"], ["Success", pct(L.filter(eff).length, n), "%"], ["Big plays", L.filter(expl).length, ""], ["Yds / play", r1(L.reduce(function (a, r) { return a + (r.gain || 0) }, 0) / n), ""], ["3rd down", t3.length ? pct(t3.filter(function (r) { return r.gain >= r.dist }).length, t3.length) : 0, "%"]]; return "<div class='sktiles'>" + tiles.map(function (t) { return "<div><span>" + t[0] + "</span><b data-count='" + t[1] + "' data-suf='" + t[2] + "'>" + t[1] + t[2] + "</b></div>" }).join("") + "</div>" }
+    if (style === "visual") return topVisual("dashboard", ctx) + fieldSVG(fieldCells(L, function (P) { return pct(P.filter(eff).length, P.length) }), "Success on the field", { color: C.ok });
     if (style === "field") return fieldSVG(fieldCells(L, function (P) { return pct(P.filter(eff).length, P.length) }), "Success rate on the field", { color: C.ok }) + fieldSVG(fieldCells(L, function (P) { return pct(P.filter(isRun).length, P.length) }), "Run % on the field", { color: C.mid });
     if (style === "gameflow") { var g = {}; L.forEach(function (r) { (g[r.game.name] = g[r.game.name] || []).push(r) }); return Object.keys(g).map(function (k) { return dotStrip(g[k], "vs " + k.replace(/^vs /, "")) }).join("") }
     if (style === "flow") { var f = {}; L.forEach(function (r) { if (r.form) (f[r.form] = f[r.form] || []).push(r) }); var ks = Object.keys(f).sort(function (a, b) { return f[b].length - f[a].length }).slice(0, 8); if (!ks.length) return ""; var mx = f[ks[0]].length;
@@ -256,11 +286,12 @@
   }
   function applyStyle(root, style, ctx) {
     root.classList.add("st-" + style);
-    var tv = topVisual(style, ctx); if (tv) { var box = document.createElement("section"); box.className = "skfsec skviztop"; box.innerHTML = "<h3>" + esc(STYLES.filter(function (s) { return s.id === style })[0].name) + "</h3>" + tv; var first = root.querySelector(".skfsec"); root.insertBefore(box, first) }
-    if (/^(classic|ink|field|gameflow|flow|thennow|dashboard)$/.test(style) && style !== "dashboard") return;
+    var tv = ctx.noTop ? "" : topVisual(style, ctx); if (tv) { var box = document.createElement("section"); box.className = "skfsec skviztop"; box.innerHTML = "<h3>" + esc(STYLES.filter(function (s) { return s.id === style })[0].name) + "</h3>" + tv; var first = root.querySelector(".skfsec"); root.insertBefore(box, first) }
+    if (/^(classic|ink|field|gameflow|flow|thennow)$/.test(style)) return;
     root.querySelectorAll(".skfsec:not(.skviztop) table.skt").forEach(function (t) {
       if (t.classList.contains("wrap") || t.closest(".skkeep")) return; var T = parseTable(t); if (!T) return; var wrap = t.closest(".skfscroll") || t, html = null;
       if (style === "heat") return heatTable(t, T); if (style === "trend") return trendTable(t, T);
+      if (style === "visual") style = "goal";
       if (style === "dashboard" || style === "deviation" || style === "goal" || style === "waffle" || style === "ranked") html = barHTML(T, style === "dashboard" ? "bars" : style);
       else if (style === "multiples") html = multiplesHTML(T); else if (style === "cards") html = cardsHTML(T); else if (style === "corners") html = cornersHTML(T);
       if (style === "waffle" && !T.isPct) html = barHTML(T, "bars");
@@ -272,6 +303,24 @@
     });
   }
 
+  // ---------- easier reading ----------
+  var WORDS = [[/^Eff ?%$/i, "Success"], [/^Eff allowed$/i, "Success allowed"], [/\bEff%/g, "Success"], [/\bMFC\b/g, "1-high"], [/\bMFO\b/g, "2-high"], [/\bP&10\b/g, "1st play of drive"], [/\bR\/P\b/g, "Run/pass"], [/\bYPC\b/g, "Yds/run"], [/\bYPA\b/g, "Yds/pass"], [/\bYPP\b/g, "Yds/play"]];
+  function plain(root) {
+    root.querySelectorAll("th, .skfsec > h3, .skh2, .skbars-h span").forEach(function (el) { if (el.children.length) return; var t = el.textContent; WORDS.forEach(function (w) { t = t.replace(w[0], w[1]) }); if (t !== el.textContent) el.textContent = t });
+    // small samples say so
+    root.querySelectorAll("table.skt tr.gy td:first-child").forEach(function (td) { if (!/small sample/.test(td.textContent)) td.insertAdjacentHTML("beforeend", " <small class='sksm'>small sample</small>") });
+  }
+  function trim(root) {
+    root.querySelectorAll("table.skt").forEach(function (t) { var hr = t.tHead && t.tHead.rows[t.tHead.rows.length - 1]; if (!hr || hr.cells.length <= 6 || t.classList.contains("wrap") || t.tHead.rows.length > 1) return; t.classList.add("sktrim"); var b = document.createElement("button"); b.type = "button"; b.className = "skmore"; b.textContent = "More columns (" + (hr.cells.length - 6) + ")"; b.addEventListener("click", function () { var on = t.classList.toggle("sktrim"); b.textContent = on ? "More columns (" + (hr.cells.length - 6) + ")" : "Fewer columns" }); var w = t.closest(".skfscroll") || t; w.parentNode.insertBefore(b, w.nextSibling) });
+  }
+  function headline(sec) { var t = sec.querySelector("table.skt"); if (!t) return ""; var T = parseTable(t); if (!T) return ""; var a = T.rows.filter(function (r) { return r.all })[0]; if (!a) return ""; var v = String(a.cells[T.pick] || "").trim(); if (!v || /^(-|0%?|0\.0)$/.test(v)) return ""; var m = T.metric.replace(/\s+/g, " ").trim(); WORDS.forEach(function (w) { m = m.replace(w[0], w[1]) }); m = m.replace(/^Effallowed$/i, "Success allowed"); return m + ": " + v }
+  function fold(root) {
+    var secs = [].slice.call(root.querySelectorAll(":scope > .skfsec:not(.skviztop)")); if (secs.length < 2) return;
+    secs.forEach(function (sec, i) { if (sec.classList.contains("skquicksec")) return; var h = sec.querySelector(":scope > h3"); if (!h) return; var hl = headline(sec); sec.classList.add("skfold"); if (i > 0 || secs.some(function (x) { return x.classList.contains("skquicksec") })) sec.classList.add("shut"); h.setAttribute("role", "button"); h.setAttribute("tabindex", "0"); if (hl) h.insertAdjacentHTML("beforeend", "<span class='skhl'>" + esc(hl) + "</span>");
+      function tog() { sec.classList.toggle("shut") } h.addEventListener("click", tog); h.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tog() } }) });
+    if (secs.length > 3) { var bar = document.createElement("div"); bar.className = "skfoldall"; bar.innerHTML = "<button type='button'>Open all sections</button>"; bar.firstChild.addEventListener("click", function () { var any = secs.some(function (x) { return x.classList.contains("shut") }); secs.forEach(function (x) { x.classList.toggle("shut", !any) }); this.textContent = any ? "Close all sections" : "Open all sections" }); root.insertBefore(bar, secs[0]) }
+  }
+  function openSection(root, name) { var re = new RegExp("^" + String(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), hit = null; root.querySelectorAll(".skfsec").forEach(function (s) { var h = s.querySelector("h3"); if (!hit && h && re.test(h.firstChild ? h.firstChild.textContent.trim() : h.textContent.trim())) hit = s }); if (!hit) return false; hit.classList.remove("shut"); var d = hit.closest("details"); if (d) d.open = true; hit.scrollIntoView({ behavior: "smooth", block: "start" }); hit.classList.add("skhit"); setTimeout(function () { hit.classList.remove("skhit") }, 1800); return true }
   // ---------- motion ----------
   function motionOn() { try { if (localStorage.getItem("solutions-motion") === "off") return false } catch (e) {} return !(G.matchMedia && G.matchMedia("(prefers-reduced-motion: reduce)").matches) }
   function animate(root) {
@@ -289,7 +338,7 @@
     var secs = [].slice.call(root.querySelectorAll(".skfsec")); if (!secs.length) return; var i = 0, ov = document.createElement("div"); ov.className = "skpresent"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Presentation");
     ov.innerHTML = "<div class='skp-top'><span class='skp-t'></span><span class='skp-n'></span><button type='button' data-x>Exit</button></div><div class='skp-body'></div><div class='skp-nav'><button type='button' data-p>← Back</button><button type='button' data-n>Next →</button></div>";
     document.body.appendChild(ov); document.body.classList.add("skp-open");
-    function show() { var b = ov.querySelector(".skp-body"); b.innerHTML = ""; var w = document.createElement("div"); w.className = "skflow " + [].filter.call(root.classList, function (c) { return /^st-/.test(c) }).join(" "); w.style.setProperty("--sk-color", root.style.getPropertyValue("--sk-color")); w.appendChild(secs[i].cloneNode(true)); b.appendChild(w); ov.querySelector(".skp-t").textContent = title || ""; ov.querySelector(".skp-n").textContent = (i + 1) + " / " + secs.length; animate(w) }
+    function show() { var b = ov.querySelector(".skp-body"); b.innerHTML = ""; var w = document.createElement("div"); w.className = "skflow " + [].filter.call(root.classList, function (c) { return /^st-/.test(c) }).join(" "); w.style.setProperty("--sk-color", root.style.getPropertyValue("--sk-color")); var cl = secs[i].cloneNode(true); cl.classList.remove('shut'); cl.querySelectorAll('.shut').forEach(function (x) { x.classList.remove('shut') }); w.appendChild(cl); b.appendChild(w); ov.querySelector(".skp-t").textContent = title || ""; ov.querySelector(".skp-n").textContent = (i + 1) + " / " + secs.length; animate(w) }
     function go(d) { i = Math.max(0, Math.min(secs.length - 1, i + d)); show() }
     function close() { document.removeEventListener("keydown", key); ov.remove(); document.body.classList.remove("skp-open") }
     function key(e) { if (e.key === "Escape") close(); else if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); go(1) } else if (e.key === "ArrowLeft" || e.key === "PageUp") go(-1) }
@@ -299,6 +348,11 @@
 
   // ---------- one call to draw a report ----------
   var CSS = "" +
+    ".skquick{list-style:none;margin:4px 0;padding:0;display:grid;gap:8px;counter-reset:q}.skquick li{counter-increment:q;display:grid;grid-template-columns:30px 1fr;gap:2px 10px;padding:10px 12px;border-radius:10px;background:#f5f5f5;border-left:5px solid var(--sk-color);cursor:default}.skquick li[data-sec]{cursor:pointer}.skquick li:before{content:counter(q);grid-row:1/3;font:800 20px/1 Arial,sans-serif;color:var(--sk-color);align-self:center}.skquick span{font-size:17px;font-weight:700;line-height:1.3}.skquick small{color:#666;font-size:12.5px}" +
+    ".skfold>h3{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;user-select:none}.skfold>h3:after{content:'−';margin-left:auto;color:#999;font-size:20px;line-height:1}.skfold.shut>h3:after{content:'+'}.skfold.shut>*:not(h3){display:none}.skfold.shut{padding-bottom:12px}.skhl{font:600 13px Arial,sans-serif;text-transform:none;letter-spacing:0;color:#555;background:#f1f1f1;border-radius:999px;padding:2px 9px}" +
+    ".skfoldall{display:flex;justify-content:flex-end;padding:8px 14px 0}.skfoldall button,.skmore{font:700 12.5px Arial,sans-serif;background:#f1f1f1;border:1px solid #ddd;border-radius:8px;padding:6px 10px;color:#333;cursor:pointer}.skmore{margin:4px 0 6px}" +
+    ".sktrim tr>*:nth-child(n+7){display:none}.sksm{font-size:10.5px;color:#888;font-weight:400}.skhit{outline:3px solid #f5c518;outline-offset:-3px}" +
+    ".skflow table.skt td.gr,.skflow table.skt td.rd{background:transparent!important;color:inherit}.skflow table.skt td.am{background:#fff3b0!important}" +
     ".skflow{--sk-color:#d93732}.skflow .skviz{width:100%;height:auto;display:block;margin:6px 0 10px}.skflow .skflowlbl{font-weight:700;font-size:13px;margin:10px 0 2px}" +
     ".skbars{margin:6px 0 8px}.skbars-h{display:flex;justify-content:space-between;font-size:12px;color:#666;border-bottom:1px solid #ddd;padding-bottom:3px;margin-bottom:4px}" +
     ".skbar{display:grid;grid-template-columns:minmax(80px,32%) 1fr 56px;gap:8px;align-items:center;font-size:14px;padding:3px 0}.skbar .l{overflow-wrap:anywhere}.skbar .l em{display:inline-block;min-width:20px;font-style:normal;color:#777}.skbar .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.skbar.gy{opacity:.55}" +
@@ -321,7 +375,7 @@
     ".skflow.moving .mv-grow{animation:skgrow .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms)}.skflow.moving .mv-pop{animation:skpop .45s ease both;animation-delay:var(--d,0ms)}.skflow.moving .mv-draw{stroke-dasharray:400;animation:skdraw 1s ease both}.skflow.moving .mv-slide{animation:skslide .8s ease both;animation-delay:var(--d,0ms)}.skflow.moving .skfsec{animation:skin .5s ease both}" +
     "@keyframes skgrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes skpop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}@keyframes skdraw{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}@keyframes skslide{from{left:var(--from)}}@keyframes skin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}" +
     ".skdumb .skflow .mv-grow{transform-origin:left}.skbar .t.dev i.neg.mv-grow{transform-origin:right}" +
-    "@media (prefers-reduced-motion:reduce){.skflow *{animation:none!important}}@media print{.skflow *{animation:none!important}.skflow{border-radius:0;max-width:none}.skflow .skfsec{break-inside:avoid-page}.sknums{display:none}.sknums[open]{display:block}.skpresent{display:none}}" +
+    "@media (prefers-reduced-motion:reduce){.skflow *{animation:none!important}}@media print{.skfold.shut>*:not(h3){display:revert!important}.skfold>h3:after,.skfoldall,.skmore{display:none!important}.sktrim tr>*:nth-child(n+7){display:revert!important}.skflow *{animation:none!important}.skflow{border-radius:0;max-width:none}.skflow .skfsec{break-inside:avoid-page}.sknums{display:none}.sknums[open]{display:block}.skpresent{display:none}}" +
     ".skpresent{position:fixed;inset:0;z-index:30000;background:#0d0e12;color:#fff;display:flex;flex-direction:column}.skp-top{display:flex;gap:12px;align-items:center;padding:10px 16px;font:700 15px Barlow,Arial,sans-serif;text-transform:uppercase;letter-spacing:.04em}.skp-top .skp-n{margin-left:auto;color:#aaa}.skpresent button{font:700 15px Barlow,Arial,sans-serif;background:#1d2128;color:#fff;border:1px solid #333;border-radius:8px;padding:9px 16px;cursor:pointer}" +
     ".skp-body{flex:1;overflow:auto;padding:0 16px}.skp-body .skflow{max-width:1300px;font-size:clamp(15px,1.6vw,22px)}.skp-body .skflow table.skt{font-size:clamp(13px,1.4vw,20px)}.skp-nav{display:flex;justify-content:space-between;padding:10px 16px}body.skp-open{overflow:hidden}";
   function css() { if (document.getElementById("solviz-css")) return; var s = document.createElement("style"); s.id = "solviz-css"; s.textContent = CSS; document.head.appendChild(s) }
@@ -332,9 +386,11 @@
     var root = host.querySelector(".skflow"); if (!root) return null; if (opt.color) root.style.setProperty("--sk-color", opt.color);
     if (opt.color) root.querySelectorAll(".skfh").forEach(function (h) { h.style.borderBottomColor = opt.color });
     if (opt.pos && opt.pos !== "all") { var P = POS.filter(function (p) { return p.id === opt.pos })[0]; var tag = document.createElement("div"); tag.className = "skfgames"; tag.innerHTML = "<b>" + esc(P.name) + " view</b> · the parts of this report that matter most for your position" + (split.rest.length ? " (" + split.rest.length + " more below)" : ""); root.insertBefore(tag, root.querySelector(".skfsec")) }
+    root.querySelectorAll(".skfsec").forEach(function (sx) { var h = sx.querySelector("h3"); if (h && /^Quick look$/.test(h.textContent.trim())) sx.classList.add("skquicksec") });
     applyStyle(root, style, ctx);
     if (split.rest.length && split.main.length) { var tmp = document.createElement("div"); SK.flow(split.rest, tmp, { legend: false, foot: " " }); var rest = document.createElement("details"); rest.className = "skrest"; rest.innerHTML = "<summary>Everything else in this report (" + split.rest.length + ")</summary>"; [].slice.call(tmp.querySelectorAll(".skfsec")).forEach(function (s) { rest.appendChild(s) }); root.insertBefore(rest, root.querySelector(".skffoot")); applyStyle(rest, style, {}) }
+    plain(root); if (opt.simple !== false) { trim(root); fold(root) }
     animate(root); return root;
   }
-  G.SOLVIZ = { STYLES: STYLES, POS: POS, REPORTS: REPORTS, render: render, present: present, motionOn: motionOn, snapshot: snapshot, flash: flash, byPosition: byPosition, css: css };
+  G.SOLVIZ = { openSection: openSection, STYLES: STYLES, POS: POS, REPORTS: REPORTS, render: render, present: present, motionOn: motionOn, snapshot: snapshot, flash: flash, byPosition: byPosition, css: css };
 })(typeof window !== "undefined" ? window : globalThis);

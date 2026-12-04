@@ -102,7 +102,21 @@
   "table.skt td.td{color:#d93732}" +
   ".sk2{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}.sk2>div{min-width:0}" +
   ".skbox{border:1.5px solid #111;background:#d9d9d9;width:270px}.skbox .a{padding:6px 8px;border-bottom:1.5px solid #111}.skbox .a b{font-size:15px;display:block}.skbox .a span{font-size:13px}.skbox .b{padding:6px 8px;font-size:11.5px;line-height:1.5}" +
-  "@media print{.skpage{margin:0!important;box-shadow:none!important}}";
+  "@media print{.skpage{margin:0!important;box-shadow:none!important}}" +
+  // reading view: one flowing page for phones and tablets, readable text, wide tables slide inside their box
+  ".skpage,.skflow{-webkit-text-size-adjust:100%;text-size-adjust:100%}" +
+  ".skflow{background:#fff;color:#111;font:15px/1.45 Helvetica,Arial,'Liberation Sans',sans-serif;border-radius:12px;overflow:hidden;width:100%;max-width:1000px;margin:0 auto;box-sizing:border-box}.skflow *{box-sizing:border-box}" +
+  ".skflow .skfh{background:#0d0e12;border-bottom:5px solid #d93732;color:#fff;padding:12px 14px;display:flex;gap:12px;align-items:center}.skflow .skfh img{height:40px;width:auto;max-width:80px;object-fit:contain}.skflow .skfh b{display:block;font:700 20px/1.1 'Arial Narrow',Arial,sans-serif;text-transform:uppercase;letter-spacing:.02em}.skflow .skfh span{display:block;color:#c9c9c9;font-size:12.5px;margin-top:3px}" +
+  ".skflow .skfgames{padding:10px 14px;border-bottom:1px solid #ddd;font-size:13px}.skflow .skfgames summary{font-weight:700;cursor:pointer}.skflow .skfgames ol{margin:6px 0 0;padding-left:22px;columns:2 150px;column-gap:16px}" +
+  ".skflow .skfsec{padding:14px 14px 6px;border-top:6px solid #f1f1f1}.skflow .skfsec>h3{margin:0 0 6px;font:800 18px/1.15 'Arial Narrow',Arial,sans-serif;text-transform:uppercase;letter-spacing:.02em;color:#111}" +
+  ".skflow .skblk{margin:10px 0 0}.skflow .skh2{color:#d93732;font-weight:700;font-size:16px;margin:14px 0 6px}.skflow .sknote{color:#555;font-size:13px}.skflow .skp{font-size:15px}.skflow [style*='font-size']{font-size:inherit!important}" +
+  ".skflow .skfmore{font-size:12px;color:#777;text-align:right;margin:2px 0 4px}" +
+  ".skflow .skfscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -14px;padding:0 14px}.skflow .skfscroll::after{content:'';display:block;height:1px}" +
+  ".skflow table.skt{font-size:13.5px;width:auto;min-width:100%}.skflow table.skt th{padding:6px 7px;font-size:12px}.skflow table.skt td{padding:5px 7px}.skflow table.skt.wrap{width:100%;min-width:0}.skflow table.skt.wrap td,.skflow table.skt.wrap th{white-space:normal;min-width:0;position:static}.skflow table.skt.wrap td:last-child{width:60%}" +
+  ".skflow table.skt th:first-child,.skflow table.skt td:first-child{position:sticky;left:0;z-index:1}.skflow table.skt th:first-child{background:#0d0e12}" +
+  ".skflow .sk2{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:900px){.skflow .sk2{grid-template-columns:1fr 1fr;gap:0 24px}}" +
+  ".skflow .skbox{width:auto;max-width:320px}.skflow svg,.skflow img,.skflow canvas{max-width:100%;height:auto}" +
+  ".skflow .skffoot{padding:12px 14px 16px;color:#555;font-size:12.5px;border-top:6px solid #f1f1f1}.skflow .skffoot .lg2{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}.skflow .skffoot i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:4px;vertical-align:-2px}";
   var LEG = "<div class='lg2'><span><i style='background:#ffe9a8'></i>75%+ run or pass (predictable)</span><span><i style='background:#c8e6c9'></i>well above our average</span><span><i style='background:#f5c0c0'></i>well below our average</span><span>Compared with the ALL row of the same table. Small samples are never highlighted.</span></div>";
   var EFFDEF = "Eff% = share of plays gaining 40% of distance (1st), 50% (2nd) or full distance (3rd/4th). Penalty plays excluded. P&10 = first play of a series.";
 
@@ -662,6 +676,30 @@
     });
     return pageNo;
   }
+  // reading view: same sections and tables as the printed pages, as one scrolling page
+  function flow(sections, host, opt) {
+    opt = opt || {}; host.innerHTML = ""; if (!document.getElementById("skcss")) { var st = document.createElement("style"); st.id = "skcss"; st.textContent = CSS; document.head.appendChild(st) }
+    var d = document.createElement("div"); d.className = "skflow"; var gl = opt.gameNames || [];
+    var h = "<div class='skfh'>" + (opt.logo ? "<img src='" + opt.logo + "' alt=''>" : "") + "<div><b>" + esc(opt.subtitle || "Report") + "</b><span>" + esc(opt.metaRight || opt.date || "") + "</span></div></div>";
+    if (gl.length) h += "<details class='skfgames'><summary>" + esc((opt.gamesLabel || "Games").replace(/:$/, "")) + " (" + gl.length + ")</summary><ol>" + gl.map(function (n) { return "<li>" + esc(n) + "</li>" }).join("") + "</ol></details>";
+    if (opt.extraMeta) h += "<div class='skfgames'>" + opt.extraMeta + "</div>";
+    sections.forEach(function (sec) {
+      h += "<section class='skfsec'><h3>" + esc(sec.title || "") + "</h3>";
+      sec.blocks.forEach(function (b) {
+        if (typeof b === "string") { h += "<div class='skblk'>" + b + "</div>"; return }
+        h += "<div class='skblk'>" + (typeof b.title === "string" ? b.title : "") + "<div class='skfscroll'><table class='" + b.cls + "'>" + b.head + "<tbody>" + b.rows.join("") + "</tbody></table></div></div>";
+      });
+      h += "</section>";
+    });
+    h += "<div class='skffoot'>" + (opt.note ? "<b style='color:#b45309'>" + esc(opt.note) + "</b><br>" : "") + esc(opt.foot || EFFDEF) + (opt.legend === false ? "" : LEG) + "</div>";
+    d.innerHTML = h; host.appendChild(d);
+    // any table that came inside a text block also slides inside its own box
+    d.querySelectorAll("table").forEach(function (t) { if (!t.parentNode.classList.contains("skfscroll")) { var w = document.createElement("div"); w.className = "skfscroll"; t.parentNode.insertBefore(w, t); w.appendChild(t) } });
+    function hint() { d.querySelectorAll(".skfscroll").forEach(function (w) { var more = w.scrollWidth > w.clientWidth + 4, h = w.previousElementSibling && w.previousElementSibling.classList.contains("skfmore") ? w.previousElementSibling : null; if (more && !h) { h = document.createElement("div"); h.className = "skfmore"; h.textContent = "Slide the table sideways for more →"; w.parentNode.insertBefore(h, w) } else if (!more && h) h.remove() }) }
+    setTimeout(hint, 0); window.addEventListener("resize", hint);
+    d.querySelectorAll("[style]").forEach(function (e) { if (/zoom|width:\s*\d{3,}px/.test(e.getAttribute("style"))) { e.style.zoom = ""; if (e.tagName !== "TABLE") e.style.width = "" } });
+    return sections.length;
+  }
   // a heading glued to a row list: [h2 html, list] → list with a title
   function fixBlocks(S) { S.forEach(function (s) { s.blocks = s.blocks.map(function (b) { if (typeof b === "string" && b.indexOf("{\"") === 0) return b; return b }) }); return S }
 
@@ -708,5 +746,5 @@
     return "<div class='skcheck' style='border:1px solid " + col[c.lvl === "ok" ? "ok" : c.lvl] + ";border-left-width:5px;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13.5px;line-height:1.4'><b style='color:" + col[c.lvl === "ok" ? "ok" : c.lvl] + "'>" + esc((title ? title + ": " : "") + head) + "</b>" +
       c.items.map(function (x) { return "<div style='display:flex;gap:7px;margin-top:4px'><span style='color:" + col[x.lvl] + ";font-weight:800;min-width:12px;text-align:center'>" + ic[x.lvl] + "</span><span>" + esc(x.t) + "</span></div>" }).join("") + "</div>";
   }
-  G.SK = { check: check, checkHTML: checkHTML, oppScout: oppScout, gmCard: gmCard, load: load, plays: plays, selfScout: function (d, o) { var S = selfScout(d, o); S.forEach(function (s) { var out = []; s.blocks.forEach(function (b) { if (typeof b === "string" && /\[object Object\]$/.test(b)) return; out.push(b) }); s.blocks = out }); return S }, paginate: paginate, eff: eff, expl: expl, stat: stat, drives: drives, CSS: CSS };
+  G.SK = { check: check, checkHTML: checkHTML, oppScout: oppScout, gmCard: gmCard, load: load, plays: plays, selfScout: function (d, o) { var S = selfScout(d, o); S.forEach(function (s) { var out = []; s.blocks.forEach(function (b) { if (typeof b === "string" && /\[object Object\]$/.test(b)) return; out.push(b) }); s.blocks = out }); return S }, paginate: paginate, flow: flow, eff: eff, expl: expl, stat: stat, drives: drives, CSS: CSS };
 })(typeof window !== "undefined" ? window : globalThis);

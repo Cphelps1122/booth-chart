@@ -6,11 +6,11 @@ const ROOT='/home/claude/booth-chart';
 let pass=0, fail=0; const ok=(c,m)=>{ console.log((c?'  PASS ':'  FAIL ')+m); c?pass++:fail++ };
 const H=['PLAY #','ODK','QTR','SERIES','DN','DIST','YARD LN','PLAY TYPE','RESULT','GN/LS','O FORMATION','FRONT','COVERAGE','BLITZ','HASH','TEAM'];
 // one game: their defense (D) and their offense (O), Hudl style; TEAM names the other side
-const game=(opp,n=60)=>{ const r=[]; for(let i=1;i<=n;i++){ const odk=i%3===0?'O':i%7===0?'K':'D', run=i%2===0; r.push([i,odk,1+Math.floor(i/(n/4+1)),1+Math.floor(i/6),odk==='K'?null:1+i%3,10,-(20+i%30),odk==='K'?'KO':run?'Run':'Pass',odk==='K'?null:run?'Rush':'Complete',run?4:9,'TRIPS',['OVER','UNDER'][i%2],['3','4','2'][i%3],i%4===0?'FIRE':null,'LMR'[i%3],odk==='D'?'BOBCATS':opp]) } return r };
+const game=(opp,n=60,team)=>{ const h=[...opp].reduce((a,c)=>a*31+c.charCodeAt(0)&65535,7), r=[]; for(let i=1;i<=n;i++){ const odk=i%3===0?'O':i%7===0?'K':'D', run=i%2===0; r.push([i,odk,1+Math.floor(i/(n/4+1)),1+Math.floor(i/6),odk==='K'?null:1+(i+h)%3,1+(i*h)%12,-(20+(i*7+h)%30),odk==='K'?'KO':run?'Run':'Pass',odk==='K'?null:run?'Rush':'Complete',(i*h)%15-2,'TRIPS',['OVER','UNDER'][i%2],['3','4','2'][i%3],i%4===0?'FIRE':null,'LMR'[i%3],team||(odk==='D'?'BOBCATS':opp)]) } return r };
 const file=(name,games)=>({name, data:JSON.stringify({h:H,r:[].concat(...games)})});
 const cap=[]; for(let g=0;g<8;g++) cap.push(game('TEAM'+g,125));
 const seed={admins:{},members:{u1:'lo'},schools:{lo:{profile:{name:'Lone Oak'},schedule:[{date:'2026-10-30',opp:'Copper Springs',ha:'H'},{date:'2099-12-11',opp:'Pine Ridge',ha:'A'}],
-  selfscout:{report:{files:[file('our season.xlsx',[game('CS'),game('PR')])]}},
+  selfscout:{report:{files:[file('our season.xlsx',[game('CS'),game('PR')]),file('other export.xlsx',[game('CS',60,'LONE OAK')])]}},
   weeks:{'2099-12-11':{report:{files:[file('pine ridge a.xlsx',[game('NORTH'),game('EAST')]),file('pine ridge b.xlsx',[game('EAST'),game('WEST')])]}},'2026-10-30':{report:{files:[file('big export.xlsx',cap)]}}}}}};
 const csv=[H.join(',')].concat(game('SOUTH').map(r=>r.map(v=>v==null?'':v).join(','))).join('\n'), tmp=fs.mkdtempSync(path.join(os.tmpdir(),'hb-')), up=path.join(tmp,'pine ridge vs south.csv'); fs.writeFileSync(up,csv);
 const bad=path.join(tmp,'notes.csv'); fs.writeFileSync(bad,'hello,world\n1,2');
@@ -52,6 +52,9 @@ http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split
  await p.click('[data-v="us"]'); await wait(2000);
  ok(await ev(()=>document.querySelectorAll('#usFolder [data-prev] .skpage').length>3),'Us builds the offensive self scout');
  ok(await ev(()=>!!document.querySelector('#vUs a[href="stats.html"]')),'Us links to season stats');
+ const us=await ev(()=>[...document.querySelectorAll('#usFolder .gtab tbody tr')].map(t=>[t.cells[0].firstChild.textContent,t.className]));
+ ok(us.filter(x=>!x[1]).length===2 && us.some(x=>x[1]==='dup'),'the same game in another file under our own team name counts once: '+us.map(x=>x[0]+(x[1]?'*':'')).join(', '));
+ ok(!us.some(x=>!x[1]&&/lone oak/i.test(x[0])),'the copy kept is named for the opponent, not us');
  // Settings: team names
  await p.click('[data-v="set"]'); await wait(400);
  ok(await ev(()=>!!document.querySelector('[data-name="NORTH"]')),'Settings lists the Hudl team codes');
@@ -61,7 +64,13 @@ http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split
  ok(await ev(()=>/North Mesquite/.test(document.querySelector('#wkFolder .gtab').textContent)),'the game list uses the new name');
  // phone: pages shrink to fit
  await p.setViewportSize({width:390,height:844}); await wait(600);
- ok(await ev(()=>{const pg=document.querySelector('#wkFolder [data-prev] .skpage');return pg && +pg.style.zoom>0 && +pg.style.zoom<1}),'on a phone the report pages shrink to fit the screen');
+ ok(await ev(()=>!!document.querySelector('#wkFolder [data-prev] .skflow') && !document.querySelector('#wkFolder [data-prev] .skpage')),'on a phone the report opens in reading view');
+ ok(await ev(()=>{const t=document.querySelector('#wkFolder .skflow table.skt td');return t && parseFloat(getComputedStyle(t).fontSize)>=13}),'reading view tables use phone-size text (13px+)');
+ ok(await ev(()=>[...document.querySelectorAll('#wkFolder .skflow .skfscroll')].every(w=>w.getBoundingClientRect().right<=innerWidth+1)),'wide tables slide inside their own box, the page never does');
+ ok(await ev(()=>[...document.querySelectorAll('#wkFolder .skflow table.wrap td:last-child')].every(td=>td.getBoundingClientRect().right<=innerWidth)),'long tendency notes wrap instead of running off');
+ await ev(()=>document.querySelector('#wkFolder [data-vm="page"]').click()); await wait(500);
+ ok(await ev(()=>{const pg=document.querySelector('#wkFolder [data-prev] .skpage');return pg && +pg.style.zoom>0 && +pg.style.zoom<1}),'Printed pages shows the letter pages shrunk to fit');
+ await ev(()=>document.querySelector('#wkFolder [data-vm="read"]').click()); await wait(400);
  const wide=await ev(()=>[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+2&&!e.closest('.prev')}).slice(0,6).map(e=>(e.id||e.tagName)+'.'+String(e.className).slice(0,20)+' '+Math.round(e.getBoundingClientRect().right)));
  ok(await ev(()=>document.documentElement.scrollWidth<=innerWidth+2),'nothing runs off the side on a phone '+wide.join(' | '));
  ok(p.errs.length===0,'no page errors '+p.errs.join(' | '));

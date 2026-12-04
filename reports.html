@@ -715,11 +715,13 @@ details.more > .rail { margin-top: 8px }
       file.rows.forEach(function (row) {
         var get = function (k) { var i = ix[k]; if (i < 0 || i == null) return null; var v = row[i]; return v === "" || v === undefined ? null : v };
         var play = +get("play"), tm = get("team") == null ? null : String(get("team")).trim().toUpperCase();
-        // a new game starts when the opponent (TEAM) changes; without a TEAM column, when the play number starts over
-        var newGame = !g || (ix.team >= 0 ? (tm && tm !== g.tm) : (!isNaN(play) && play < last));
-        if (newGame) { g = { id: fi + ":" + GAMES.length, label: null, tm: tm, n: 0, file: file.name }; GAMES.push(g) }
-        if (!isNaN(play)) last = play;
-        var team = get("team"); if (team && !g.label) g.label = String(team).trim().toLowerCase().replace(/(^|[\s\-\/])([a-z])/g, function (m, p, c) { return p + c.toUpperCase() }).replace(/\b(Lt|Ls|Ns|Hs)\b/g, function (m) { return m.toUpperCase() });
+        // a new game starts when the play number starts over. TEAM flips between the two teams inside a game
+        // (whoever has the ball), so it only splits games when the file has no play numbers
+        var hasPlay = ix.play >= 0 && !isNaN(play);
+        var newGame = !g || (hasPlay ? play < last : (ix.team >= 0 && tm && g.tms && !g.tms[tm] && Object.keys(g.tms).length >= 2));
+        if (newGame) { g = { id: fi + ":" + GAMES.length, label: null, tm: tm, n: 0, file: file.name, tms: {} }; GAMES.push(g) }
+        if (hasPlay) last = play;
+        if (tm) g.tms[tm] = (g.tms[tm] || 0) + 1;
         g.n++;
         var res = get("res") == null ? "" : String(get("res")), pt = get("pt");
         var run = pt === "Run" || (!pt && /^Rush/.test(res)) ? true : pt === "Pass" || (!pt && /^(Complete|Incomplete|Scramble|Sack|Interception)/.test(res)) ? false : null;
@@ -737,6 +739,11 @@ details.more > .rail { margin-top: 8px }
         ROWS.push(r);
       });
     });
+    // name each game for the opponent: the team that shows up in most games is the film's own team, so skip it
+    var inGames = {}; GAMES.forEach(function (g) { Object.keys(g.tms || {}).forEach(function (t) { inGames[t] = (inGames[t] || 0) + 1 }) });
+    var selfT = Object.keys(inGames).filter(function (t) { return GAMES.length >= 2 && inGames[t] >= Math.max(2, GAMES.length * 0.6) });
+    function nice(t) { return String(t).trim().toLowerCase().replace(/(^|[\s\-\/])([a-z])/g, function (m, p, c) { return p + c.toUpperCase() }).replace(/\b(Lt|Ls|Ns|Hs|Mhs)\b/g, function (m) { return m.toUpperCase() }) }
+    GAMES.forEach(function (g) { var ts = Object.keys(g.tms || {}).filter(function (t) { return selfT.indexOf(t) < 0 }).sort(function (a, b) { return g.tms[b] - g.tms[a] }); if (!ts.length) ts = Object.keys(g.tms || {}).sort(function (a, b) { return g.tms[b] - g.tms[a] }); if (ts.length) g.label = nice(ts[0]) });
     GAMES.forEach(function (g, i) { if (!g.label) g.label = "Game " + (i + 1); var dupe = GAMES.filter(function (x) { return x.label === g.label }); if (dupe.length > 1) g.label += " (" + (dupe.indexOf(g) + 1) + ")" });
     ROWS.forEach(function (r) { r.game = r.g.label; r.gid = r.g.id });
     GAMES.forEach(function (g) { var c = { O: 0, D: 0 }; ROWS.forEach(function (r) { if (r.gid === g.id && c[r.odk] != null) c[r.odk]++ }); g.odk = c.O > c.D ? "O" : c.D ? "D" : "" });

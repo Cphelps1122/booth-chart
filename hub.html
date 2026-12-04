@@ -157,7 +157,8 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
 .files2{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.files2 li{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px}.files2 li small{display:block;color:var(--muted)}.files2 button{font:inherit;font-size:13px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:7px;padding:4px 9px;cursor:pointer}
 .repseg{display:flex;gap:6px;flex-wrap:wrap}.repseg button{font:700 14px Barlow,sans-serif;padding:8px 12px;border-radius:9px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.repseg button[aria-pressed=true]{border-color:var(--school,#c8102e)}
 .ract{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.prev{display:flex;flex-direction:column;align-items:safe center;gap:14px;padding:14px 0;background:#6b6f76;border-radius:12px;overflow-x:auto;min-height:120px}.prev .skpage{box-shadow:0 6px 24px rgba(0,0,0,.35);flex:0 0 auto}.prev .empty{color:#eef;padding:30px 16px;text-align:center}
+.prev{display:flex;flex-direction:column;align-items:safe center;gap:14px;padding:14px 0;background:#6b6f76;border-radius:12px;overflow-x:auto;min-height:120px}.prev .skpage{box-shadow:0 6px 24px rgba(0,0,0,.35);flex:0 0 auto}.prev .empty{color:#eef;padding:30px 16px;text-align:center}.prev.read{background:none;padding:0;overflow:visible;display:block}.vmseg{margin:4px 0 10px}.vmseg button{font-size:13px;padding:6px 10px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.ocard{text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}.ocard b{display:block;font-family:var(--f-display);font-size:19px;text-transform:uppercase}.ocard span{display:block;color:var(--muted);font-size:13px;margin-top:2px}.ocard.now{border-color:var(--school,#c8102e)}.ocard .film{color:var(--ink);font-weight:600}
 .chk{list-style:none;margin:0;padding:0;display:grid;gap:6px}.chk li{display:flex;gap:10px;align-items:center;font-size:15px}.chk i{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;border:2px solid var(--line);font-size:13px}.chk li.ok i{background:#6EC926;border-color:#6EC926;color:#111}.chk a,.chk button.lnk{margin-left:auto;font-size:13px}
 .lnk{font:inherit;background:none;border:0;padding:0;color:var(--school,#c8102e);text-decoration:underline;cursor:pointer;font-weight:700}
@@ -324,6 +325,7 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
   function put(path, v) { return solToken().then(function (t) { return fetch(SOL_DB + "/schools/" + encodeURIComponent(ACC.school) + path + ".json?auth=" + encodeURIComponent(t), { method: v == null ? "DELETE" : "PUT", body: v == null ? undefined : JSON.stringify(v) }) }).then(function (r) { if (!r.ok) throw new Error("save") }) }
   function niceDate(iso) { if (!iso) return ""; var p = iso.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString([], { weekday: "short" }) + " " + (+p[1]) + "/" + (+p[2]) }
   function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) }
+  var VMODE = (function () { try { return localStorage.getItem("solutions-repview") } catch (e) { return null } })(); function vmode() { return VMODE || (innerWidth < 900 ? "read" : "page") }
   var SCHED = [], NAMES = {}, FOLD = {}, VIEW = "week", OPEN = { opps: null }, REPSEL = {};
   try { NAMES = JSON.parse(localStorage.getItem("solutions-teamnames" + NS) || "{}") } catch (e) {}
   function pathOf(k) { return k === "self" ? "/selfscout/report/files" : "/weeks/" + k + "/report/files" }
@@ -372,19 +374,24 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
     F0.files.forEach(function (f) { if (f.rows.length >= 1000) A.warns.push({ lvl: "warn", t: f.name + " has exactly " + f.rows.length + " plays, Hudl's export limit. Games are probably missing. Export the season in smaller pieces (a few games per file) and add them all." }) });
     if (F0.files.length) {
       // pass 1: find games that are in more than one file (same plays, same order), drop the copies, then name the games
-      var first = SK.load(F0.files, { names: NAMES }), seen = {}, drop = new Set(), dups = [];
-      first.games.forEach(function (g) {
-        var R = first.rows.filter(function (r) { return r.gid === g.id });
-        var sig = R.length + "|" + R.map(function (r) { return JSON.stringify(r.raw) }).join(";");
-        if (seen[sig]) { R.forEach(function (r) { drop.add(r.raw) }); dups.push({ sig: sig, file: g.file, n: R.length }) } else seen[sig] = g.file;
-      });
+      // the same game can sit in two files under different team names (one file calls it "North", another "MHS"):
+      // compare play by play (number, down, distance, spot, gain) and keep the bigger copy, named for the opponent
+      var first = SK.load(F0.files, { names: NAMES }), drop = new Set(), dups = [], me = norm(SCHOOL), meAb = me.charAt(0) + "hs";
+      function isMe(raw) { var n = norm(NAMES[raw] || raw); return n === me || n === meAb }
+      var GI = first.games.map(function (g) { var R = first.rows.filter(function (r) { return r.gid === g.id }), K = new Set(); R.forEach(function (r) { if (r.odk !== "K") K.add([r.pn, r.dn, r.dist, r.yl, r.gain].join(",")) }); return { g: g, R: R, K: K, gone: false } });
+      for (var i = 0; i < GI.length; i++) for (var j = i + 1; j < GI.length; j++) {
+        var a = GI[i], b = GI[j]; if (a.gone || b.gone) continue; var sm = a.K.size <= b.K.size ? a : b, bg = sm === a ? b : a; if (sm.K.size < 12) continue;
+        var hit = 0; sm.K.forEach(function (k) { if (bg.K.has(k)) hit++ }); if (hit / sm.K.size < 0.8) continue;
+        var lose = a.R.length !== b.R.length ? (a.R.length < b.R.length ? a : b) : (isMe(a.g.raw) && !isMe(b.g.raw) ? a : b), keep = lose === a ? b : a;
+        lose.gone = true; lose.R.forEach(function (r) { drop.add(r.raw) }); dups.push({ keepFile: keep.g.file, keepFirst: keep.R[0] && keep.R[0].raw, file: lose.g.file, n: lose.R.length });
+      }
       var files = drop.size ? F0.files.map(function (f) { return { name: f.name, header: f.header, rows: f.rows.filter(function (r) { return !drop.has(r) }) } }).filter(function (f) { return f.rows.length }) : F0.files;
       A.hud = SK.load(files, { names: NAMES });
       A.hud.games.forEach(function (g) {
         var R = A.hud.rows.filter(function (r) { return r.gid === g.id }), c = { O: 0, D: 0, K: 0 }; R.forEach(function (r) { if (c[r.odk] != null) c[r.odk]++ });
         var sig = R.length + "|" + R.map(function (r) { return JSON.stringify(r.raw) }).join(";");
         A.keep[g.id] = 1; A.games.push({ name: g.name, raw: g.raw, src: g.file, n: R.length, O: c.O, D: c.D, K: c.K, dup: false, why: "", sig: sig });
-        dups.filter(function (d) { return d.sig === sig }).forEach(function (d) { A.games.push({ name: g.name, raw: g.raw, src: d.file, n: d.n, O: c.O, D: c.D, K: c.K, dup: true, why: "copy of the game in " + g.file + ", counted once" }) });
+        dups.filter(function (d) { return R.some(function (r) { return r.raw === d.keepFirst }) }).forEach(function (d) { A.games.push({ name: g.name, raw: g.raw, src: d.file, n: d.n, O: c.O, D: c.D, K: c.K, dup: true, why: "copy of the game in " + g.file + ", counted once" }) });
       });
       var dn = A.games.filter(function (x) { return x.dup }).length; if (dn) A.warns.push({ lvl: "warn", t: dn + " game" + (dn === 1 ? " is" : "s are") + " in more than one file. Each is counted once (crossed out below)." });
       var small = A.games.filter(function (x) { return !x.dup && x.n < 25 }); if (small.length) A.warns.push({ lvl: "warn", t: small.map(function (x) { return x.name + " has only " + x.n + " plays" }).join("; ") + ". It may be part of a game." });
@@ -408,7 +415,7 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
   var LOGO = PROF.logo || (ACC && ACC.school === "melissa" ? "team_logo_melissa.png" : null);
   function dayTxt(iso) { if (!iso) return ""; var p = iso.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString("en-US", { weekday: "short" }) + " " + ("0" + d.getDate()).slice(-2) + "-" + d.toLocaleDateString("en-US", { month: "short" }) + "-" + String(d.getFullYear()).slice(-2) }
   // build one report into a host element; returns pages or a reason it can't
-  function build(k, rep, host) {
+  function build(k, rep, host, mode) {
     var F0 = FOLD[k], A = analyze(F0), self = FOLD.self ? ours(analyze(FOLD.self)) : null, o = { logo: LOGO, mark: String(SCHOOL).slice(0, 10).toUpperCase(), date: dayTxt(today()) }, S;
     if (rep === "self") { var me = ours(A); if (!me || !me.games.length) return "Add our Hudl film or chart a game first."; S = SK.selfScout(me, {}); Object.assign(o, { subtitle: "OFFENSIVE SELF SCOUT", code: "SS", gameNames: me.games.map(function (g) { return g.name }) }) }
     else {
@@ -421,10 +428,10 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
       Object.assign(o, { subtitle: (rep === "opp" ? "DEFENSIVE SCOUT  |  " : "GAME PLAN  |  ") + team.toUpperCase() + (rep === "gm" && gd ? "  |  " + gd.toUpperCase() : ""), code: rep === "opp" ? "OS" : "GM", metaRight: (gd ? "Game: " + gd + "  |  " : "") + "Built " + o.date, legend: false,
         extraMeta: "<div style='display:grid;grid-template-columns:100px 1fr;gap:2px 8px'><b>Their games:</b><span>" + src.games.map(function (g, i) { return (i + 1) + ". " + esc(g.name) }).join("  ") + "</span><b>Our data:</b><span>" + (us ? us.games.length + " games" : "none yet: add our film under Us") + "</span></div>" });
     }
-    var wrap = document.createElement("div"); host.appendChild(wrap); SK.paginate(S, wrap, o); return null;
+    var wrap = document.createElement("div"); host.appendChild(wrap); if (mode === "read") SK.flow(S, wrap, o); else SK.paginate(S, wrap, o); return null;
   }
   function fit(host) { var w = host.clientWidth - 16, z = Math.min(1, w / 816); host.querySelectorAll(".skpage").forEach(function (pg) { pg.style.zoom = z < 1 ? z.toFixed(3) : "" }) }
-  window.addEventListener("resize", function () { document.querySelectorAll(".prev").forEach(fit) });
+  var LASTM = vmode(); window.addEventListener("resize", function () { var m = vmode(); if (LASTM && m !== LASTM) document.querySelectorAll("[data-prev]").forEach(function (pv) { var h = pv.closest("[id$=Folder]"); if (h) drawPrev(pv.dataset.prev, h) }); else document.querySelectorAll(".prev:not(.read)").forEach(fit); LASTM = m });
   function reps(k) { return k === "self" ? [["self", "Offensive self scout"]] : [["opp", "Defensive scout"], ["gm", "Game management card"]] }
   function printNow(k, which) {
     var P = $("pages"); P.innerHTML = ""; var why = null;
@@ -444,6 +451,7 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
       "<section class='panel'><h2>Reports</h2><div class='repseg' data-reps='" + k + "'>" + reps(k).map(function (r, i) { return "<button type='button' data-rep='" + r[0] + "' aria-pressed='" + ((REPSEL[k] || reps(k)[0][0]) === r[0]) + "'>" + r[1] + "</button>" }).join("") + "</div>" +
       "<div class='ract'><button class='btn primary' type='button' data-print='" + k + "'>Print / PDF</button>" + (self ? "" : "<button class='btn' type='button' data-packet='" + k + "'>Print game packet</button><a class='btn' href='reports.html' data-sim='" + k + "'>Pregame Sim</a>") + "<a class='btn' href='reports.html' data-sim='" + k + "'>Edit in report builder</a></div>" +
       (self ? "" : "<p class='note' data-sent='" + k + "'></p>") +
+      "<div class='repseg vmseg' role='group' aria-label='How to show the report'><button type='button' data-vm='read'>Reading view</button><button type='button' data-vm='page'>Printed pages</button></div>" +
       "<div class='prev' data-prev='" + k + "'><div class='empty'>Loading…</div></div></section></div>";
   }
   function drawFolder(k, host) {
@@ -462,8 +470,10 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
     drawPrev(k, host);
   }
   function drawPrev(k, host) {
-    var pv = host.querySelector("[data-prev]"); pv.innerHTML = ""; var why = build(k, REPSEL[k] || reps(k)[0][0], pv);
-    if (why) pv.innerHTML = "<div class='empty'>" + esc(why) + "</div>"; else fit(pv);
+    var pv = host.querySelector("[data-prev]"), m = vmode(); pv.innerHTML = ""; pv.classList.toggle("read", m === "read");
+    host.querySelectorAll("[data-vm]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.vm === m ? "true" : "false") });
+    var why = build(k, REPSEL[k] || reps(k)[0][0], pv, m);
+    if (why) pv.innerHTML = "<div class='empty'>" + esc(why) + "</div>"; else if (m === "page") fit(pv);
   }
   function hostOf(k) { return VIEW === "us" ? $("usFolder") : VIEW === "week" ? $("wkFolder") : $("oppFolder") }
   function addFiles(k, files) {
@@ -525,6 +535,7 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
     if (t.dataset.v2) { ev.preventDefault(); show(t.dataset.v2); return }
     if (t.dataset.open) { OPEN.opps = t.dataset.open; drawFolder(OPEN.opps, $("oppFolder")).then(function () { $("oppFolder").scrollIntoView({ behavior: "smooth" }) }); return }
     if (t.dataset.rep) { var k = t.closest("[data-reps]").dataset.reps; REPSEL[k] = t.dataset.rep; t.parentNode.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b === t ? "true" : "false") }); drawPrev(k, hostOf(k)); return }
+    if (t.dataset.vm) { VMODE = t.dataset.vm; try { localStorage.setItem("solutions-repview", VMODE) } catch (e) {} document.querySelectorAll("[data-prev]").forEach(function (pv) { var kk = pv.dataset.prev, h = pv.closest(".view").querySelector("[data-reps='" + kk + "']") ? pv.closest("[id$=Folder]") : null; if (h) drawPrev(kk, h) }); return }
     if (t.dataset.print) { printNow(t.dataset.print, [REPSEL[t.dataset.print] || reps(t.dataset.print)[0][0]]); return }
     if (t.dataset.packet) { var pk = t.dataset.packet; loadFolder(pk).then(function () { printNow(pk, ["opp", "gm"]) }); return }
     if (t.dataset.jumpfilm) { var d = $("wkFolder").querySelector(".drop2"); if (d) { d.scrollIntoView({ behavior: "smooth", block: "center" }); d.classList.add("spot-flash"); setTimeout(function () { d.classList.remove("spot-flash") }, 1800) } return }

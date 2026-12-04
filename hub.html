@@ -207,7 +207,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="dropAll" hidden>Drop Hudl files to add them</div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="scoutkit.js"></script>
+<script src="scoutkit.js?v=20261203r"></script>
 <script>window.SOL_CONFIG = window.SOL_CONFIG || {"db": "https://cardinal-booth-default-rtdb.firebaseio.com", "apiKey": "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME"};</script>
 <script>
 (function () {
@@ -428,7 +428,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       Object.assign(o, { subtitle: (rep === "opp" ? "DEFENSIVE SCOUT  |  " : "GAME PLAN  |  ") + team.toUpperCase() + (rep === "gm" && gd ? "  |  " + gd.toUpperCase() : ""), code: rep === "opp" ? "OS" : "GM", metaRight: (gd ? "Game: " + gd + "  |  " : "") + "Built " + o.date, legend: false,
         extraMeta: "<div style='display:grid;grid-template-columns:100px 1fr;gap:2px 8px'><b>Their games:</b><span>" + src.games.map(function (g, i) { return (i + 1) + ". " + esc(g.name) }).join("  ") + "</span><b>Our data:</b><span>" + (us ? us.games.length + " games" : "none yet: add our film under Us") + "</span></div>" });
     }
-    var wrap = document.createElement("div"); host.appendChild(wrap); if (mode === "read") SK.flow(S, wrap, o); else SK.paginate(S, wrap, o); return null;
+    var wrap = document.createElement("div"); host.appendChild(wrap); if (mode === "read" && SK.flow) SK.flow(S, wrap, o); else { SK.paginate(S, wrap, o); if (mode === "read") fit(host) } return null;
   }
   function fit(host) { var w = host.clientWidth - 16, z = Math.min(1, w / 816); host.querySelectorAll(".skpage").forEach(function (pg) { pg.style.zoom = z < 1 ? z.toFixed(3) : "" }) }
   var LASTM = vmode(); window.addEventListener("resize", function () { var m = vmode(); if (LASTM && m !== LASTM) document.querySelectorAll("[data-prev]").forEach(function (pv) { var h = pv.closest("[id$=Folder]"); if (h) drawPrev(pv.dataset.prev, h) }); else document.querySelectorAll(".prev:not(.read)").forEach(fit); LASTM = m });
@@ -472,7 +472,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   function drawPrev(k, host) {
     var pv = host.querySelector("[data-prev]"), m = vmode(); pv.innerHTML = ""; pv.classList.toggle("read", m === "read");
     host.querySelectorAll("[data-vm]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.vm === m ? "true" : "false") });
-    var why = build(k, REPSEL[k] || reps(k)[0][0], pv, m);
+    var why; try { why = build(k, REPSEL[k] || reps(k)[0][0], pv, m) } catch (err) { why = "Couldn't build this report (" + (err && err.message || err) + "). Refresh the page; if it keeps happening, send a screenshot." }
     if (why) pv.innerHTML = "<div class='empty'>" + esc(why) + "</div>"; else if (m === "page") fit(pv);
   }
   function hostOf(k) { return VIEW === "us" ? $("usFolder") : VIEW === "week" ? $("wkFolder") : $("oppFolder") }
@@ -563,6 +563,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 })();
 </script>
 <script src="plan.js"></script>
-<script>if (window.SolPlan && !window.MOCK_DATA) SolPlan.gate("scout");</script><script src="nav.js"></script>
+<script>if (window.SolPlan && !window.MOCK_DATA) SolPlan.gate("scout");</script><script src="nav.js?v=20261203r"></script>
 <script src="usage.js" defer></script>
 </body></html>

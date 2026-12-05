@@ -40,6 +40,13 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
 .fieldbox { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #08111a } canvas { display: block; width: 100%; height: auto; max-width: 100%; touch-action: none }
 .tag { position: absolute; left: 10px; top: 8px; font: 600 12.5px/1.3 var(--f-body); background: rgba(11,16,22,.8); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; max-width: calc(100% - 20px) } .tag b { color: var(--gold) }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px } .chip { font: 700 14px var(--f-display); text-transform: uppercase; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); cursor: pointer } .chip[aria-pressed="true"] { background: var(--ink); color: var(--night) }
+/* coordinator modes */
+.modes { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch } .modes button { flex: 0 0 auto; font: 700 13px var(--f-display); letter-spacing: .08em; text-transform: uppercase; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--muted); cursor: pointer; min-height: 38px } .modes button[aria-pressed=true] { background: var(--us); border-color: var(--us); color: #fff } .modes .mxb { border-color: var(--gold); color: var(--gold) } .modes .vw { margin-left: auto; color: var(--ink) }
+.coord { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px } .coord p { margin: 0 0 8px } .coord details summary { margin: 4px 0 }
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px } .look { text-align: left; display: grid; gap: 3px; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; font: inherit } .look b { font: 800 17px/1.1 var(--f-display); text-transform: uppercase; letter-spacing: .04em } .look span { color: var(--muted); font-size: 12.5px } .look em { font-style: normal; font-size: 13px; font-weight: 700 } .look em.good { color: var(--good) } .look em.bad { color: var(--bad) } .look:hover, .look:focus-visible { border-color: var(--gold) }
+.mxk { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px } .mxk div { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px } .mxk small { display: block; font: 600 11px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted) } .mxk b { font: 800 24px/1.1 var(--f-display) } .mxk b.good { color: var(--good) } .mxk b.bad { color: var(--bad) }
+.modal { position: fixed; inset: 0; z-index: 40; background: rgba(4,8,12,.75); display: flex; align-items: flex-start; justify-content: center; padding: 24px 10px; overflow-y: auto } .modal > div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; width: min(1000px, 100%) }
+.mxt td.c { text-align: center; font-variant-numeric: tabular-nums; font-weight: 700 } .mxt td.best { outline: 2px solid var(--gold); outline-offset: -2px } .mxt th { white-space: normal; min-width: 92px; vertical-align: bottom } .mxt button.pl { font: inherit; font-weight: 700; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline dotted; min-height: 32px }
 </style>
 
 <div class="wrap">
@@ -74,7 +81,9 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
       <div style="margin-top:12px"><div class="note" style="margin:0 0 4px;font-weight:700">Plays you've built</div><div id="pbMine"></div></div>
     </details>
     <div class="grid3" style="margin-top:10px">
-      <label class="mode"><input type="radio" name="mode" value="call" checked><span><b>Call the game</b><span class="note">Tap a play, snap it, and the result comes back on its own.</span></span></label>
+      <label class="mode"><input type="radio" name="mode" value="call" checked><span><b>Off Coord: call the game</b><span class="note">Tap a play, see the odds, snap it, and the result comes back on its own.</span></span></label>
+      <label class="mode"><input type="radio" name="mode" value="def"><span><b>Def Coord</b><span class="note">You call their defense. Their AI calls your sheet against each look you pick.</span></span></label>
+      <label class="mode"><input type="radio" name="mode" value="ai"><span><b>AI vs AI</b><span class="note">Watch your sheet's AI play their film's AI. Pause any time.</span></span></label>
       <label class="mode"><input type="radio" name="mode" value="chart"><span><b>Charting practice</b><span class="note">Hear the call, then chart the play, result and spot. You're graded on it.</span></span></label>
     </div>
     <div id="schedPick" hidden style="margin-top:12px"><div class="note" style="margin:0 0 6px;font-weight:700">Pick the opponent from your schedule</div><div id="schedBtns" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px"></div><p class="note" id="schedNote" style="margin:4px 0 0"></p><p class="note" id="dataNote" style="margin:2px 0 0"></p>
@@ -99,6 +108,7 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
     <div class="row" style="margin-top:8px"><button class="btn pri" id="edSave" type="button">Save</button><button class="btn" id="edReset" type="button">Reset to standard</button><button class="btn" id="edClose" type="button">Back to the game</button><span class="note" id="edNote" style="margin:0"></span></div>
   </section>
   <div id="game" hidden>
+    <div class="modes" id="modeBar"><button type="button" data-m="call">Off Coord</button><button type="button" data-m="def">Def Coord</button><button type="button" data-m="lab">Play Lab</button><button type="button" data-m="ai">AI vs AI</button><button type="button" data-m="mx" class="mxb">Matrix</button><button type="button" class="vw" id="viewBtn">View: Board</button></div>
     <div class="board" aria-live="polite">
       <div class="cell us"><small id="lUs"></small><b id="sUs">0</b></div><div class="cell them"><small id="lThem"></small><b id="sThem">0</b></div>
       <div class="cell"><small id="sQ">Q1</small><b id="sClock">12:00</b></div><div class="cell dd"><small>Down</small><b id="sDD">1st &amp; 10</b></div><div class="cell"><small>Ball</small><b id="sBall"></b></div>
@@ -106,6 +116,7 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
     <div class="fieldbox"><canvas id="fld" width="1280" height="760" aria-label="View from behind our offense"></canvas><div class="tag" id="tag"></div><div class="result" id="res" hidden></div></div>
     <div class="field"><svg id="strip" viewBox="0 0 1000 150" role="img" aria-label="Field showing the ball, line of scrimmage and line to gain"></svg></div>
     <div id="act"></div>
+    <section class="panel" id="mxPanel" hidden><h2>Matchup <small id="mxSub"></small></h2><div id="mx"></div></section>
     <section class="panel"><h2>Call sheet <small id="sheetSit"></small><button type="button" class="fitbtn" id="fitBtn" aria-pressed="true" title="Fit the sheet to the screen. Tap to switch between the whole sheet, the width, and full size.">Fit: whole</button></h2><div class="gswrap"><div class="gsgrid" id="grid"></div></div></section>
     <section class="panel" id="readPanel" hidden><h2>Pre-snap read <span id="readSub"></span></h2><div id="read"></div></section>
     <section class="panel"><h2>Drives</h2><div class="field"><svg id="drives" viewBox="0 0 1000 120" role="img" aria-label="Drives drawn on the field"></svg></div></section>
@@ -115,6 +126,7 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
 </div>
 <div class="snapbar" id="snapbar" hidden><span id="snapName"></span><button class="btn" id="unsel" type="button">Change</button><button class="btn pri" id="snapBtn" type="button">Snap</button></div>
 <div class="toast" id="toast" hidden></div>
+<div class="modal" id="mxModal" hidden role="dialog" aria-modal="true" aria-labelledby="mxTitle"><div><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 id="mxTitle" style="margin:0">Expected EPA</h2><button class="btn" type="button" id="mxClose">Close</button></div><div id="mxBody"></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="scoutkit.js?v=20261203r"></script>
 <script src="drawkit.js"></script>
@@ -189,7 +201,9 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
     $("sDD").textContent = G.over ? "Final" : ord(G.dn) + " & " + (G.ball + G.dist >= 100 ? "Goal" : G.dist); $("sBall").textContent = spot(G.ball);
   }
   function situ() { return { b: dnb(G.dn, G.dist), z: zone(G.ball), dn: G.dn } }
-  function lookPool(form) {
+  var LPC = null; // cache while running thousands of sims (Matrix, matchup card)
+  function lookPool(form) { if (!LPC) return lookPool0(form); var s = situ(), k = s.b + "|" + s.z + "|" + s.dn + "|" + (form || ""); return LPC[k] || (LPC[k] = lookPool0(form)) }
+  function lookPool0(form) {
     var s = situ(), P = defPool(s.b, s.z, s.dn); if (!form) return P;
     var f = String(form).toUpperCase(), same = function (r) { return r.form && r.form.toUpperCase() === f };
     var a = P.rows.filter(same); if (a.length >= 5) return { rows: a, label: P.label + " vs " + form };
@@ -216,7 +230,7 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
   function fgProb(d) { return d <= 25 ? .9 : d <= 32 ? .78 : d <= 38 ? .6 : d <= 44 ? .4 : d <= 50 ? .2 : 0 }
   function fourthDo(k) {
     G.fourth = false;
-    if (k === "go") { refresh(); toast("Going for it. Pick the call."); return }
+    if (k === "go") { refresh(); toast(MODE === "call" ? "Going for it. Pick the call." : "Going for it on 4th."); return }
     var before = spot(G.ball) + " · 4th&" + G.dist;
     if (k === "punt") { var net = 33 + Math.round(rand() * 10), land = Math.min(80, G.ball + net); if (G.ball + net >= 100) land = 80; logLine(before, "Punt", "net " + (land - G.ball), ""); endDrive("Punt"); G.clock -= 10; return afterOurs(100 - land) }
     var d = 100 - G.ball + 17, ok = rand() < fgProb(d); G.clock -= 6; logLine(before, "Field goal · " + d + " yds", ok ? "Good" : "No good", ok ? "y" : "r");
@@ -387,14 +401,20 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
 
   // ======================= RESULTS =======================
   var WORDS = function (s) { return String(s || "").toUpperCase().split(/[^A-Z0-9]+/).filter(function (w) { return w.length > 1 }) };
-  function filmFor(p) { // the film history for a sheet play: same concept, same formation when it has one
+  function filmFor(p) { if (!FFC) return filmFor0(p); var k = "f|" + p.name + "|" + (p.form || ""); return k in FFC ? FFC[k] : (FFC[k] = filmFor0(p)) }
+  function filmFor0(p) { // the film history for a sheet play: same concept, same formation when it has one
     var w = WORDS(p.name), best = null, bs = 0; (D.calls || []).forEach(function (c) { var con = WORDS(c.concept); if (!con.length || !con.every(function (x) { return w.indexOf(x) >= 0 })) return; var f = WORDS(c.form), sc = con.length * 2 + (f.length && f.every(function (x) { return w.indexOf(x) >= 0 }) ? 3 : 0) + Math.min(1, c.n / 50); if (sc > bs) { bs = sc; best = c } }); return best }
   function estimate(p) { // no film on this play: our own season (charted live) when there's enough, else a plain high school average
     var pool = p.run ? OURC.run : OURC.pass; if (pool.length >= 25) { var q = pool[Math.floor(rand() * pool.length)], rs = q.res.toUpperCase(); var o = { gain: q.gain, int: /INTERCEPT/.test(rs), sack: /SACK/.test(rs), src: "season" }; if (!q.run && /INCOMPLETE/.test(rs)) { o.inc = true; o.gain = 0 } if (G.dist >= 7 && G.dn >= 2 && !p.run && rand() < .1) { o.inc = true; o.gain = 0 } return o }
-    var x = rand(), long = G.dist >= 7 && G.dn >= 2, gain = function (a) { return a[Math.floor(rand() * a.length)] };
-    if (p.run) { if (x < .012) return { gain: -2, fum: true }; if (x < .2) return { gain: gain([-3, -2, -1, 0, 0]) }; if (x < .9) return { gain: gain([1, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8]) }; return { gain: gain([10, 12, 14, 18, 25, 40]) } }
-    if (p.kind === "scr") { if (x < .1) return { inc: true, gain: 0 }; if (x < .3) return { gain: gain([-2, -1, 0, 1]) }; if (x < .9) return { gain: gain([2, 3, 4, 5, 6, 7, 9]) }; return { gain: gain([12, 15, 22, 35]) } }
-    var comp = long ? .48 : .58; if (x < .025) return { int: true, gain: 8 }; if (x < .09) return { sack: true, gain: -gain([4, 5, 6, 7, 8]) }; if (x < .09 + comp) return { gain: rand() < .14 ? gain([18, 22, 28, 35, 48]) : gain([3, 5, 6, 7, 8, 9, 10, 12, 14]) }; return { inc: true, gain: 0 } }
+    // no film: high school averages by the kind of play (inside vs outside runs; quick, intermediate, deep and play-action passes)
+    var x = rand(), long = G.dist >= 7 && G.dn >= 2, gain = function (a) { return a[Math.floor(rand() * a.length)] }, n = String(p.lab || p.name || "").toUpperCase();
+    if (p.run) { if (/SNEAK|WEDGE/.test(n)) return x < .06 ? { gain: 0 } : { gain: gain([1, 1, 2, 2, 3, 4]) };
+      var out = /OUTSIDE|TOSS|SWEEP|STRETCH|OPTION|PITCH|JET|REVERSE|BOUNCE|PERIMETER/.test(n), drw = /DRAW/.test(n), tfl = out ? .24 : drw ? (long ? .14 : .22) : .17, big = out ? .13 : drw && long ? .14 : .09;
+      if (x < .012) return { gain: -2, fum: true }; if (x < tfl) return { gain: gain([-3, -2, -1, 0, 0]) }; if (x < 1 - big) return { gain: gain(out ? [1, 2, 3, 4, 5, 6, 8, 9] : [1, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8]) }; return { gain: gain(out ? [12, 15, 20, 28, 45] : [10, 12, 14, 18, 25, 40]) } }
+    if (p.kind === "scr" || /SCREEN|BUBBLE|TUNNEL|\bNOW\b|FLASH/.test(n)) { if (x < .1) return { inc: true, gain: 0 }; if (x < .3) return { gain: gain([-2, -1, 0, 1]) }; if (x < .9) return { gain: gain([2, 3, 4, 5, 6, 7, 9]) }; return { gain: gain([12, 15, 22, 35]) } }
+    var fam = DEEPC.test(n) ? "deep" : /BOOT|NAKED|\bPA\b|PLAY ?ACTION|WAGGLE/.test(n) ? "pa" : QUICKC.test(n) ? "quick" : "mid";
+    var f = { quick: { c: .66, cl: .56, i: .02, s: .05, e: .07, g: [3, 4, 5, 5, 6, 7, 8, 9, 11], eg: [16, 20, 28, 40] }, mid: { c: .57, cl: .49, i: .028, s: .075, e: .15, g: [5, 7, 8, 9, 10, 11, 12, 14], eg: [18, 22, 28, 35, 48] }, deep: { c: .43, cl: .38, i: .035, s: .09, e: .42, g: [8, 11, 13, 14], eg: [20, 25, 32, 40, 55] }, pa: { c: .6, cl: .52, i: .025, s: .07, e: .22, g: [5, 7, 9, 10, 12, 14], eg: [18, 24, 30, 42, 60] } }[fam];
+    if (x < f.i) return { int: true, gain: 8 }; if (x < f.i + f.s) return { sack: true, gain: -gain([4, 5, 6, 7, 8]) }; if (x < f.i + f.s + (long ? f.cl : f.c)) return { gain: rand() < f.e ? gain(f.eg) : gain(f.g) }; return { inc: true, gain: 0 } }
   // ---------- our charted games: every snap we charted live this season, by call name (the same names as the call sheet) ----------
   var OURC = { calls: {}, run: [], pass: [], n: 0 };
   var SHMAP = function (v) { v = String(v || "").toUpperCase(); return /2|TWO|MFO/.test(v) ? "MFO" : /1|ONE|MFC/.test(v) ? "MFC" : /0|ZERO/.test(v) ? "0" : null };
@@ -411,10 +431,13 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
   function ourNote() { var a = selfPlays(), b = OURC ? OURC.n : 0, t = "Our side: " + a + " self scout play" + (a === 1 ? "" : "s") + " + " + b + " charted live (" + (a + b) + " total).";
     if ($("dataNote")) $("dataNote").textContent = a || b ? t : "";
     if ($("nOurs")) $("nOurs").textContent = D.ours ? RAW.ours.length + " file(s) · " + a + " plays · " + D.calls.length + " calls" + (b ? " · plus " + b + " charted live" : "") : (b ? b + " plays charted live. Add your self scout from Reports." : "Optional. Lets results come from your own plays.") }
-  function chartedFor(p) { var k = String(p.name || "").toUpperCase().trim(), f = String(p.form || "").toUpperCase().trim(), ks = [k]; if (f && k.indexOf(f + " ") === 0) ks.push(k.slice(f.length + 1).trim()); var w = k.split(" "); for (var i = 1; i < w.length; i++) ks.push(w.slice(i).join(" "));
+  function chartedFor(p) { if (!FFC) return chartedFor0(p); var k = "c|" + p.name + "|" + (p.form || ""); return k in FFC ? FFC[k] : (FFC[k] = chartedFor0(p)) }
+  function chartedFor0(p) { var k = String(p.name || "").toUpperCase().trim(), f = String(p.form || "").toUpperCase().trim(), ks = [k]; if (f && k.indexOf(f + " ") === 0) ks.push(k.slice(f.length + 1).trim()); var w = k.split(" "); for (var i = 1; i < w.length; i++) ks.push(w.slice(i).join(" "));
     for (var j = 0; j < ks.length; j++) { var P = OURC.calls[ks[j]]; if (P && P.length) return P } return null }
-  function rollResult(p) {
-    var s = situ(), POOL = lookPool(p.form).rows, L = POOL.length ? pick(POOL) : { sh: "MFO" }, c = filmFor(p), out;
+  // forceL: the look to run it against (Play Lab, Def Coord, the Matrix); otherwise one of their real snaps for this situation
+  function rollResult(p, forceL) { var o = rollBase(p, forceL); tilt(p, look, o); if (G.ball + o.gain > 100) o.gain = 100 - G.ball; if (G.ball + o.gain < 1) o.gain = 1 - G.ball; return o }
+  function rollBase(p, forceL) {
+    var s = situ(), POOL = forceL ? [] : lookPool(p.form).rows, L = forceL || (POOL.length ? pick(POOL) : { sh: "MFO" }), c = filmFor(p), out;
     var ch = chartedFor(p), sc = c ? c.plays.map(function (q) { return { gain: q.gain || 0, res: q.res || "", run: q.run, dn: q.dn, dist: q.dist, sh: q.sh } }) : [];
     if (ch || sc.length >= 3) ch = (ch || []).concat(sc); else ch = null;
     if (ch) { look = { sh: L.sh || "MFO", front: L.front, blitz: L.blitz, cov: L.cov, likely: false };
@@ -428,12 +451,272 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
     if (G.ball + out.gain > 100) out.gain = 100 - G.ball; if (G.ball + out.gain < 1) out.gain = 1 - G.ball;
     return out }
 
+  // ======================= COORDINATOR MODES: board view, matchup odds, Play Lab, Def Coord, AI vs AI, Matrix =======================
+  // Off Coord = "call" (you call our offense). Def Coord = "def" (you call their defense, their AI calls our sheet). "ai" = both AIs.
+  // "lab" = Play Lab, a sandbox: nothing in it counts. The Matrix is a pop-up over any of them.
+  var VIEW = store.get("sol-mock-view") === "cam" ? "cam" : "top", ODDS = null, LAB = null, AIPAUSE = false, AIT = null, DEFC = null, FFC = null;
+  var MODELAB = { call: "Off Coord · you call our offense", def: "Def Coord · you call their defense", ai: "AI vs AI", chart: "Charting practice", lab: "Play Lab · nothing here counts" };
+  function rng(seed) { var a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+  // expected points for a down, distance and spot (yards from our goal line): a plain high school curve
+  function EP(dn, dist, b) { b = Math.max(1, Math.min(99, b)); var e = -1.2 + .072 * b + (b > 90 ? (b - 90) * .05 : 0); e += [0, 0, -.45, -1, -1.7][dn] || 0; e -= .045 * (Math.min(dist, 25) - 10) * (dn >= 3 ? 1.5 : 1); return Math.min(6, e) }
+  function epAfter(o) { var b = G.ball, dn = G.dn, dist = G.dist;
+    if (o.int || o.fum) { var tb = b + (o.int ? Math.max(0, o.gain) : o.gain); return -EP(1, 10, 100 - Math.max(1, Math.min(99, tb))) }
+    var g = o.inc ? 0 : o.gain, nb = b + g; if (nb >= 100) return 6.4;
+    if (g >= dist) return EP(1, Math.min(10, 100 - nb), nb);
+    if (dn >= 4) return -EP(1, 10, 100 - nb);
+    return EP(dn + 1, dist - g, nb) }
+  // ---- coverage families, and how a look tilts a result (on top of the film): deep shots lose some vs 2-high, quick game beats pressure, runs gain vs a light box
+  var DEEPC = /VERT|\bGO\b|FADE|POST|DAGGER|SAIL|FLOOD|SHOT|SEAM|WHEEL|MILLS|DEEP|BOMB|SLUGGO/, QUICKC = /SLANT|HITCH|STICK|QUICK|SPEED|\bOUT\b|BUBBLE|SCREEN|SMASH|SNAG|SPOT|CHOICE|JET|FLASH|NOW|TUNNEL/;
+  function covType(L) { if (!L) return "3"; var c = String(L.cov || "").toUpperCase().replace(/^COVER\s*/, ""), sh = L.sh;
+    if (sh === "0" || /^0\b|ZERO/.test(c)) return "0"; if (/^1\b|MAN|RED|PRESS|ROBBER/.test(c)) return "1"; if (/^6\b/.test(c)) return "6";
+    if (/^4\b|QUARTER|MATCH|SILVER/.test(c)) return "4"; if (/^2\b|TAMPA/.test(c)) return "2"; if (/^3\b|CLOUD|SKY|BUZZ|STRONG/.test(c)) return "3";
+    return sh === "MFO" ? "4" : "3" }
+  function covLabel(c) { return c == null || c === "" ? "" : /^\d/.test(String(c)) ? "Cover " + c : String(c) }
+  function tilt(p, L, o) { if (!L || o.int || o.fum) return; var n = String(p.name || "").toUpperCase(), ct = covType(L), bz = !!L.blitz || ct === "0", two = L.sh === "MFO", x = rand();
+    if (p.run) { if (bz) { if (x < .1) o.gain = Math.min(o.gain, -2); else if (x < .16) o.gain += 12 } else if (two && x < .5) o.gain += 1; return }
+    var deep = DEEPC.test(n), quick = QUICKC.test(n) || p.kind === "scr";
+    if (bz) { if (!o.sack && !quick && x < .05) { o.sack = true; o.inc = false; o.gain = -6; return } if (quick && !o.inc && !o.sack && x < .14) { o.gain += 6; return } if (deep && x < .08) { o.inc = false; o.sack = false; o.gain = Math.max(o.gain, 22); return } }
+    if (deep && two && !o.inc && !o.sack && o.gain >= 15 && x < .3) { o.inc = true; o.gain = 0; return }
+    if (deep && !two && o.inc && x < (ct === "0" || ct === "1" ? .07 : .03)) { o.inc = false; o.gain = 22; return }
+    if (quick && (ct === "1" || ct === "0") && !bz && !o.inc && !o.sack && x < .2) o.gain = Math.max(0, o.gain - 3) }
+  // who the ball goes to: the route whose depth fits the gain (incompletions go to a route at random depth)
+  function tgtOf(c, BP, gain) { var o = P.o, bx = o[2].x, want = Math.max(2, Math.min(gain, 16)), C = [];
+    if (BP && !BP.run) BP.paths.forEach(function (pts, i) { if (!pts || i < 6 || BP.pull[i] === 2) return; C.push({ i: i, dep: Math.max.apply(null, pts.map(function (q) { return q[1] })) * .7 }) });
+    else { var R = routesFor(c); o.slice(6, 10).forEach(function (p, k) { var pts = route(R[k], p.x < bx ? -1 : 1); C.push({ i: 6 + k, dep: pts[pts.length - 1][1] * .7 }) }); if (gain > 0 && gain < 4 && rand() < .4) return 10 }
+    if (!C.length) return 10;
+    // the closer a route's depth is to the gain, the likelier it was the target (two digs at one depth split the balls)
+    var W = C.map(function (q) { return Math.exp(-Math.abs(q.dep - want) / 2.5) }), t = W.reduce(function (a, b) { return a + b }, 0) * rand();
+    for (var j = 0; j < C.length; j++) { t -= W[j]; if (t <= 0) return C[j].i } return C[C.length - 1].i }
+  // ---- run a call many times from this exact spot. Same seed = same dice, so two looks or two calls compare fairly.
+  function sim(c, forceL, n, opt) { opt = opt || {}; var keepL = look, keepR = rand, wasL = LPC, wasF = FFC, BP = opt.tg ? bookPaths(c) : null, ep0 = EP(G.dn, G.dist, G.ball), S = { n: 0, att: 0, comp: 0, int: 0, sack: 0, fum: 0, succ: 0, epa: 0, pos: 0, expl: 0, yds: 0, tg: {}, film: 0 };
+    rand = rng(opt.seed || 1234567); LPC = LPC || {}; FFC = FFC || {};
+    try { for (var i = 0; i < n; i++) { var o = rollResult(c, forceL || null), e = epAfter(o) - ep0, g = o.inc || o.int ? 0 : o.gain;
+        S.n++; S.epa += e; if (e > 0) S.pos++; if (o.film || o.src === "season") S.film++;
+        if (!c.run) { if (o.sack) S.sack++; else { S.att++; if (!o.inc && !o.int) S.comp++; if (o.int) S.int++; if (opt.tg) { var t = tgtOf(c, BP, o.inc || o.int ? 2 + rand() * 14 : o.gain); S.tg[t] = (S.tg[t] || 0) + 1 } } }
+        if (o.fum) S.fum++; if (!o.int && !o.fum && !o.sack && succ({ gain: g, dn: G.dn, dist: G.dist })) S.succ++;
+        if (g >= (c.run ? 10 : 15)) S.expl++; S.yds += g } }
+    finally { rand = keepR; look = keepL; LPC = wasL; FFC = wasF }
+    return S }
+  function pct(a, b) { return b ? Math.round(100 * a / b) : 0 }
+  function fmtE(e) { return (e >= 0 ? "+" : "−") + Math.abs(e).toFixed(2) }
+  // ---- their looks for this situation: the most common shell + coverage pairs from their film, plus their pressure when they bring it
+  function stdLooks() { return [{ sh: "MFC", cov: "Cover 3" }, { sh: "MFC", cov: "Cover 1" }, { sh: "MFO", cov: "Cover 4" }, { sh: "MFO", cov: "Cover 2" }, { sh: "0", cov: "Cover 0", blitz: "All out" }].map(function (l) { return Object.assign({ front: null, blitz: null, pct: null, std: true }, l) }) }
+  function topLooks(n) { var R = (D.def && D.def.length) ? lookPool(null).rows : [], grp = {}, nb = 0;
+    if (!R.length) return stdLooks();
+    R.forEach(function (r) { var k = (r.sh || "MFO") + "|" + covLabel(r.cov), g = grp[k] = grp[k] || { sh: r.sh || "MFO", cov: covLabel(r.cov) || null, n: 0, fr: [], bz: [] }; g.n++; g.fr.push(r.front); if (r.blitz) { nb++; g.bz.push(r.blitz) } });
+    // a coverage they mostly blitz out of carries the blitz in its name
+    var L = Object.keys(grp).map(function (k) { var g = grp[k], f = top(g.fr, 1)[0], b = g.bz.length / g.n >= .5 ? top(g.bz, 1)[0] : null; return { sh: g.sh, cov: g.cov, front: f ? f.k : null, blitz: b ? b.k : null, pct: g.n / R.length } }).sort(function (a, b) { return b.pct - a.pct }).slice(0, n);
+    if (R.length && nb / R.length >= .12 && !L.some(function (l) { return l.blitz })) { var BR = R.filter(function (r) { return r.blitz }), b = top(BR.map(function (r) { return r.blitz }), 1)[0], sh = top(BR.map(function (r) { return r.sh }), 1)[0], cv = top(BR.map(function (r) { return covLabel(r.cov) }), 1)[0], fr = top(BR.map(function (r) { return r.front }), 1)[0]; L.push({ sh: sh ? sh.k : "MFC", cov: cv ? cv.k : null, front: fr ? fr.k : null, blitz: b ? b.k : "Blitz", pct: nb / R.length }) }
+    // thin film: fill out to 4 with standard looks they haven't shown here
+    if (L.length < 4) stdLooks().forEach(function (l) { if (L.length < 4 && !L.some(function (x) { return covType(x) === covType(l) && !!x.blitz === !!l.blitz })) L.push(l) });
+    return L }
+  function lookName(L) { if (!L) return "their looks"; var c = L.cov ? covLabel(L.cov) : (SHELLN[L.sh] || "Shell not tagged"); return c + (L.blitz ? " + " + L.blitz : "") }
+  function lookLong(L) { return lookName(L) + (L && L.cov ? " · " + (SHELLN[L.sh] || "") : "") + (L && L.front ? " · " + L.front + " front" : "") }
+  // the calls the AI can pick from: the situation boxes that are up (3rd & short, red zone…), or the formation boxes
+  function uniqP(a) { var seen = {}; return a.filter(function (p) { var k = String(p.name).toUpperCase(); if (seen[k]) return false; seen[k] = 1; return true }) }
+  function cands() { var keys = sitKeys(), on = [], rest = []; SHEET.grid.cells.forEach(function (c) { if (c.b == null) return; var b = SHEET.boxes[c.b]; if (!b) return; if (b.kind === "sit") { if (keys.indexOf(b.key) >= 0) on = on.concat(cellPlays(c)) } else rest = rest.concat(cellPlays(c)) });
+    var a = uniqP(on.length >= 3 ? on : on.concat(rest)); return a.length ? a : uniqP(allPlays()) }
+  function aiCall(L) { var wasL = LPC, wasF = FFC; LPC = LPC || {}; FFC = FFC || {}; var C = cands(), sc;
+    try { sc = C.map(function (p, i) { var S = sim(p, L, 60, { seed: 991 + i }); return { p: p, e: S.epa / S.n } }).sort(function (a, b) { return b.e - a.e }) } finally { LPC = wasL; FFC = wasF }
+    var r = rand(); return (r < .6 ? sc[0] : r < .85 ? sc[Math.min(1, sc.length - 1)] : sc[Math.min(2 + Math.floor(rand() * 3), sc.length - 1)]).p }
+  function ai4th() { var fgd = 100 - G.ball + 17, p = fgProb(fgd), late = G.q >= G.qs && G.clock < 300, behind = G.them - G.us;
+    if (G.ball + G.dist >= 100 && G.dist <= 2) return "go"; if (late && behind > 3) return "go"; if (G.dist <= 2 && G.ball >= 45) return "go";
+    if (fgd <= 45 && p >= .5) return "fg"; if (G.dist <= 4 && G.ball >= 60) return "go"; return G.ball >= 65 && fgd <= 50 ? "fg" : "punt" }
+  function aiLoop() { clearTimeout(AIT); AIT = setTimeout(aiStep, MODE === "ai" ? 1200 : 900) }
+  function aiStep() { if (!G || G.over || anim || (MODE !== "ai" && MODE !== "def") || (MODE === "ai" && AIPAUSE)) return;
+    if (G.fourth && !G.wait) { var k = ai4th(); fourthDo(k); return }
+    if (MODE !== "ai") return;
+    if (G.wait) { if (G.ourBall) G.ourBall(); return }
+    if (P.hold) { aiLoop(); return }
+    snap(aiCall(null), false) }
+  // ======================= BOARD VIEW: the field from above, routes with how often each gets the ball, their zones =======================
+  var ZCOL = { deep: "91,141,239", flat: "242,193,78", hook: "63,191,159", man: "239,90,90", blitz: "239,90,90" };
+  function zonesFor() { var L = look || {}, ct = covType(L), d = P.d, o = P.o, s = P.s || 1, bx = bxOf(), Z = [], cl = function (x) { return Math.max(-23, Math.min(23, x)) };
+    if (!d || d.length < 11 || !o || o.length < 11) return Z;
+    var rec = [6, 7, 8, 9, 10], used = {};
+    function zn(di, t, x, y, lab) { Z[di] = { t: t, x: x, y: y, lab: lab } }
+    function mm(di) { var p = d[di], bi = -1, bd = 1e9; rec.forEach(function (i) { if (used[i]) return; var q = o[i], e = Math.abs(q.x - p.x) + .4 * Math.abs(q.y - p.y); if (e < bd) { bd = e; bi = i } }); if (bi < 0) return zn(di, "hook", cl(bx), 9, "RAT"); used[bi] = 1; Z[di] = { t: "man", to: bi } }
+    var ssI = (d[9].x - bx) * s >= (d[10].x - bx) * s ? 9 : 10, wsI = ssI === 9 ? 10 : 9, fsI = d[10].y >= d[9].y ? 10 : 9, sdI = fsI === 10 ? 9 : 10;
+    if (ct === "0") { [6, 7, 8, 9, 10, 5, 4].forEach(function (i) { if (!d[i].blitz) mm(i) }) }
+    else if (ct === "1") { mm(6); mm(7); mm(8); zn(fsI, "deep", 0, 17, "MIDDLE"); mm(sdI); zn(4, "hook", cl(bx), 9, "RAT"); mm(5) }
+    else if (ct === "2") { zn(6, "flat", -s * 19, 5, "FLAT"); zn(7, "flat", s * 19, 5, "FLAT"); zn(ssI, "deep", s * 13, 17, "1/2"); zn(wsI, "deep", -s * 13, 17, "1/2"); zn(8, "hook", cl(bx + s * 11), 9, "CURL"); zn(4, "hook", cl(bx + s * 2.5), 10, "HOOK"); zn(5, "hook", cl(bx - s * 6), 9, "HOOK") }
+    else if (ct === "4") { zn(6, "deep", -s * 20, 15, "1/4"); zn(7, "deep", s * 20, 15, "1/4"); zn(ssI, "deep", s * 7, 15, "1/4"); zn(wsI, "deep", -s * 7, 15, "1/4"); zn(8, "flat", cl(bx + s * 15), 6, "CURL/FLAT"); zn(4, "hook", cl(bx + s * 3), 9, "HOOK"); zn(5, "hook", cl(bx - s * 5), 9, "HOOK") }
+    else if (ct === "6") { zn(7, "deep", s * 20, 15, "1/4"); zn(ssI, "deep", s * 7, 15, "1/4"); zn(wsI, "deep", -s * 12, 17, "1/2"); zn(6, "flat", -s * 19, 5, "CLOUD"); zn(8, "flat", cl(bx + s * 15), 6, "CURL/FLAT"); zn(4, "hook", cl(bx + s * 3), 9, "HOOK"); zn(5, "hook", cl(bx - s * 5), 9, "HOOK") }
+    else { zn(6, "deep", -s * 17.8, 16, "1/3"); zn(7, "deep", s * 17.8, 16, "1/3"); zn(fsI, "deep", 0, 18, "1/3"); zn(8, "flat", cl(bx + s * 17), 5, "FLAT"); zn(sdI, "flat", cl(bx - s * 15), 7, "CURL/FLAT"); zn(4, "hook", cl(bx + s * 4), 9, "HOOK"); zn(5, "hook", cl(bx - s * 4), 9, "HOOK") }
+    d.forEach(function (p, i) { if (p.blitz) Z[i] = { t: "blitz" } });
+    return Z }
+  function routeNames(c) { var N = {}, bk = pbFind(c); if (c.run) return N;
+    if (bk && bk.pass && bk.pass.rt) P.o.forEach(function (p, i) { if (i < 6) return; var r = bk.pass.rt[i === 10 ? "RB" : p.lab]; if (r && r !== "block") N[i] = ROUTES[r] || r });
+    else if (!bk) { var R = routesFor(c); [6, 7, 8, 9].forEach(function (i, k) { N[i] = R[k] }); N[10] = "check" }
+    return N }
+  // the drawn plan, frozen at the snap so routes don't slide while the play runs
+  function planPaths() { var o = P.o, bx = o[2].x, BP = bookPaths(call), L = [];
+    if (BP) BP.paths.forEach(function (pts, i) { if (!pts) return; var rb = i === 10 && BP.run, blk = BP.pull[i] === 2; L.push({ i: i, pts: pts.map(function (q) { return [q[0], q[1]] }), rb: rb, blk: blk, pull: BP.pull[i] === 1, chk: i === 10 && !BP.run }) });
+    else if (call.run) { var pw = call.scheme === "power" ? 1 : -1;
+      o.slice(0, 5).forEach(function (p, i) { var pull = call.scheme === "power" && i === 1; L.push({ i: i, pts: pull ? [[p.x, p.y], [p.x, p.y - 1.2], [bx + pw * 5.5, -1], [bx + pw * 6.5, 1.5]] : [[p.x, p.y], [p.x + pw * 1.2 * (call.scheme === "power" ? -1 : 1), p.y + 1.8]], pull: pull }) });
+      var rb = o[10]; L.push({ i: 10, rb: true, pts: [[rb.x, rb.y], [bx + pw * (call.scheme === "power" ? 3.2 : 1.5), -1], [bx + pw * (call.scheme === "power" ? 4 : 2), 4]] }) }
+    else { var R = routesFor(call); o.slice(6, 10).forEach(function (p, k) { var S = p.x < bx ? -1 : 1; L.push({ i: 6 + k, pts: route(R[k], S).map(function (q) { return [p.x + q[0], p.y + q[1]] }) }) });
+      var r2 = o[10]; L.push({ i: 10, chk: true, pts: route("check", r2.x < bx ? -1 : 1).map(function (q) { return [r2.x + q[0], r2.y + q[1]] }) }) }
+    return L }
+  var PILLS = [];
+  function pill(g, x, y, t, col, f) { g.font = "800 " + f + "px Barlow, sans-serif"; var w = g.measureText(t).width + f * .8, h = f * 1.35;
+    // step up until it clears the labels already drawn
+    for (var k = 0; k < 8 && PILLS.some(function (r) { return Math.abs(r.x - x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < (r.h + h) / 2 + 2 }); k++) y -= h + 3; y = Math.max(h / 2 + 2, Math.min(H - h / 2 - 2, y)); PILLS.push({ x: x, y: y, w: w, h: h }); g.fillStyle = "rgba(8,12,17,.86)"; rr(g, x - w / 2, y - h / 2, w, h, h * .3); g.strokeStyle = col; g.lineWidth = Math.max(1.5, f * .09); g.beginPath(); g.rect(x - w / 2, y - h / 2, w, h); g.stroke(); g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, x, y + f * .04); g.textBaseline = "alphabetic" }
+  function drawTop() {
+    var g = cx, S = W / 57, back = NARROW ? 9 : 8.5, LOS = H - back * S, off = G.ball, ahead = LOS / S, fs = NARROW ? 2.3 : 1,
+      X = function (x) { return W / 2 + x * S }, Y = function (y) { return LOS - y * S };
+    g.setLineDash([]); g.fillStyle = "#10281a"; g.fillRect(0, 0, W, H); PILLS = [];
+    for (var a = Math.floor((off - back) / 5) * 5; a < off + ahead; a += 5) { var y0 = Y(a + 5 - off), y1 = Y(a - off); g.fillStyle = a < 0 ? "#5a1823" : a >= 100 ? "#26324a" : (Math.floor(a / 5) % 2 ? "#1d5631" : "#1a4c2c"); g.fillRect(X(-26.7), y0, 53.4 * S, y1 - y0) }
+    g.strokeStyle = "rgba(232,239,230,.5)"; g.lineWidth = 2;
+    for (var l = Math.ceil((off - back) / 5) * 5; l <= off + ahead; l += 5) { if (l < 0 || l > 100) continue; var yy = Y(l - off); g.beginPath(); g.moveTo(X(-26.7), yy); g.lineTo(X(26.7), yy); g.stroke();
+      if (l % 10 === 0 && l > 0 && l < 100) { g.fillStyle = "rgba(232,239,230,.42)"; g.font = "800 " + Math.round(S * 1.7) + "px Saira Condensed, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; var num = String(l <= 50 ? l : 100 - l); g.fillText(num, X(-21.5), yy); g.fillText(num, X(21.5), yy); g.textBaseline = "alphabetic" } }
+    g.strokeStyle = "rgba(232,239,230,.4)"; g.lineWidth = 1.5;
+    for (var hh = Math.max(1, Math.ceil(off - back)); hh < Math.min(100, off + ahead); hh++) [-HASH, HASH, -26.1, 26.1].forEach(function (x) { var q = Y(hh - off); g.beginPath(); g.moveTo(X(x - .45), q); g.lineTo(X(x + .45), q); g.stroke() });
+    g.strokeStyle = "rgba(232,239,230,.85)"; g.lineWidth = 3; g.strokeRect(X(-26.7), -10, 53.4 * S, H + 20);
+    g.strokeStyle = "rgba(80,160,255,.95)"; g.lineWidth = 4; g.beginPath(); g.moveTo(X(-26.7), Y(0)); g.lineTo(X(26.7), Y(0)); g.stroke();
+    if (!G.over && G.ball + G.dist < 100) { g.strokeStyle = "rgba(242,193,78,.95)"; g.beginPath(); g.moveTo(X(-26.7), Y(G.dist)); g.lineTo(X(26.7), Y(G.dist)); g.stroke() }
+    if (!P.o.length) return;
+    // their coverage: zone bubbles, man lines, rushers
+    var Z = zonesFor(), fa = anim ? .45 : 1;
+    Z.forEach(function (z, i) { if (!z || !P.d[i]) return; var p = P.d[i], col = ZCOL[z.t];
+      if (z.t === "man") { var q = P.o[z.to]; g.strokeStyle = "rgba(" + col + "," + (.75 * fa) + ")"; g.lineWidth = NARROW ? 4 : 2.2; g.setLineDash([8, 7]); g.beginPath(); g.moveTo(X(p.x), Y(p.y)); g.lineTo(X(q.x), Y(q.y)); g.stroke(); g.setLineDash([]); return }
+      if (z.t === "blitz") return;
+      var rx = (z.t === "deep" ? 6.4 : z.t === "flat" ? 4.8 : 4.2) * S, ry = (z.t === "deep" ? 3.4 : 2.6) * S;
+      g.fillStyle = "rgba(" + col + "," + (.17 * fa) + ")"; g.beginPath(); g.ellipse(X(z.x), Y(z.y), rx, ry, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "rgba(" + col + "," + (.75 * fa) + ")"; g.lineWidth = NARROW ? 3.5 : 2; g.setLineDash([9, 7]); g.stroke();
+      if (!anim) { g.lineWidth = NARROW ? 2.5 : 1.4; g.beginPath(); g.moveTo(X(p.x), Y(p.y)); g.lineTo(X(z.x), Y(z.y)); g.stroke() } g.setLineDash([]);
+      g.font = "800 " + Math.round(13 * fs) + "px Barlow, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgba(" + col + "," + fa + ")"; g.fillText(z.lab, X(z.x), Y(z.y) - ry * .45); g.textBaseline = "alphabetic" });
+    P.d.forEach(function (p) { if (!p.blitz || anim) return; poly(g, [{ x: X(p.x), y: Y(p.y) }, { x: X(p.blitz.x), y: Y(.3) }], "rgba(239,90,90,.95)", NARROW ? 6 : 3.5, [10, 7], true) });
+    // our plan, with how often each route gets the ball
+    var odd = ODDS && call && ODDS.id === call.id && ODDS.S ? ODDS : null, later = [];
+    if (P.showPlan && call) { if (!anim || !P.frozen || P.frozen.c !== call) P.frozen = { c: call, L: planPaths(), N: routeNames(call) };
+      var w = NARROW ? 6 : 3.4;
+      P.frozen.L.forEach(function (r) { var hot = anim && !call.run && r.i === P.tgt, col = r.rb || hot ? "rgba(242,193,78,.95)" : r.blk ? "rgba(255,255,255,.3)" : r.i < 5 ? "rgba(255,255,255,.45)" : "rgba(255,255,255,.85)";
+        poly(g, r.pts.map(function (q) { return { x: X(q[0]), y: Y(q[1]) } }), col, r.rb ? w * 1.3 : r.i < 5 ? w * .7 : w, r.pull ? [8, 6] : r.chk ? [6, 6] : [], !r.blk) });
+      if (odd && !call.run) P.frozen.L.forEach(function (r) { if (r.i < 6 || r.blk) return; var k = odd.S.tg[r.i] || 0, pc = pct(k, odd.S.att); if (!pc && !P.frozen.N[r.i]) return; var e = r.pts[r.pts.length - 1], nm = P.frozen.N[r.i];
+        later.push([X(e[0]), Y(e[1]) - 16 * fs, (nm ? String(nm).toUpperCase() + " " : "") + pc + "%", anim && r.i === P.tgt ? "#f2c14e" : pc >= 30 ? "#f2c14e" : "#e9eef3", Math.round(13 * fs)]) });
+      if (odd && call.run) { var rb = P.frozen.L.filter(function (r) { return r.rb })[0]; if (rb) { var e2 = rb.pts[rb.pts.length - 1]; later.push([X(e2[0]), Y(e2[1]) - 16 * fs, "RUN · " + pct(odd.S.succ, odd.S.n) + "% SUCCESS", "#f2c14e", Math.round(13 * fs)]) } }
+      if (odd && !call.run && P.o[5]) later.push([X(P.o[5].x + (P.o[10] && P.o[10].x < P.o[5].x ? 4.6 : -4.6)), Y(P.o[5].y), "SACK " + (100 * odd.S.sack / odd.S.n).toFixed(1) + "%", "#ef5a5a", Math.round(12 * fs)]) }
+    if (P.trail.length > 1) poly(g, P.trail.map(function (q) { return { x: X(q[0]), y: Y(q[1]) } }), "rgba(242,193,78,.9)", NARROW ? 6 : 3.5, [], false);
+    // players: theirs light, ours in team color
+    var R = S * (NARROW ? 1.15 : .92);
+    function dot(p, ours, hot) { var x = X(p.x), y = Y(p.y); g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = ours ? "#d4213d" : "#e9eef3"; g.fill(); g.lineWidth = Math.max(2, R * .16); g.strokeStyle = hot ? "#f2c14e" : ours ? "#7a0f22" : p.blitz ? "#ef5a5a" : "#2e5aa8"; g.stroke();
+      g.fillStyle = ours ? "#fff" : "#0b1016"; g.font = "800 " + Math.round(R * (String(p.lab).length > 2 ? .72 : .95)) + "px Saira Condensed, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(p.lab), x, y + R * .06); g.textBaseline = "alphabetic" }
+    P.d.forEach(function (p) { dot(p, false, false) }); P.o.forEach(function (p, i) { dot(p, true, i === P.carry) });
+    later.forEach(function (a) { pill(g, a[0], a[1], a[2], a[3], a[4]) });
+    if (P.tackle) { var tx = X(P.tackle.x), ty = Y(P.tackle.y), r = R * 1.2; g.strokeStyle = "#f2c14e"; g.lineWidth = NARROW ? 6 : 3.5; g.beginPath(); g.moveTo(tx - r, ty - r); g.lineTo(tx + r, ty + r); g.moveTo(tx + r, ty - r); g.lineTo(tx - r, ty + r); g.stroke() }
+    if (P.ball) { var bxp = X(P.ball.x), byp = Y(P.ball.y) - (P.ball.z || 0) * S * .35, bs = R * (.55 + (P.ball.z || 0) * .05); g.fillStyle = "#8a4b22"; g.beginPath(); g.ellipse(bxp, byp, bs * .62, bs * .4, -Math.PI / 2, 0, Math.PI * 2); g.fill(); g.strokeStyle = "#f3e6d2"; g.lineWidth = 1.5; g.stroke() }
+    // legend
+    var lf = Math.round(12 * fs), lx = X(-26.7) + 10, ly = H - lf * 1.1; g.font = "700 " + lf + "px Barlow, sans-serif"; g.textBaseline = "middle"; g.textAlign = "left";
+    [["deep", "Deep"], ["flat", "Cloud / flat"], ["hook", "Hook / curl"], ["man", "Man / blitz"]].forEach(function (k) { g.fillStyle = "rgba(" + ZCOL[k[0]] + ",1)"; g.beginPath(); g.arc(lx + lf * .4, ly, lf * .38, 0, Math.PI * 2); g.fill(); g.fillStyle = "rgba(233,238,243,.85)"; g.fillText(k[1], lx + lf, ly); lx += g.measureText(k[1]).width + lf * 2.2 }); g.textBaseline = "alphabetic"
+  }
+  // ======================= MATCHUP CARD: the odds before you snap =======================
+  function cardDraw() { var el = $("mxPanel"); if (!el) return;
+    if (!G || MODE === "chart" || MODE === "def" || MODE === "ai" || G.over) { el.hidden = true; return }
+    var c = MODE === "lab" ? LAB && LAB.c : SEL; el.hidden = false;
+    if (!c && (anim || P.hold) && ODDS && call && ODDS.id === call.id) return; // keep the odds on screen while the play runs
+    if (!c) { $("mxSub").textContent = ""; $("mx").innerHTML = "<p class='note' style='margin:0'>Tap a play on the call sheet to see the matchup before you snap.</p>"; ODDS = null; return }
+    var L = MODE === "lab" ? LAB.L : null, key = [c.id, c.name, G.dn, G.dist, G.ball, G.hash, L ? [L.sh, L.cov, L.front, L.blitz].join("/") : "pool", D.def ? D.def.length : 0, OURC.n, PB ? 1 : 0].join("|");
+    if (!ODDS || ODDS.key !== key) { var S = sim(c, L, 400, { tg: true, seed: 4242 }), alt = null;
+      if (!L) { alt = topLooks(4).map(function (l) { var s2 = sim(c, l, 160, { seed: 777 }); return { L: l, e: s2.epa / s2.n } }).sort(function (a, b) { return a.e - b.e }) }
+      ODDS = { key: key, id: c.id, S: S, L: L, alt: alt } }
+    var S2 = ODDS.S, e = S2.epa / S2.n, run = !!c.run, k = function (lab, v, cls) { return "<div><small>" + lab + "</small><b class='" + (cls || "") + "'>" + v + "</b></div>" };
+    $("mxSub").textContent = "· " + (c.lab || c.name) + " vs " + (L ? lookLong(L) : "their looks on " + ord(G.dn) + " & " + G.dist);
+    var h = "<div class='mxk'>" + k("Success", pct(S2.succ, S2.n) + "%", pct(S2.succ, S2.n) >= 50 ? "good" : "") + k("Exp EPA", fmtE(e), e > 0 ? "good" : "bad") + k("EPA > 0", pct(S2.pos, S2.n) + "%");
+    h += run ? k("Avg gain", (S2.yds / S2.n).toFixed(1) + "y") + k("Explosive 10+", pct(S2.expl, S2.n) + "%") + k("Fumble", (100 * S2.fum / S2.n).toFixed(1) + "%")
+      : k("Comp", pct(S2.comp, S2.att) + "%") + k("INT", (100 * S2.int / Math.max(1, S2.att)).toFixed(1) + "%", S2.int / Math.max(1, S2.att) > .04 ? "bad" : "") + k("Sack", (100 * S2.sack / S2.n).toFixed(1) + "%") + k("Explosive 15+", pct(S2.expl, S2.n) + "%") + k("Avg gain", (S2.yds / S2.n).toFixed(1) + "y");
+    h += "</div>";
+    if (ODDS.alt && ODDS.alt.length > 1) { var lo = ODDS.alt[0], hi = ODDS.alt[ODDS.alt.length - 1]; h += "<p class='note'>Toughest look for it: <b>" + esc(lookName(lo.L)) + "</b> (" + fmtE(lo.e) + ") · Best look for it: <b>" + esc(lookName(hi.L)) + "</b> (" + fmtE(hi.e) + ")</p>" }
+    h += "<p class='note'>" + S2.n + " sims from this spot. " + (S2.film ? pct(S2.film, S2.n) + "% of results come from your own film and charted plays." : "No film on this call yet, so results use high school averages.") + "</p>";
+    $("mx").innerHTML = h; if (!anim) draw() }
+  // ======================= LOOK PICKER (Play Lab and Def Coord) =======================
+  function uniqS(a) { var seen = {}, o = []; a.forEach(function (x) { if (!x) return; var k = String(x).toUpperCase(); if (seen[k]) return; seen[k] = 1; o.push(x) }); return o }
+  function lkSel(id, lab, list, cur) { return "<label class='f'>" + lab + "<select id='" + id + "'>" + list.map(function (o) { return "<option value='" + esc(o[0]) + "'" + (String(o[0]).toUpperCase() === String(cur || "").toUpperCase() ? " selected" : "") + ">" + esc(o[1]) + "</option>" }).join("") + "</select></label>" }
+  function lookSelects(px, L) { L = L || {}; var df = D.def || [], covs = uniqS(["Cover 1", "Cover 2", "Cover 3", "Cover 4", "Cover 6", "Cover 0"].concat(df.map(function (r) { return covLabel(r.cov) }))), frs = uniqS(df.map(function (r) { return r.front }).concat(["Over", "Under", "Odd", "Wide", "Stack", "Eagle"])), bzs = uniqS(df.map(function (r) { return r.blitz }).concat(["Mike", "Edge", "Double A", "Safety", "All out"]));
+    return lkSel(px + "Sh", "Shell", [["MFO", "2-high"], ["MFC", "1-high"], ["0", "No deep safety"]], L.sh || "MFC") + lkSel(px + "Cov", "Coverage", [["", "By the shell"]].concat(covs.map(function (c) { return [c, c] })), covLabel(L.cov)) +
+      lkSel(px + "Fr", "Front", [["", "Standard"]].concat(frs.map(function (c) { return [c, c] })), L.front || "") + lkSel(px + "Bz", "Pressure", [["", "None"]].concat(bzs.map(function (c) { return [c, c] })), L.blitz || "") }
+  function readLook(px) { var v = function (k) { var e = $(px + k); return e ? e.value : "" }; return { sh: v("Sh") || "MFC", cov: v("Cov") || null, front: v("Fr") || null, blitz: v("Bz") || null, likely: false } }
+  function lookBind(px, onChange) { ["Sh", "Cov", "Fr", "Bz"].forEach(function (k) { var e = $(px + k); if (!e) return; e.onchange = function () { if (k === "Cov" && e.value) { var t = covType({ cov: e.value }); $(px + "Sh").value = t === "0" ? "0" : t === "1" || t === "3" ? "MFC" : "MFO" } onChange(readLook(px)) } }) }
+  // ======================= DEF COORD: you pick their look, their AI calls our sheet =======================
+  function defRows() { var key = [G.dn, G.dist, G.ball, G.snaps.length, D.def ? D.def.length : 0, OURC.n].join("|"); if (DEFC && DEFC.key === key) return DEFC.rows;
+    var wasL = LPC, wasF = FFC; LPC = {}; FFC = {}; var C = cands(), rows;
+    try { rows = topLooks(5).map(function (L) { var b = null; C.forEach(function (p, i) { var S = sim(p, L, 80, { seed: 313 + i }), e = S.epa / S.n; if (!b || e > b.e) b = { p: p, e: e } }); return { L: L, best: b } }) } finally { LPC = wasL; FFC = wasF }
+    DEFC = { key: key, rows: rows }; return rows }
+  function defHTML() { if (G.wait || G.fourth || anim) return ""; var rows = defRows();
+    return "<div class='coord'><p><b>You're " + esc(D.opp) + "'s defensive coordinator.</b> Pick the look. Their AI picks the best call on " + esc(D.us) + "'s sheet against it, so a lower number is better for you.</p><div class='looks'>" +
+      rows.map(function (r, i) { return "<button type='button' class='look' data-look='" + i + "'><b>" + esc(lookName(r.L)) + "</b><span>" + (r.L.pct != null ? Math.round(r.L.pct * 100) + "% of their snaps here" : "Standard look") + (r.L.front ? " · " + esc(r.L.front) : "") + "</span>" + (r.best ? "<em class='" + (r.best.e > .1 ? "bad" : "good") + "'>Their best answer: " + esc(r.best.p.lab || r.best.p.name) + " " + fmtE(r.best.e) + "</em>" : "") + "</button>" }).join("") +
+      "</div><details style='margin-top:8px'><summary>Build your own look</summary><div class='row' style='align-items:flex-end'>" + lookSelects("def", likely()) + "<button class='btn pri' type='button' id='defGo'>Call this look</button></div></details></div>" }
+  function defCall(L) { if (anim || G.over || G.wait || G.fourth) return; var c = aiCall(L); snap(c, false, Object.assign({}, L, { likely: false })) }
+  function aiHTML() { return "<div class='coord'><p><b>AI vs AI.</b> " + esc(D.us) + "'s AI calls your sheet from the odds. " + esc(D.opp) + "'s AI calls from their film tendencies. Use the Matrix any time to see why.</p><div class='row'><button class='btn' type='button' id='aiPause'>" + (AIPAUSE ? "▶ Resume" : "❚❚ Pause") + "</button><span class='note' style='margin:0'>" + G.snaps.length + " snaps so far</span></div></div>" }
+  // ======================= PLAY LAB: any play, any look, any spot. Nothing counts. =======================
+  function labStart() { if (!G || anim) return; clearTimeout(AIT); var L0 = look && !look.likely ? look : likely();
+    LAB = { prev: MODE, saved: { dn: G.dn, dist: G.dist, ball: G.ball, hash: G.hash }, c: SEL || call || allPlays()[0], L: { sh: L0.sh || "MFC", cov: covLabel(L0.cov) || null, front: L0.front || null, blitz: L0.blitz || null, likely: false }, res: null };
+    SEL = null; MODE = "lab"; ODDS = null; $("res").hidden = true; clearTimeout(P.holdT); P.hold = false; refresh() }
+  function labEnd(useCall) { if (!LAB || anim) return; var S = LAB.saved, c = LAB.c; G.dn = S.dn; G.dist = S.dist; G.ball = S.ball; G.hash = S.hash; MODE = useCall ? "call" : LAB.prev; LAB = null; ODDS = null; $("res").hidden = true; clearTimeout(P.holdT); P.hold = false; camBall = G.ball;
+    if (useCall && c && !G.over && !G.wait && !G.fourth) { SEL = null; refresh(); tapPlay(c); return } SEL = null; refresh() }
+  function labPose() { call = LAB.c; look = LAB.L; camBall = G.ball; poses(); P.showPlan = true; tagText(); draw() }
+  function labPlays() { return uniqP(allPlays()) }
+  function labPick(p) { if (anim) return; LAB.c = p; var s = $("labPlay"); if (s) { var i = labPlays().map(function (q) { return q.name }).indexOf(p.name); if (i >= 0) s.value = String(i) } $("res").hidden = true; clearTimeout(P.holdT); P.hold = false; labPose(); cardDraw() }
+  function labHTML() { var LP = labPlays(), ci = Math.max(0, LP.map(function (q) { return q.name }).indexOf(LAB.c && LAB.c.name)), own = G.ball <= 50;
+    return "<div class='coord'><p><b>Play Lab.</b> Any play, any look, any spot. See the odds, snap it, run it again. Nothing here counts in the game.</p>" +
+      "<div class='row' style='align-items:flex-end'><label class='f' style='min-width:220px;flex:1'>Play<select id='labPlay'>" + LP.map(function (p, i) { return "<option value='" + i + "'" + (i === ci ? " selected" : "") + ">" + esc(p.name) + "</option>" }).join("") + "</select></label>" +
+      "<label class='f'>Down<select id='labDn'>" + [1, 2, 3, 4].map(function (d) { return "<option" + (d === G.dn ? " selected" : "") + ">" + d + "</option>" }).join("") + "</select></label>" +
+      "<label class='f'>To go<input type='number' id='labDist' min='1' max='30' value='" + G.dist + "' style='width:70px'></label>" +
+      "<label class='f'>Ball on<select id='labSide'><option value='own'" + (own ? " selected" : "") + ">Our</option><option value='opp'" + (own ? "" : " selected") + ">Their</option></select></label>" +
+      "<label class='f'>Yard line<input type='number' id='labYd' min='1' max='50' value='" + (own ? Math.round(G.ball) : Math.round(100 - G.ball)) + "' style='width:70px'></label>" +
+      "<label class='f'>Hash<select id='labHash'>" + [["L", "Left"], ["M", "Middle"], ["R", "Right"]].map(function (h) { return "<option value='" + h[0] + "'" + (G.hash === h[0] ? " selected" : "") + ">" + h[1] + "</option>" }).join("") + "</select></label></div>" +
+      "<div class='row' style='align-items:flex-end;margin-top:6px'>" + lookSelects("lab", LAB.L) + "</div>" +
+      "<div class='row' style='margin-top:8px'><button class='btn pri' type='button' id='labSnap'>Snap it</button><button class='btn gold' type='button' id='labCall'" + (G.over || G.wait || G.fourth ? " disabled" : "") + ">Call it in the game</button><button class='btn' type='button' id='labBack'>Back to the game</button></div>" +
+      (LAB.log && LAB.log.length ? "<p class='note'>Lab snaps: " + LAB.log.slice(-6).map(esc).join(" · ") + "</p>" : "") + "</div>" }
+  function labBind() { var re = function () { $("res").hidden = true; clearTimeout(P.holdT); P.hold = false; labPose(); cardDraw() };
+    var sp = $("labPlay"); if (!sp) return; sp.onchange = function () { LAB.c = labPlays()[+sp.value] || LAB.c; re() };
+    $("labDn").onchange = function () { G.dn = +this.value; re() };
+    $("labDist").onchange = function () { G.dist = Math.max(1, Math.min(30, Math.round(+this.value) || 10)); re() };
+    var spot2 = function () { var y = Math.max(1, Math.min(50, Math.round(+$("labYd").value) || 25)); G.ball = $("labSide").value === "own" ? y : 100 - y; if (G.ball + G.dist > 100) G.dist = 100 - G.ball; re() };
+    $("labSide").onchange = spot2; $("labYd").onchange = spot2; $("labHash").onchange = function () { G.hash = this.value; re() };
+    lookBind("lab", function (L) { LAB.L = L; re() });
+    $("labSnap").onclick = labSnap; $("labCall").onclick = function () { labEnd(true) }; $("labBack").onclick = function () { labEnd(false) } }
+  function labSnap() { if (anim || !LAB) return; clearTimeout(P.holdT); P.hold = false; labPose(); var c = LAB.c, o = rollResult(c, LAB.L); poses(); tagText(); $("res").hidden = true; anim = true; refresh();
+    play(c, o, function () { anim = null; var t = o.int ? "Intercepted" : o.fum ? "Fumble" : o.inc ? "Incomplete" : o.sack ? "Sack, " + o.gain : (o.gain >= 0 ? "+" : "") + o.gain + (o.gain >= G.dist ? ", 1st down" : "");
+      show(t, o.int || o.fum || o.sack || o.inc ? "bad" : succ({ gain: o.gain, dn: G.dn, dist: G.dist }) ? "good" : "bad"); if (LAB) { LAB.log = (LAB.log || []).concat([(c.lab || c.name) + " " + t]) } refresh() }) }
+  // ======================= MATRIX: expected EPA of every call vs each of their looks, from this spot =======================
+  function mxOpen() { if (!G || !SHEET) return; $("mxModal").hidden = false; $("mxBody").innerHTML = "<p class='note'>Running the numbers…</p>"; setTimeout(mxBuild, 30) }
+  function mxBuild() { var looks = topLooks(4), C = cands().slice(0, 18), wasL = LPC, wasF = FFC, rows; LPC = {}; FFC = {};
+    try { rows = C.map(function (p) { var e = looks.map(function (L) { var S = sim(p, L, 160, { seed: 777 }); return S.epa / S.n }); return { p: p, e: e, avg: e.reduce(function (a, b) { return a + b }, 0) / e.length } }) } finally { LPC = wasL; FFC = wasF }
+    rows.sort(function (a, b) { return b.avg - a.avg }); var best = looks.map(function (L, j) { return Math.max.apply(null, rows.map(function (r) { return r.e[j] })) });
+    var col = function (e) { var t = Math.max(-1, Math.min(1, e / .6)); return t >= 0 ? "rgba(63,191,111," + (.12 + .5 * t).toFixed(2) + ")" : "rgba(239,90,90," + (.12 + .5 * -t).toFixed(2) + ")" };
+    $("mxTitle").textContent = "Expected EPA · " + ord(G.dn) + " & " + (G.ball + G.dist >= 100 ? "Goal" : G.dist) + " at " + spot(G.ball);
+    $("mxBody").innerHTML = "<div class='tbl'><table class='mxt'><thead><tr><th>Our call</th>" + looks.map(function (L) { return "<th>" + esc(lookName(L)) + "<br><span style='font-weight:500;text-transform:none;letter-spacing:0'>" + (L.pct != null ? Math.round(L.pct * 100) + "% of their snaps" : esc(SHELLN[L.sh] || "")) + "</span></th>" }).join("") + "</tr></thead><tbody>" +
+      rows.map(function (r, i) { return "<tr><td><button type='button' class='pl' data-mxp='" + i + "'>" + esc(r.p.lab || r.p.name) + "</button></td>" + r.e.map(function (e, j) { return "<td class='c" + (e === best[j] ? " best" : "") + "' style='background:" + col(e) + "'>" + fmtE(e) + "</td>" }).join("") + "</tr>" }).join("") + "</tbody></table></div>" +
+      "<p class='note'>Each cell is 160 sims of that call against that look from this spot. Results come from your film and charted plays first, then coverage rules: deep shots lose some against 2-high, quick game beats pressure, and runs gain against a light box. Gold box = best call against that look. " + (MODE === "call" || MODE === "lab" ? "Tap a call to pick it." : "") + "</p>";
+    $("mxBody").querySelectorAll("[data-mxp]").forEach(function (b) { b.onclick = function () { var p = rows[+b.dataset.mxp].p; $("mxModal").hidden = true; if (MODE === "lab") labPick(p); else if (MODE === "call" && !anim && !G.over && !G.wait && !G.fourth) { SEL = null; tapPlay(p) } } }) }
+  $("mxClose").onclick = function () { $("mxModal").hidden = true };
+  $("mxModal").addEventListener("click", function (e) { if (e.target === this) this.hidden = true });
+  // ======================= MODE BAR =======================
+  function setMode(m) { if (!G) return; if (anim) { toast("Wait for the play to finish."); return }
+    if (m === "mx") return mxOpen(); if (MODE === "chart") return;
+    if (m === "lab") { if (MODE !== "lab") labStart(); return }
+    if (MODE === "lab") labEnd(false);
+    MODE = m; SEL = null; AIPAUSE = false; clearTimeout(AIT); ODDS = null; DEFC = null; refresh() }
+  document.querySelectorAll("#modeBar [data-m]").forEach(function (b) { b.onclick = function () { setMode(b.dataset.m) } });
+  $("viewBtn").onclick = function () { VIEW = VIEW === "top" ? "cam" : "top"; store.set("sol-mock-view", VIEW); this.textContent = VIEW === "top" ? "View: Board" : "View: Behind"; size(); if (G) { if (MODE === "lab" && !anim) labPose(); else draw() } };
+  $("viewBtn").textContent = VIEW === "top" ? "View: Board" : "View: Behind";
+  function modesAfter() {
+    document.querySelectorAll("#modeBar [data-m]").forEach(function (b) { b.hidden = MODE === "chart"; b.setAttribute("aria-pressed", b.dataset.m === MODE ? "true" : "false") });
+    $("modeTag").textContent = MODELAB[MODE] || "";
+    if (MODE === "lab") labBind();
+    if (MODE === "def") { document.querySelectorAll("[data-look]").forEach(function (b) { b.onclick = function () { var r = defRows()[+b.dataset.look]; if (r) defCall(r.L) } }); var dg = $("defGo"); if (dg) dg.onclick = function () { defCall(readLook("def")) }; lookBind("def", function () {}) }
+    var ap = $("aiPause"); if (ap) ap.onclick = function () { AIPAUSE = !AIPAUSE; clearTimeout(AIT); refresh() };
+    cardDraw();
+    if (G && !G.over && !anim && ((MODE === "ai" && !AIPAUSE) || (MODE === "def" && G.fourth && !G.wait))) aiLoop();
+  }
+
   // ======================= GAME =======================
   var G, look = {}, anim = false, SEL = null, DR = {}, DR_END = 0, call = null, MODE = "call";
   var QLEN = 12 * 60;
   function newGame() { SEL = null; var n = +$("len").value || 4;
     G = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), start: Date.now(), q: 1, qs: n, clock: QLEN, us: 0, them: 0, ball: 30, dn: 1, dist: 10, hash: "M", snaps: [], drives: [], theirD: [], over: false, kickoff2: false, fourth: false, wait: false, last: null, pr: { calls: 0, callsOk: 0, res: 0, resOk: 0, spots: 0, spotsOk: 0, t: 0, n: 0 } };
-    startDrive("Kickoff"); $("log").innerHTML = ""; $("report").hidden = true; $("res").hidden = true; $("game").hidden = false; $("modeTag").textContent = MODE === "chart" ? "Charting practice" : "Calling the game";
+    startDrive("Kickoff"); $("log").innerHTML = ""; $("report").hidden = true; $("res").hidden = true; $("game").hidden = false; size(); ODDS = null; DEFC = null; AIPAUSE = false; clearTimeout(AIT); LAB = null; $("modeTag").textContent = MODELAB[MODE] || "Calling the game";
     logDiv("Q1 · " + esc(D.us) + " ball at " + spot(G.ball)); DR = {}; camBall = G.ball; call = null; refresh(); if (MODE === "chart") nextDrill() }
   function startGame() { if (!SHEET) { toast("Upload your call sheet first."); return } D.us = $("usName").value.trim() || "Our team"; D.opp = $("oppName").value.trim() || "Opponent"; MODE = document.querySelector("[name=mode]:checked").value; if (SHARED && !$("whoName").value.trim()) { $("whoName").focus(); toast("Type your name first, so Coach knows who played."); return } if (SHARED) store.set("sol-mock-who", $("whoName").value.trim()); if (!SHARED) store.set("sol-mock-names", { us: D.us, opp: D.opp }); if (canEdit() && authGet()) cloud("names", "PUT", { us: D.us, opp: D.opp }).catch(function () {}); $("setup").hidden = true; newGame(); window.scrollTo({ top: 0 }) }
   $("startBtn").onclick = startGame;
@@ -448,7 +731,7 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
     if (!L.length) h += "<text x='500' y='78' fill='rgba(255,255,255,.85)' font-size='20' text-anchor='middle'>Drives show here as you play</text>";
     L.forEach(function (d, i) { var yy = 44 + i * lane + lane / 2, a = X(Math.min(100, d.start)), b = X(Math.min(100, d.end)), col = COL[d.res] || "#9aa0a6", lo = Math.min(a, b), w = Math.max(5, Math.abs(b - a)), lab = "D" + (i + 1) + " · " + d.plays + (d.plays === 1 ? " play, " : " plays, ") + (d.yds >= 0 ? "+" : "") + d.yds + " · " + (d.res === "Now" ? "on the field" : d.res), right = Math.max(a, b) < 620; h += "<rect x='" + lo + "' y='" + (yy - 7) + "' width='" + w + "' height='14' rx='7' fill='" + col + "'/><circle cx='" + a + "' cy='" + yy + "' r='6' fill='#fff' stroke='" + col + "' stroke-width='3'/><text x='" + (right ? Math.max(a, b) + 14 : lo - 12) + "' y='" + (yy + 5) + "' fill='#fff' font-weight='600' font-size='14' text-anchor='" + (right ? "start" : "end") + "' style='paint-order:stroke' stroke='rgba(0,0,0,.55)' stroke-width='3'>" + esc(lab) + "</text>" });
     var s = $("drives"); s.setAttribute("viewBox", "0 0 1000 " + H); s.innerHTML = h }
-  function gridDraw() { var g = $("grid"), S = SHEET.grid, locked = anim || G.over || G.wait || G.fourth || (MODE === "chart" && DR.need !== "call"), keys = sitKeys(), on = {}; SHEET.boxes.forEach(function (b, i) { if (b.kind === "sit" && keys.indexOf(b.key) >= 0) on[i] = 1 });
+  function gridDraw() { var g = $("grid"), S = SHEET.grid, locked = anim || G.over || G.wait || G.fourth || (MODE === "chart" && DR.need !== "call") || MODE === "def" || MODE === "ai", keys = sitKeys(), on = {}; SHEET.boxes.forEach(function (b, i) { if (b.kind === "sit" && keys.indexOf(b.key) >= 0) on[i] = 1 });
     var names = Object.keys(on).map(function (i) { return SHEET.boxes[i].name }); $("sheetSit").textContent = names.length ? "· " + names.join(", ") + " is up" : ""; g.innerHTML = ""; g.style.gridTemplateColumns = "repeat(" + S.cols + ", minmax(120px, auto))";
     S.cells.forEach(function (c) { var el = document.createElement("div"); el.style.gridRow = (c.r + 1) + " / span " + c.rs; el.style.gridColumn = (c.c + 1) + " / span " + c.cs; if (c.f) { el.style.background = "#" + c.f; el.style.color = lum(c.f) < .4 ? "#fff" : "#000" }
       if (c.h) { el.className = "gh"; el.textContent = c.v; if (names.some(function (n) { return n.indexOf(String(c.v).toUpperCase()) === 0 })) el.classList.add("sit-on") }
@@ -488,18 +771,23 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
   function refresh() { if (!G) return; board(); stripSVG(); driveSVG(); gridDraw();
     var hasRead = D.def && D.def.length; $("readPanel").hidden = !hasRead; if (hasRead) $("read").innerHTML = readHTML();
     var act = "";
-    if (G.wait && G.theirCard) act = G.theirCard;
+    if (MODE === "lab") act = labHTML();
+    else if (G.wait && G.theirCard) act = G.theirCard + (MODE === "ai" && !AIPAUSE ? "<p class='note'>Next drive starts on its own…</p>" : "");
     else if (MODE === "chart") act = drillHTML();
+    else if (G.fourth && !G.over && (MODE === "def" || MODE === "ai")) act = "<div class='fourth'><p><b>4th & " + G.dist + " at " + spot(G.ball) + ".</b> The AI offensive coordinator is deciding…</p></div>";
+    else if ((MODE === "def" || MODE === "ai") && !G.over) act = MODE === "def" ? defHTML() : aiHTML();
     else if (G.fourth && !G.over) { var fgd = 100 - G.ball + 17, fgp = fgProb(fgd); act = "<div class='fourth'><p><b>4th & " + G.dist + " at " + spot(G.ball) + ".</b> Go for it, punt, or kick?</p><div class='row'><button class='btn pri' type='button' data-4='go'>Go for it</button><button class='btn' type='button' data-4='punt'>Punt</button>" + (fgd <= 50 ? "<button class='btn' type='button' data-4='fg'>Field goal · " + fgd + " yds (" + Math.round(fgp * 100) + "%)</button>" : "") + "</div></div>" }
-    else if (G.last && !G.over && !anim) act = "<div class='row'><button class='btn gold' type='button' id='againBtn'>↻ Run it again · " + esc(G.last.name) + "</button><span class='note' style='margin:0'>Same call, on the ball. Uses less clock.</span></div>";
+    else if (G.last && !G.over && !anim && MODE === "call") act = "<div class='row'><button class='btn gold' type='button' id='againBtn'>↻ Run it again · " + esc(G.last.name) + "</button><span class='note' style='margin:0'>Same call, on the ball. Uses less clock.</span></div>";
     $("act").innerHTML = act; var ob = $("ourBall"); if (ob && G.ourBall) ob.onclick = G.ourBall; var ag = $("againBtn"); if (ag) ag.onclick = function () { var c = G.last; SEL = null; snap(c, true) };
     document.querySelectorAll("[data-4]").forEach(function (b) { b.onclick = function () { fourthDo(b.dataset["4"]) } }); document.querySelectorAll("[data-r]").forEach(function (b) { b.onclick = function () { tapResult(b.dataset.r) } });
-    if (!anim && !P.hold && !SEL) { if (!call) call = (DR.play || allPlays()[0]); camBall = G.ball; look = likely(); poses(); tagText(); draw() }
+    if (MODE === "lab") { if (!anim && !P.hold) labPose() }
+    else if (!anim && !P.hold && !SEL) { if (!call) call = (DR.play || allPlays()[0]); camBall = G.ball; look = likely(); poses(); tagText(); draw() }
+    modesAfter();
     var on = MODE === "call" && !!SEL && !anim && !G.over && !G.wait && !G.fourth; $("snapbar").hidden = !on; if (on) $("snapName").textContent = SEL.name }
-  function tapPlay(p) { if (MODE === "chart") return drillPlay(p); if (anim || G.over || G.wait || G.fourth) return; clearTimeout(P.holdT); P.hold = false; SEL = SEL && SEL.id === p.id ? null : p; if (SEL) { call = SEL; camBall = G.ball; look = likely(); poses(); P.showPlan = true; tagText(); $("res").hidden = true; draw() } else P.showPlan = false; refresh() }
+  function tapPlay(p) { if (MODE === "chart") return drillPlay(p); if (MODE === "lab") return labPick(p); if (MODE === "def" || MODE === "ai") return; if (anim || G.over || G.wait || G.fourth) return; clearTimeout(P.holdT); P.hold = false; SEL = SEL && SEL.id === p.id ? null : p; if (SEL) { call = SEL; camBall = G.ball; look = likely(); poses(); P.showPlan = true; tagText(); $("res").hidden = true; draw() } else P.showPlan = false; refresh() }
   $("snapBtn").onclick = function () { if (!SEL) return; var c = SEL; SEL = null; snap(c, false) };
   $("unsel").onclick = function () { SEL = null; refresh() };
-  function snap(c, tempo) { if (anim || G.over || G.wait) return; clearTimeout(P.holdT); P.hold = false; camBall = G.ball; call = c; var o = rollResult(c); poses(); tagText(); $("res").hidden = true; anim = true; G.last = null; refresh(); play(c, o, function (endX) { anim = null; apply(c, o, tempo, endX) }) }
+  function snap(c, tempo, forceL) { if (anim || G.over || G.wait) return; clearTimeout(P.holdT); P.hold = false; camBall = G.ball; call = c; var o = rollResult(c, forceL); poses(); tagText(); $("res").hidden = true; anim = true; G.last = null; refresh(); play(c, o, function (endX) { anim = null; apply(c, o, tempo, endX) }) }
   function apply(c, o, tempo, endX) { var before = spot(G.ball) + " · " + ord(G.dn) + "&" + G.dist, sit = situ(), txt, cls, S = { b: sit.b, call: c.name, run: c.run, gain: o.inc || o.int ? 0 : o.gain, ok: false, tempo: !!tempo, film: !!o.film, sh: look.sh, cov: look.cov || null, front: look.front || null, blitz: look.blitz || null, dn: G.dn, dist: G.dist, ball: G.ball, q: G.q, inc: !!o.inc, int: !!o.int, src: o.src || (o.film ? "film" : "avg") }; G.snaps.push(S);
     G.clock -= o.inc ? 8 : (tempo ? 16 : c.run ? 36 : 30); G.drive.plays++;
     if (o.int || o.fum) { txt = o.int ? "Intercepted" : "Fumble · lost"; G.ball += o.int ? Math.max(0, o.gain) : o.gain; G.drive.yds += o.int ? 0 : o.gain; logSnap(before, c, o, "r"); endDrive(o.int ? "Interception" : "Fumble"); show(txt, "bad"); return afterOurs(100 - G.ball) }
@@ -516,8 +804,8 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
   function logSnap(before, c, o, cls) { var li = document.createElement("li"); li.innerHTML = "<span>" + esc(before) + "</span><span>" + esc(c.name) + "</span><span class='" + cls + "'>" + (o.inc ? "Inc" : o.int ? "INT" : o.fum ? "FUM" : (o.gain > 0 ? "+" : "") + o.gain) + "</span>"; $("log").prepend(li) }
 
   function saveAlign() { if (SHARED) return; store.set("sol-mock-align", ALIGN); cloud("align", "PUT", JSON.stringify(ALIGN)).catch(function () {}) }
-  function likely() { var s = situ(), POOL = lookPool(SEL && SEL.form).rows, sh = top(POOL.map(function (r) { return r.sh }), 1)[0], fr = top(POOL.map(function (r) { return r.front }), 1)[0]; return { sh: sh ? sh.k : "MFO", front: fr ? fr.k : null, blitz: null, cov: null, likely: true } }
-  function tagText() { if (!look) return; var bkSrc = call && bookPaths(call); $("tag").innerHTML = (look.likely ? "Their likely look: " : "They showed: ") + "<b>" + (SHELLN[look.sh] || "Shell not tagged") + "</b>" + (look.cov ? " · " + esc(look.cov) : "") + (look.front ? " · " + esc(look.front) + " front" : "") + (look.blitz ? " · <b style='color:var(--bad)'>" + esc(look.blitz) + "</b>" : "") + " · ball on " + ({ L: "left hash", R: "right hash", M: "middle" })[G.hash] + (bkSrc ? "<br>Drawn from your playbook: <b>" + esc(bkSrc.src) + "</b>" + (bkSrc.run ? " · " + esc(((pbFind(call) || {}).run || {}).form ? titleCase(pbFind(call).run.form) : call.form || "") + ", running " + (bkSrc.side > 0 ? "right" : "left") + (teOf(P.o, bxOf()) ? ((teOf(P.o, bxOf()).x >= bxOf() ? 1 : -1) === bkSrc.side ? " (to the TE)" : " (away from the TE)") : "") : "") : "") }
+  function likely() { var s = situ(), POOL = lookPool(SEL && SEL.form).rows, sh = top(POOL.map(function (r) { return r.sh }), 1)[0], fr = top(POOL.map(function (r) { return r.front }), 1)[0]; var shk = sh ? sh.k : "MFO", cv = top(POOL.filter(function (r) { return r.sh === shk }).map(function (r) { return r.cov }), 1)[0]; return { sh: shk, front: fr ? fr.k : null, blitz: null, cov: cv ? cv.k : null, likely: true } }
+  function tagText() { if (!look) return; var bkSrc = call && bookPaths(call); $("tag").innerHTML = (look.likely ? "Their likely look: " : "They showed: ") + "<b>" + (SHELLN[look.sh] || "Shell not tagged") + "</b>" + (look.cov ? " · " + esc(covLabel(look.cov)) : "") + (look.front ? " · " + esc(look.front) + " front" : "") + (look.blitz ? " · <b style='color:var(--bad)'>" + esc(look.blitz) + "</b>" : "") + " · ball on " + ({ L: "left hash", R: "right hash", M: "middle" })[G.hash] + (bkSrc ? "<br>Drawn from your playbook: <b>" + esc(bkSrc.src) + "</b>" + (bkSrc.run ? " · " + esc(((pbFind(call) || {}).run || {}).form ? titleCase(pbFind(call).run.form) : call.form || "") + ", running " + (bkSrc.side > 0 ? "right" : "left") + (teOf(P.o, bxOf()) ? ((teOf(P.o, bxOf()).x >= bxOf() ? 1 : -1) === bkSrc.side ? " (to the TE)" : " (away from the TE)") : "") : "") : "") }
   // ======================= FIELD MODEL =======================
   var HASH = 8.9;
   var ALIGN = store.get("sol-mock-align") || { def: {}, off: {} };
@@ -657,7 +945,7 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
       var p = d[bi]; p.x = x; p.y = q.y; p.down = q.y < 2; p.blitz = !!q.blitz; if (q.lab && /^[A-Z$]{1,2}$/.test(q.lab)) p.lab = q.lab === "$" ? "N" : q.lab });
     if (D.length >= 9) free.forEach(function (i) { d[i].y = Math.max(d[i].y, 1) }) }
   function route(kind, S) { return { go: [[0, 0], [0, 4], [S * .4, 22]], seam: [[0, 0], [0, 6], [S * -.6, 20]], hitch: [[0, 0], [0, 6], [S * -.6, 5]], out: [[0, 0], [0, 7], [S * 5, 7]], dig: [[0, 0], [0, 11], [-S * 7, 11]], choice: [[0, 0], [0, 6], [-S * 3.5, 7]], flat: [[0, 0], [S * 1.5, 2], [S * 6, 3.2]], check: [[0, 0], [S * 2, .5], [S * 4, 3]], slant: [[0, 0], [0, 2], [-S * 5, 7]] }[kind] }
-  function routesFor(c) { var k = String(c.concept).toUpperCase(); if (/CHOICE|OPTION/.test(k)) return ["go", "choice", "flat", "hitch"]; if (/SLANT|QUICK/.test(k)) return ["slant", "slant", "flat", "slant"]; if (/DIG|CROSS|MESH|DRIVE/.test(k)) return ["go", "dig", "flat", "dig"]; if (/OUT|SPEED|SMASH/.test(k)) return ["hitch", "out", "out", "hitch"]; if (/HITCH|STICK|CURL/.test(k)) return ["hitch", "flat", "hitch", "hitch"]; return ["go", "seam", "seam", "go"] }
+  function routesFor(c) { var k = String(c.concept || c.lab || c.name || "").toUpperCase(); if (/CHOICE|OPTION/.test(k)) return ["go", "choice", "flat", "hitch"]; if (/SLANT|QUICK/.test(k)) return ["slant", "slant", "flat", "slant"]; if (/DIG|CROSS|MESH|DRIVE/.test(k)) return ["go", "dig", "flat", "dig"]; if (/OUT|SPEED|SMASH/.test(k)) return ["hitch", "out", "out", "hitch"]; if (/HITCH|STICK|CURL/.test(k)) return ["hitch", "flat", "hitch", "hitch"]; return ["go", "seam", "seam", "go"] }
 
   // ======================= YOUR PLAYBOOK: real routes and blocking (uploaded once, saved to the school) =======================
   var PB = null, PBK = [];
@@ -904,7 +1192,7 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
 
   // ======================= DRAWING: high end-zone camera =======================
   var cv = $("fld"), cx = cv.getContext("2d"), W, H, CAMY = -21, F, HOR, CAMH, CAMX = 0, NARROW = false, camBall = 30;
-  function size() { NARROW = cv.clientWidth < 620; W = cv.width = 1280; H = cv.height = NARROW ? 1100 : 760; F = W * (NARROW ? .56 : .4); HOR = H * .05; CAMH = (H * (NARROW ? .66 : .68) - HOR) * 21 / F }
+  function size() { NARROW = cv.clientWidth < 620; W = cv.width = 1280; H = cv.height = NARROW ? (VIEW === "top" ? 960 : 1100) : 760; F = W * (NARROW ? .56 : .4); HOR = H * .05; CAMH = (H * (NARROW ? .66 : .68) - HOR) * 21 / F }
   function pr(x, y, z) { var dz = Math.max(.6, y - CAMY); return { x: W / 2 + (x - CAMX) * F / dz, y: HOR + ((CAMH - (z || 0)) * F) / dz, s: F / dz } }
   function quad(c, a, b, cc, d, fill) { c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineTo(cc.x, cc.y); c.lineTo(d.x, d.y); c.closePath(); c.fillStyle = fill; c.fill() }
   function seg(c, a, b, col, w, dash) { c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash || []); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.setLineDash([]) }
@@ -912,7 +1200,7 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
     if (arrow) { var a = q[q.length - 2], b = q[q.length - 1], ang = Math.atan2(b.y - a.y, b.x - a.x), L = Math.max(8, wid * 3.5); c.fillStyle = col; c.beginPath(); c.moveTo(b.x, b.y); c.lineTo(b.x - L * Math.cos(ang - .45), b.y - L * Math.sin(ang - .45)); c.lineTo(b.x - L * Math.cos(ang + .45), b.y - L * Math.sin(ang + .45)); c.closePath(); c.fill() } }
   function path(pts, los, col, wid, dash, arrow) { poly(cx, pts.map(function (p) { return pr(p[0], p[1] + los) }), col, wid, dash, arrow) }
   function draw() {
-    if (!G) return;
+    if (!G) return; if (VIEW === "top") { drawTop(); return }
     var g = cx.createLinearGradient(0, 0, 0, HOR + 30); g.addColorStop(0, "#04080d"); g.addColorStop(1, "#0f1a26"); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
     var near = -19, far = 64, off = camBall;
     quad(cx, pr(-40, near), pr(40, near), pr(40, far), pr(-40, far), "#173f25");
@@ -971,8 +1259,7 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
   function along(pts, t) { var L = [], tot = 0, i; for (i = 1; i < pts.length; i++) { var d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(d); tot += d } var want = t * tot; for (i = 1; i < pts.length; i++) { if (want <= L[i - 1] || i === pts.length - 1) { var k = L[i - 1] ? Math.min(1, want / L[i - 1]) : 1; return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k] } want -= L[i - 1] } return pts[pts.length - 1] }
   function play(c, out, done) {
     var o = P.o, bx = o[2].x, gain = out.gain, inc = out.inc || out.int, sack = out.sack, tgt = 10, BP = bookPaths(c);
-    if (BP && !BP.run && !c.run) { var bst = 1e9; BP.paths.forEach(function (pts, i) { if (!pts || i < 6 || BP.pull[i] === 2) return; var dep = Math.max.apply(null, pts.map(function (q) { return q[1] })) * .7, sc = Math.abs(dep - Math.max(2, Math.min(gain, 16))); if (sc < bst) { bst = sc; tgt = i } }) }
-    else if (!c.run) { var R = routesFor(c), best = 1e9; o.slice(6, 10).forEach(function (p, k) { var pts = route(R[k], p.x < bx ? -1 : 1), dep = pts[pts.length - 1][1] * .7, sc = Math.abs(dep - Math.max(2, Math.min(gain, 16))); if (sc < best) { best = sc; tgt = 6 + k } }); if (gain > 0 && gain < 4 && rand() < .4) tgt = 10 }
+    if (!c.run) tgt = tgtOf(c, BP, inc ? 2 + rand() * 14 : gain);
     P.tgt = tgt; P.showPlan = true;
     var start = { o: o.map(function (p) { return { x: p.x, y: p.y } }), d: P.d.map(function (p) { return { x: p.x, y: p.y } }) };
     var RR = c.run ? null : routesFor(c);
@@ -1115,7 +1402,7 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
   // Signed in to the school: schools/<s>/mock/games/<id>. On a shared link: mockplays/<s>/<id>, keyed to this device.
   function whoAmI() { if (SHARED) return ($("whoName").value || "").trim().slice(0, 40) || "Guest"; var a = authGet(); return a ? String(a.name || a.email || "Coach").split("@")[0].slice(0, 40) : "Guest" }
   function devKey() { var k = store.get("sol-mock-dev"); if (!k) { k = ""; while (k.length < 20) k += Math.random().toString(36).slice(2); k = k.slice(0, 20); store.set("sol-mock-dev", k) } return k }
-  function mgRec(done) { return { at: G.start, upd: Date.now(), done: !!done, who: whoAmI(), opp: D.opp, date: SCHEDON || null, mode: MODE, us: G.us, them: G.them, qs: G.qs, plays: G.snaps.length, snaps: JSON.stringify(G.snaps), pr: MODE === "chart" ? G.pr : null } }
+  function mgRec(done) { return { at: G.start, upd: Date.now(), done: !!done, who: whoAmI(), opp: D.opp, date: SCHEDON || null, mode: MODE === "lab" ? LAB.prev : MODE, us: G.us, them: G.them, qs: G.qs, plays: G.snaps.length, snaps: JSON.stringify(G.snaps), pr: MODE === "chart" ? G.pr : null } }
   function mgSoon() { clearTimeout(mgSoon.t); mgSoon.t = setTimeout(function () { mgSave(false) }, 1200) }
   function mgSave(done, keep) {
     if (!G || !G.snaps.length || G.final) return Promise.resolve(); if (done) G.final = 1; clearTimeout(mgSoon.t);
@@ -1179,7 +1466,7 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
   }
   function mgPlays(g) { if (g.plays != null) return g.plays; try { return JSON.parse(g.snaps || "[]").length } catch (x) { return 0 } }
   function mgRow(g, opp) { var t = new Date(g.at), fin = g.done !== false;
-    return "<tr><td>" + t.toLocaleDateString() + " " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "</td><td>" + esc(g.who || "Coach") + (g.shared ? " <span class='note' style='margin:0'>(shared link)</span>" : "") + "</td>" + (opp ? "<td>" + esc(g.opp || "–") + "</td>" : "") + "<td>" + (g.mode === "chart" ? "Charting practice" : "Called game") + (fin ? "" : " · stopped early") + "</td><td>" + g.us + "–" + g.them + "</td><td>" + mgPlays(g) + "</td></tr>" }
+    return "<tr><td>" + t.toLocaleDateString() + " " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "</td><td>" + esc(g.who || "Coach") + (g.shared ? " <span class='note' style='margin:0'>(shared link)</span>" : "") + "</td>" + (opp ? "<td>" + esc(g.opp || "–") + "</td>" : "") + "<td>" + (g.mode === "chart" ? "Charting practice" : g.mode === "def" ? "Def Coord" : g.mode === "ai" ? "AI vs AI" : "Called game") + (fin ? "" : " · stopped early") + "</td><td>" + g.us + "–" + g.them + "</td><td>" + mgPlays(g) + "</td></tr>" }
   function allLoad() {
     if (SHARED || !authGet()) return; $("allBox").hidden = false;
     allGames().then(function (L) { $("allCount").textContent = "(" + L.length + ")";
@@ -1259,6 +1546,7 @@ summary { cursor: pointer; font-weight: 600; margin: 10px 0 }
   cloud("names").then(function (n) { if (n) { $("usName").value = n.us; $("oppName").value = n.opp } }, function () {});
   lockUI();
   }
+  if (window.SOL_TEST) window.__coord = { sim: function (c, L, n) { return sim(c, L, n || 200) }, topLooks: topLooks, setMode: setMode, aiCall: aiCall, EP: EP, covType: covType, zonesFor: zonesFor, cands: function () { return cands() }, get MODE() { return MODE }, get ODDS() { return ODDS }, get LAB() { return LAB }, get look() { return look }, get VIEW() { return VIEW }, get anim() { return anim } };
   if (window.SOL_TEST) window.__mock = { chartedFor: typeof chartedFor === "function" ? chartedFor : null, filmFor: typeof filmFor === "function" ? filmFor : null, schedUse: typeof schedUse === "function" ? schedUse : null, packFiles: typeof packFiles === "function" ? packFiles : null, startGame: startGame, newGame: newGame, get G() { return G }, get P() { return P }, get PB() { return PB }, tapPlay: function (p) { tapPlay(p) }, allPlays: function () { return allPlays() }, bookPaths: function (c) { return bookPaths(c) } };
 })();
 </script>

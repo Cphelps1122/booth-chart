@@ -44,7 +44,7 @@ http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split
  ok(await ev(()=>window.__printed===1 && document.querySelectorAll('#pages .skpage').length>4),'Print game packet prints the scout and the card together');
  ok(await ev(()=>document.querySelectorAll('#chkList li')[4].className==='ok'),'the checklist ticks Game packet printed');
  // reports, styles, position views
- ok(await ev(()=>document.querySelectorAll('#wkFolder [data-rsel] option').length===4 && document.querySelectorAll('#wkFolder [data-ssel] > option').length===4 && document.querySelectorAll('#wkFolder [data-ssel] optgroup option').length===13 && document.querySelectorAll('#wkFolder [data-psel] option').length===9),'opponent folder: 4 reports, 4 looks (13 more tucked away), 9 positions');
+ ok(await ev(()=>document.querySelectorAll('#wkFolder [data-rsel] > option').length===4 && document.querySelectorAll('#wkFolder [data-ssel] > option').length===4 && document.querySelectorAll('#wkFolder [data-ssel] optgroup option').length===13 && document.querySelectorAll('#wkFolder [data-psel] option').length===9),'opponent folder: 4 reports, 4 looks (13 more tucked away), 9 positions');
  ok(await ev(()=>document.getElementById('posSel').value==='all' && /All \(no position\)/.test(document.querySelector('#posSel option').textContent)),'position is set in Settings and starts on All (no position)');
  for (const r of ['summary']) { await p.selectOption('#wkFolder [data-rsel]',r); await wait(250); ok(await ev(()=>!document.querySelector('#wkFolder [data-prev] .empty') && document.querySelectorAll('#wkFolder [data-prev] .skfsec, #wkFolder [data-prev] .skpage').length>0),'new report builds: '+r) }
  await p.selectOption('#wkFolder [data-rsel]','summary'); await wait(300); ok(await ev(()=>!document.querySelector('#wkFolder [data-gwrap]').hidden && document.querySelectorAll('#wkFolder [data-gsel] option').length>=2),'game summary lets you pick the game');
@@ -95,7 +95,7 @@ http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split
  await p.click('[data-v="us"]'); await wait(2000);
  await p.selectOption('#usFolder [data-rsel]','self'); await wait(500); ok(await ev(()=>document.querySelectorAll('#usFolder [data-prev] .skfsec').length>3),'Us builds the offensive self scout');
  ok(await ev(()=>!!document.querySelector('#vUs a[href="stats.html"]')),'Us links to season stats');
- ok(await ev(()=>document.querySelectorAll('#usFolder [data-rsel] option').length===4),'Us has 4 reports');
+ ok(await ev(()=>document.querySelectorAll('#usFolder [data-rsel] > option').length===4),'Us has 4 reports');
  for (const r of ['quick','giving','weekly']) { await p.selectOption('#usFolder [data-rsel]',r); await wait(250); ok(await ev(()=>!document.querySelector('#usFolder [data-prev] .empty')),'our report builds: '+r) }
  await p.selectOption('#usFolder [data-rsel]','self'); await wait(300);
  const us=await ev(()=>[...document.querySelectorAll('#usFolder .gtab tbody tr')].map(t=>[t.cells[0].firstChild.textContent,t.className]));

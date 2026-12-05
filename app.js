@@ -144,6 +144,7 @@
   }
   // school theme: the logged-in school's colors take over the accents everywhere
   function solTheme(p) {
+    if (window.SolSchoolTheme) { var a0 = authGet() || {}; return SolSchoolTheme.apply(SolSchoolTheme.pick({ school: a0.school || "demo" }, p || {})) }
     p = p || {}; var c1 = /^#[0-9a-f]{6}$/i.test(p.color || "") ? p.color : null, c2 = /^#[0-9a-f]{6}$/i.test(p.color2 || "") ? p.color2 : null;
     if (!c1) return null;
     var lum = function (h) { var n = parseInt(h.slice(1), 16), f = function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4) }; return .2126 * f(n >> 16) + .7152 * f((n >> 8) & 255) + .0722 * f(n & 255) };
@@ -5171,37 +5172,64 @@
   if (ONLINE) { if (PROF.logo) $("logoImg").src = PROF.logo; else $("logoImg").removeAttribute("src") }
   $("teamLogoImg").src = $("logoImg").getAttribute("src") || ""; $("teamLogoImg").hidden = !$("logoImg").getAttribute("src");
   // school branding: name + primary color, from the school's profile when logged in
-  var SCHOOL = { name: SCHOOL_NAME_H, color: (ONLINE && PROF.color) || "#e0302a" };
+  var SCHOOL_DEF = (window.SolSchoolTheme && ACC && SolSchoolTheme.defaults[ACC.school]) || {};
+  var SCHOOL = { name: SCHOOL_NAME_H, color: (ONLINE && (PROF.color || SCHOOL_DEF.color)) || "#e0302a" };
   var TH = (ONLINE || DEMO) ? solTheme(PROF) : null;
   if (ONLINE || DEMO) { $("tmUs").textContent = SCHOOL_NAME_H; if (!IS_HOME) { STADIUM = drawnStadium(/^#[0-9a-f]{6}$/i.test(SCHOOL.color || "") ? SCHOOL.color : "#3a7bd5"); $("fvStadium").textContent = "Field view"; renderAll() } }
   if (TH) { var lift = function (h, t) { var n = parseInt(h.slice(1), 16), m = function (v) { return Math.round(v + (255 - v) * t) }; return "#" + [m(n >> 16), m((n >> 8) & 255), m(n & 255)].map(function (v) { return v.toString(16).padStart(2, "0") }).join("") };
     var hi = TH.on === "#ffffff" ? lift(TH.c1, .45) : TH.c1, hv = $("v-home").style; hv.setProperty("--hi", hi); hv.setProperty("--ice", hi); document.documentElement.style.setProperty("--school-hi", hi); document.documentElement.style.setProperty("--on-hi", "#0b0c0f"); document.querySelector("header").style.borderBottomColor = TH.c1 }
+  // the school profile can change on another device (new colors, logo): pick it up quietly and keep this login's copy fresh
+  if (ONLINE && ACC && ACC.school) solToken().then(function (t) { return fetch(solSchoolBase() + "/profile.json?auth=" + t) }).then(function (r) { return r.ok ? r.json() : null }).then(function (p) {
+    if (!p || typeof p !== "object" || JSON.stringify(p) === JSON.stringify(PROF)) return;
+    var a = authGet(); if (!a) return; a.profile = p; authSet(a); solTheme(p);
+  }, function () {});
   // ---------- invite coaches: a one-time join link for this school ----------
   if (ONLINE && ACC && ACC.school && !LOCK.on) (function () {
     $("invPanel").hidden = false;
     var base = SOL_DB, mine = function () { return solToken().then(function (t) { return "?auth=" + encodeURIComponent(t) }) };
-    var linkOf = function (c) { return location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html#join=" + c };
-    function draw(L) {
-      var ks = Object.keys(L || {}).filter(function (k) { return L[k] && !L[k].used && Date.now() - (L[k].at || 0) < 14 * 864e5 }).sort(function (a, b) { return L[b].at - L[a].at });
-      var used = Object.keys(L || {}).filter(function (k) { return L[k] && L[k].used });
-      $("invOut").innerHTML = (ks.length ? ks.map(function (k) { return "<div class='invrow'><input readonly value='" + esc(linkOf(k)) + "' aria-label='Invite link' onclick='this.select()'><button class='btn' data-invcopy='" + k + "'>Copy</button><button class='btn' data-invdel='" + k + "'>Cancel</button><small>made " + new Date(L[k].at).toLocaleDateString() + "</small></div>" }).join("") : "<p class='note' style='margin:0'>No open invites.</p>") +
-        (used.length ? "<p class='note' style='margin:6px 0 0'>" + used.length + " invite" + (used.length === 1 ? "" : "s") + " already used.</p>" : "");
-      $("invOut").querySelectorAll("[data-invcopy]").forEach(function (b) { b.addEventListener("click", function () { var u = linkOf(b.dataset.invcopy); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast("Invite link copied") }, function () { toast(u) }) }) });
+    var dir = location.origin + location.pathname.replace(/[^/]*$/, "");
+    var linkOf = function (c) { return dir + "index.html#join=" + c };
+    var schoolLink = dir + "index.html?school=" + encodeURIComponent(ACC.school);
+    // share through the phone's text/email sheet; on a computer, copy the whole message instead
+    function share(text, url, done) {
+      var msg = text + " " + url;
+      var copy = function () { (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(function () { toast("Message copied. Paste it in a text or email.") }, function () { window.prompt("Copy this and send it:", msg) }) };
+      // the share sheet only opens right after a tap; if the phone says no, fall back to copying the message
+      if (navigator.share) { navigator.share({ title: "Solutions · " + SCHOOL_NAME_H, text: text, url: url }).then(function () { done && done() }, function (e) { if (!e || e.name !== "AbortError") copy() }); return }
+      copy();
+    }
+    var inviteMsg = function (who) { return (who ? who.split(/[\s@]/)[0] + ", y" : "Y") + "ou're invited to join " + SCHOOL_NAME_H + " football on Solutions. Tap the link to make your login (it works once, for 14 days):" };
+    $("invSchoolLink").value = schoolLink;
+    $("invSchoolCopy").addEventListener("click", function () { share("Log in to " + SCHOOL_NAME_H + " on Solutions here. Bookmark it:", schoolLink) });
+    function draw(L, G) {
+      L = L || {}; G = G || {};
+      var open = Object.keys(L).filter(function (k) { return L[k] && !(G[k] && G[k].used) && Date.now() - (L[k].at || 0) < 14 * 864e5 }).sort(function (a, b) { return L[b].at - L[a].at });
+      var used = Object.keys(L).filter(function (k) { return L[k] && G[k] && G[k].used }).sort(function (a, b) { return L[b].at - L[a].at });
+      $("invOut").innerHTML = (open.length ? open.map(function (k) { return "<div class=\"invrow\"><b style=\"min-width:110px\">" + esc(L[k].for || "Coach") + "</b><input readonly value=\"" + esc(linkOf(k)) + "\" aria-label=\"Invite link\" onclick=\"this.select()\"><button class=\"btn primary\" data-invshare=\"" + k + "\">Share</button><button class=\"btn\" data-invdel=\"" + k + "\">Cancel</button><small>made " + new Date(L[k].at).toLocaleDateString() + "</small></div>" }).join("") : "<p class='note' style='margin:0'>No open invites.</p>") +
+        (used.length ? "<p class='note' style='margin:6px 0 0'>Joined: " + used.map(function (k) { return esc(L[k].for || "a coach") + " ✓" }).join(", ") + "</p>" : "");
+      $("invOut").querySelectorAll("[data-invshare]").forEach(function (b) { b.addEventListener("click", function () { var k = b.dataset.invshare; share(inviteMsg(L[k].for), linkOf(k)) }) });
       $("invOut").querySelectorAll("[data-invdel]").forEach(function (b) { b.addEventListener("click", function () { var c = b.dataset.invdel; mine().then(function (q) { return Promise.all([fetch(base + "/invites/" + c + ".json" + q, { method: "DELETE" }), fetch(solSchoolBase() + "/invites/" + c + ".json" + q, { method: "DELETE" })]) }).then(function () { toast("Invite canceled"); load() }, function () { toast("Couldn't cancel. Check the connection.") }) }) });
     }
-    function load() { mine().then(function (q) { return fetch(solSchoolBase() + "/invites.json" + q) }).then(function (r) { return r.ok ? r.json() : null }).then(draw, function () { draw(null) }) }
+    // the school's list says who each invite is for; the shared invite says whether it was used
+    function load() { mine().then(function (q) { return fetch(solSchoolBase() + "/invites.json" + q) }).then(function (r) { return r.ok ? r.json() : null }).then(function (L) {
+      var ks = Object.keys(L || {}).filter(function (k) { return Date.now() - (L[k].at || 0) < 60 * 864e5 }), G = {};
+      return Promise.all(ks.map(function (k) { return fetch(base + "/invites/" + k + ".json").then(function (r) { return r.ok ? r.json() : null }).then(function (g) { if (g) G[k] = g }, function () {}) })).then(function () { draw(L, G) });
+    }).catch(function () { draw(null) }) }
     $("invNew").addEventListener("click", function () {
+      var who = $("invFor").value.trim().slice(0, 80);
       var c = ""; var A = "abcdefghjkmnpqrstuvwxyz23456789", R = new Uint32Array(24); crypto.getRandomValues(R); R.forEach(function (x) { c += A[x % A.length] });
+      var th = window.SolSchoolTheme ? SolSchoolTheme.pick(ACC, PROF) : null;
       var inv = { school: ACC.school, by: ACC.uid, at: Date.now(), name: SCHOOL_NAME_H };
+      if (th) { inv.color = th.c1; inv.color2 = th.c2 }
       mine().then(function (q) {
-        return fetch(base + "/invites/" + c + ".json" + q, { method: "PUT", body: JSON.stringify(inv) }).then(function (r) { if (!r.ok) throw r.status; return fetch(solSchoolBase() + "/invites/" + c + ".json" + q, { method: "PUT", body: JSON.stringify({ at: inv.at, by: ACC.uid }) }) });
-      }).then(function () { var u = linkOf(c); if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { toast("Invite link made and copied") }, function () { toast("Invite link made") }); else toast("Invite link made"); load() },
+        return fetch(base + "/invites/" + c + ".json" + q, { method: "PUT", body: JSON.stringify(inv) }).then(function (r) { if (!r.ok) throw r.status; return fetch(solSchoolBase() + "/invites/" + c + ".json" + q, { method: "PUT", body: JSON.stringify({ at: inv.at, by: ACC.uid, for: who || null }) }) });
+      }).then(function () { $("invFor").value = ""; load(); share(inviteMsg(who), linkOf(c)) },
         function (e) { toast(e === 401 || e === 403 ? "Invites need the new database rules turned on first (see the note from Solutions)." : "Couldn't make an invite. Check the connection.") });
     });
     load();
   })();
   if (ONLINE) {
-    $("profPanel").hidden = false; $("pfColor2").value = /^#[0-9a-f]{6}$/i.test(PROF.color2 || "") ? PROF.color2 : "#ffffff"; $("pfName").value = SCHOOL_NAME_H; $("pfMascot").value = PROF.mascot || ""; $("pfColor").value = /^#[0-9a-f]{6}$/i.test(SCHOOL.color) ? SCHOOL.color : "#e0302a"; $("pfPrev").src = PROF.logo || ""; $("pfWho").textContent = (ACC.email || "") + " · school " + ACC.school;
+    $("profPanel").hidden = false; $("pfColor2").value = /^#[0-9a-f]{6}$/i.test(PROF.color2 || "") ? PROF.color2 : (SCHOOL_DEF.color2 || "#ffffff"); $("pfSol").checked = !!PROF.solColors; $("pfName").value = SCHOOL_NAME_H; $("pfMascot").value = PROF.mascot || ""; $("pfColor").value = /^#[0-9a-f]{6}$/i.test(SCHOOL.color) ? SCHOOL.color : "#e0302a"; $("pfPrev").src = PROF.logo || ""; $("pfWho").textContent = (ACC.email || "") + " · school " + ACC.school;
     var newLogo = null;
     $("pfLogo").addEventListener("change", function () { var f = this.files[0]; if (!f) return; var img = new Image(), rd = new FileReader();
       rd.onload = function () { img.onload = function () { var c = document.createElement("canvas"), h = 160, w = Math.round(img.width * h / img.height); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h); newLogo = c.toDataURL("image/png"); $("pfPrev").src = newLogo; logoColors(c) }; img.src = rd.result }; rd.readAsDataURL(f) });
@@ -5230,11 +5258,16 @@
       picks.forEach(function (x) { var h = hex(x); ["Primary", "Second"].forEach(function (lab, j) { var b = document.createElement("button"); b.className = "btn"; b.style.cssText = "font-size:12px;padding:4px 8px;display:inline-flex;gap:6px;align-items:center"; b.innerHTML = "<i style='width:18px;height:18px;border-radius:4px;background:" + h + ";display:inline-block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)'></i>" + lab; b.addEventListener("click", function () { $(j ? "pfColor2" : "pfColor").value = h; previewTheme() }); box.appendChild(b) }) });
       previewTheme(); toast("Colors pulled from the logo. Tap Save profile to keep them.");
     }
-    function previewTheme() { solTheme({ color: $("pfColor").value, color2: $("pfColor2").value }) }
-    $("pfColor").addEventListener("input", previewTheme); $("pfColor2").addEventListener("input", previewTheme);
+    function previewTheme() { solTheme({ color: $("pfColor").value, color2: $("pfColor2").value, solColors: $("pfSol").checked }) }
+    $("pfColor").addEventListener("input", previewTheme); $("pfColor2").addEventListener("input", previewTheme); $("pfSol").addEventListener("change", previewTheme);
+    // Reset: back to the school's starting colors (or the last saved ones if it has no starting colors)
+    $("pfReset").addEventListener("click", function () { $("pfColor").value = SCHOOL_DEF.color || (/^#[0-9a-f]{6}$/i.test(PROF.color || "") ? PROF.color : "#e0302a"); $("pfColor2").value = SCHOOL_DEF.color2 || (/^#[0-9a-f]{6}$/i.test(PROF.color2 || "") ? PROF.color2 : "#ffffff"); $("pfSol").checked = false; previewTheme(); toast("Colors reset. Tap Save profile to keep them.") });
     $("pfSave").addEventListener("click", function () {
-      var prof = { name: $("pfName").value.trim() || SCHOOL_NAME_H, mascot: $("pfMascot").value.trim() || null, color: $("pfColor").value, color2: $("pfColor2").value, logo: newLogo || PROF.logo || null };
-      solToken().then(function (t) { return fetch(solSchoolBase() + "/profile.json?auth=" + t, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(prof) }) }).then(function (r) { if (!r.ok) throw 0; var a = authGet(); a.profile = prof; authSet(a); toast("Profile saved. Reloading…"); setTimeout(function () { location.reload() }, 700) }, function () { toast("Couldn't save the profile") });
+      var prof = { name: $("pfName").value.trim() || SCHOOL_NAME_H, mascot: $("pfMascot").value.trim() || null, color: $("pfColor").value, color2: $("pfColor2").value, solColors: $("pfSol").checked || null, logo: newLogo || PROF.logo || null };
+      solToken().then(function (t) { return fetch(solSchoolBase() + "/profile.json?auth=" + t, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(prof) }).then(function (r) {
+        // public copy (name, colors, logo) so the school's own link can show its login page in its colors; skipped quietly until the rule is on
+        if (r.ok) fetch(SOL_DB + "/pub/" + encodeURIComponent(ACC.school) + ".json?auth=" + t, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: prof.name, mascot: prof.mascot, color: prof.color, color2: prof.color2, solColors: prof.solColors, logo: prof.logo }) }).catch(function () {});
+        return r }) }).then(function (r) { if (!r.ok) throw 0; var a = authGet(); a.profile = prof; authSet(a); toast("Profile saved. Reloading…"); setTimeout(function () { location.reload() }, 700) }, function () { toast("Couldn't save the profile") });
     });
   }
   // the school's season list lives with the school, so every staff login sees the same games

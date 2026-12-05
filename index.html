@@ -58,7 +58,8 @@ a { color: var(--ice) }
 .nav .acts .btn { white-space: nowrap }
 @media (max-width: 560px) { .nav .wrap { gap: 10px } .nav .acts { gap: 6px } .nav .acts .btn { padding: 8px 10px; font-size: 12px; letter-spacing: .02em } .nav .acts:has(#dashBtn:not([hidden])) #loginBtn { display: none } }
 .btn { font-family: var(--f-cond); font-weight: 700; font-size: 17px; letter-spacing: .08em; text-transform: uppercase; padding: 11px 20px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap }
-.btn.pri { background: var(--ice); border-color: var(--ice); color: #1A1F22 }
+.btn.pri { background: var(--ice); border-color: var(--ice); color: var(--on-ice, #1A1F22) }
+.sch-hd { display: flex; gap: 10px; align-items: center; margin: 0 0 6px } .sch-hd img { height: 44px; width: auto } .sch-hd b { font-size: 18px }
 .btn:hover { border-color: var(--ice) }
 .btn:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px }
 .acts { display: flex; gap: 10px }
@@ -241,6 +242,7 @@ footer .wrap { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; j
 
 <div class="modal" id="joinModal" hidden role="dialog" aria-modal="true" aria-labelledby="jnT">
   <div class="mbox">
+    <div class="sch-hd" id="jnSchool" hidden><img id="jnSchLogo" alt=""><b id="jnSchName"></b></div>
     <h3 id="jnT">Join your staff on Solutions</h3>
     <p id="jnLead">Checking your invite…</p>
     <form id="joinForm" novalidate hidden>
@@ -256,6 +258,7 @@ footer .wrap { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; j
 <div class="modal" id="loginModal" hidden role="dialog" aria-modal="true" aria-labelledby="lgT">
   <div class="mbox">
     <svg viewBox="0 0 96 96" width="44" height="44" aria-hidden="true"><g fill="#d9dee5"><rect x="16" y="32" width="26" height="9" rx="1"/><rect x="54" y="32" width="26" height="9" rx="1"/><rect x="16" y="56" width="26" height="9" rx="1"/><rect x="54" y="56" width="26" height="9" rx="1"/></g><rect x="45" y="12" width="6" height="72" rx="1" fill="#6EC926"/></svg>
+    <div class="sch-hd" id="lgSchool" hidden><img id="lgSchLogo" alt=""><b id="lgSchName"></b></div>
     <h3 id="lgT">Coach log in</h3>
     <p>Use the email and password your program was given.</p>
     <form id="loginForm" novalidate>
@@ -334,7 +337,20 @@ window.SOL_CONFIG = {"db": "https://cardinal-booth-default-rtdb.firebaseio.com",
 
   $("yr").textContent = new Date().getFullYear();
   var a = authGet(); if (a && a.school) { $("dashBtn").hidden = false; $("loginBtn").textContent = "Switch account" }
+  // a school's own link (index.html?school=slug) and invite links show that school's name, logo and colors
+  function schoolLook(p, box) {
+    if (!p) return; var ok = function (h) { return /^#[0-9a-f]{6}$/i.test(h || "") };
+    if (ok(p.color) && !p.solColors) { var n = parseInt(p.color.slice(1), 16), L = (.299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255)) / 255, r = document.documentElement.style;
+      r.setProperty("--ice", p.color); r.setProperty("--ice2", p.color); r.setProperty("--on-ice", L > .6 ? "#1A1F22" : "#ffffff") }
+    if (box && p.name) { $(box + "SchName").textContent = p.name; if (p.logo) $(box + "SchLogo").src = p.logo; else $(box + "SchLogo").hidden = true; $(box + "School").hidden = false }
+  }
   function openLogin() { $("loginModal").hidden = false; $("lgMsg").textContent = ""; setTimeout(function () { $("lgEmail").focus() }, 30) }
+  (function () {
+    var m = /[?&]school=([a-z0-9-]{1,60})\b/.exec(location.search); if (!m || /^#join=/.test(location.hash)) return;
+    var slug = m[1]; openLogin();
+    var a0 = authGet(); if (a0 && a0.school === slug) { $("lgMsg").className = "msg ok"; $("lgMsg").innerHTML = "You're already logged in. <a href='app.html'>Open your dashboard</a>" }
+    fetch(SOL_DB + "/pub/" + slug + ".json").then(function (r) { return r.ok ? r.json() : null }).then(function (p) { schoolLook(p, "lg") }, function () {});
+  })();
   $("loginBtn").addEventListener("click", openLogin); $("loginBtn2").addEventListener("click", openLogin);
   $("lgCancel").addEventListener("click", function () { $("loginModal").hidden = true });
   if (location.hash === "#login") openLogin();
@@ -367,6 +383,7 @@ window.SOL_CONFIG = {"db": "https://cardinal-booth-default-rtdb.firebaseio.com",
       if (!x || !x.school) { lead.textContent = "This invite link isn't valid or was canceled. Ask your coach for a new one."; return }
       if (x.used) { lead.textContent = "This invite link was already used. Ask your coach for a new one."; return }
       if (Date.now() - (x.at || 0) > 14 * 864e5) { lead.textContent = "This invite link expired. Ask your coach for a new one."; return }
+      schoolLook({ name: x.name, color: x.color }, "jn"); fetch(SOL_DB + "/pub/" + encodeURIComponent(x.school) + ".json").then(function (r) { return r.ok ? r.json() : null }).then(function (p) { if (p && p.logo) { $("jnSchLogo").src = p.logo; $("jnSchLogo").hidden = false } }, function () {});
       inv = x; lead.textContent = "You're invited to join " + (x.name || "your school") + "'s staff. Make your login below."; $("joinForm").hidden = false; setTimeout(function () { $("jnEmail").focus() }, 30);
     }, function () { lead.textContent = "Couldn't check the invite. Check the connection and reload." });
     $("joinForm").addEventListener("submit", function (e) {

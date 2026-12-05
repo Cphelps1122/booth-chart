@@ -1,12 +1,12 @@
 <!doctype html>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="theme.js?v=20261205t"></script>
 <title>Play Tracking</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
 /* Play Tracking: watch a game clip with the automatic player trails drawn over it.
    Reads only: games/<code>/clips + snaps (from the chart) and tracking + trackdata (from the GitHub job). Writes nothing. */
-:root { --bg: #1A1F22; --panel: #22282C; --panel2: #1E2326; --line: #3A4348; --ink: #EDF1EE; --muted: #A3ADA6; --green: #6EC926; --gold: #f2c14e; --bad: #ef5a5a; --f-display: "Saira Condensed", "Arial Narrow", sans-serif; --f-body: "Barlow", system-ui, sans-serif; color-scheme: dark }
+:root { --bg: #1A1F22; --panel: #22282C; --panel2: #1E2326; --line: #3A4348; --ink: #EDF1EE; --muted: #A3ADA6; --green: var(--brand,#6EC926); --gold: #f2c14e; --bad: #ef5a5a; --f-display: "Saira Condensed", "Arial Narrow", sans-serif; --f-body: "Barlow", system-ui, sans-serif; color-scheme: dark }
 * { box-sizing: border-box } [hidden] { display: none !important }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--f-body); padding: 12px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)) }
 .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 12px; min-width: 0 }

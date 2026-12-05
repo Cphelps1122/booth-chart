@@ -44,7 +44,7 @@ http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split
  ok(await ev(()=>window.__printed===1 && document.querySelectorAll('#pages .skpage').length>4),'Print game packet prints the scout and the card together');
  ok(await ev(()=>document.querySelectorAll('#chkList li')[4].className==='ok'),'the checklist ticks Game packet printed');
  // reports, styles, position views
- ok(await ev(()=>document.querySelectorAll('#wkFolder [data-rsel] option').length===4 && document.querySelectorAll('#wkFolder [data-ssel] > option').length===4 && document.querySelectorAll('#wkFolder [data-ssel] optgroup option').length===13 && !document.querySelector('#wkFolder [data-psel]')),'opponent folder: 4 reports, 4 looks (13 more tucked away), position not on the report');
+ ok(await ev(()=>document.querySelectorAll('#wkFolder [data-rsel] option').length===4 && document.querySelectorAll('#wkFolder [data-ssel] > option').length===4 && document.querySelectorAll('#wkFolder [data-ssel] optgroup option').length===13 && document.querySelectorAll('#wkFolder [data-psel] option').length===9),'opponent folder: 4 reports, 4 looks (13 more tucked away), 9 positions');
  ok(await ev(()=>document.getElementById('posSel').value==='all' && /All \(no position\)/.test(document.querySelector('#posSel option').textContent)),'position is set in Settings and starts on All (no position)');
  for (const r of ['summary']) { await p.selectOption('#wkFolder [data-rsel]',r); await wait(250); ok(await ev(()=>!document.querySelector('#wkFolder [data-prev] .empty') && document.querySelectorAll('#wkFolder [data-prev] .skfsec, #wkFolder [data-prev] .skpage').length>0),'new report builds: '+r) }
  await p.selectOption('#wkFolder [data-rsel]','summary'); await wait(300); ok(await ev(()=>!document.querySelector('#wkFolder [data-gwrap]').hidden && document.querySelectorAll('#wkFolder [data-gsel] option').length>=2),'game summary lets you pick the game');
@@ -55,6 +55,10 @@ http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split
  await p.selectOption('#wkFolder [data-ssel]','classic'); await p.selectOption('#wkFolder [data-rsel]','opp'); await ev(()=>{const x=document.getElementById('posSel');x.value='rb';x.dispatchEvent(new Event('change',{bubbles:true}))}); await wait(300);
  ok(await ev(()=>/RB view/.test(document.querySelector('#wkFolder .skflow').textContent) && !!document.querySelector('#wkFolder .skrest')),'RB view leads with the run game and folds the rest under Everything else');
  await ev(()=>{const x=document.getElementById('posSel');x.value='all';x.dispatchEvent(new Event('change',{bubbles:true}))}); await wait(300);
+ ok(await ev(()=>document.querySelector('#wkFolder [data-psel]').value==='all'),'the report and Settings position pickers stay in sync');
+ await p.selectOption('#wkFolder [data-psel]','wr'); await wait(300);
+ ok(await ev(()=>/WR \/ TE view/.test(document.querySelector('#wkFolder .skflow').textContent) && document.getElementById('posSel').value==='wr'),'picking WR / TE above the report switches the view and Settings follows');
+ await p.selectOption('#wkFolder [data-psel]','all'); await wait(300);
  ok(await ev(()=>!document.querySelector('#wkFolder .skrest')),'All (no position) shows the whole report');
  await ev(()=>document.querySelector('#wkFolder [data-present]').click()); await wait(400);
  ok(await ev(()=>!!document.querySelector('.skpresent') && /1 \//.test(document.querySelector('.skp-n').textContent)),'Present opens the report full screen, one section at a time');

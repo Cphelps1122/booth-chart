@@ -20,7 +20,7 @@
   function count(list, f) { var m = {}; list.forEach(function (r) { var k = f(r); if (k == null || k === "") return; m[k] = (m[k] || 0) + 1 }); return Object.keys(m).map(function (k) { return [k, m[k]] }).sort(function (a, b) { return b[1] - a[1] }) }
   function top(list, f) { var c = count(list, f); return c.length ? c[0] : null }
   function concept(r) { return isRun(r) ? r.runC : isPass(r) ? r.passC : null }
-  function look(r) { var v = r.cov || r.shell || null; if (v == null) return null; v = String(v).trim(); return /^\d$/.test(v) ? "Cover " + v : v }
+  function look(r) { var v = r.cov || r.shell || null; if (v == null) return null; v = String(v).trim(); return /^\d$/.test(v) ? "Cover " + v : v === "MFC" ? "1-high" : v === "MFO" ? "2-high" : v }
   function blitzed(r) { return r.blitz != null && !/^(no|none|0|-)$/i.test(String(r.blitz)) }
   // a block that SK.flow / SK.paginate already understand: head html + row html list
   function tbl(head, rows, cls) {
@@ -89,9 +89,70 @@
     out.push(line(pct(O.filter(expl).length, O.length) + "% of our plays go for 10+ (runs) or 15+ (passes)", O.length, "Explosive plays"));
     return out;
   }
-  function quickHTML(lines) { return "<ol class='skquick'>" + lines.map(function (l, i) { return "<li class='mv-pop' style='--d:" + i * 70 + "ms'" + (l.sec ? " data-sec='" + esc(l.sec) + "'" : "") + "><span>" + esc(l.t) + "</span><small>" + l.n + " plays" + (l.n < 10 ? " · small sample" : "") + (l.sec ? " · details ›" : "") + "</small></li>" }).join("") + "</ol>" }
+  // position Quick looks: the same plays, read for what that coach needs
+  function sr(L, f) { var P = L.filter(f || function () { return true }); return [pct(P.filter(eff).length, P.length), P.length] }
+  function shortY(r) { return (r.dn === 3 || r.dn === 4) && r.dist <= 2 }
+  function quickPos(c, pos) {
+    var self = c.side === "self", out = [], D = (self ? c.ours : c.their).filter(rp), O = (c.theirO || []).filter(rp), K = (self ? c.oursAll : c.theirAll || []).filter(function (r) { return r.odk === "K" });
+    function add(t, n, sec) { if (n) out.push(line(t, n, sec)) }
+    function lookOn(P, lab, sec) { var Q = P.filter(look), t = top(Q, look); if (t && Q.length >= 5) add(lab + ": " + t[0] + " " + pct(t[1], Q.length) + "%", Q.length, sec) }
+    if (pos === "st") { if (!K.length) return [line("No kicking plays (K) in this film", 0, null)]; var g = count(K, function (r) { return String(r.ptRaw || "Kick").toUpperCase() }); g.slice(0, 4).forEach(function (x) { var P = K.filter(function (r) { return String(r.ptRaw || "Kick").toUpperCase() === x[0] }), w = P.filter(function (r) { return r.gain != null }); add(x[0] + ": " + x[1] + " plays" + (w.length ? ", " + r1(w.reduce(function (a, r) { return a + r.gain }, 0) / w.length) + " yds avg" : ""), x[1], "Special teams") }); var hs = top(K, function (r) { return HASH[r.hash] }); if (hs) add("Most kicks from the " + hs[0] + " (" + pct(hs[1], K.length) + "%)", K.length, "Special teams"); return out }
+    if (!self && (pos === "dl" || pos === "db")) {
+      if (!O.length) return [line("No offensive (O) plays of theirs in this film. Add film of their offense.", 0, null)];
+      add("They run " + pct(O.filter(isRun).length, O.length) + "% of the time", O.length, "Formation");
+      var f = count(O, function (r) { return r.form }).slice(0, 2); f.forEach(function (x) { var P = O.filter(function (r) { return r.form === x[0] }); add(x[0] + ": " + pct(P.filter(isRun).length, P.length) + "% run" + (top(P, concept) ? ", top play " + top(P, concept)[0] : ""), P.length, "Formation") });
+      var t3 = O.filter(function (r) { return r.dn === 3 }); if (t3.length >= 6) add("3rd down: " + pct(t3.filter(isPass).length, t3.length) + "% pass", t3.length, "Formation");
+      if (pos === "dl") { var rc = top(O.filter(isRun), concept); if (rc) add("Top run: " + rc[0] + " (" + rc[1] + ")", O.filter(isRun).length, "Formation"); var cr = top(O.filter(isRun), function (r) { return r.car }); if (cr && cr[1] / O.filter(isRun).length >= .15) add("Main ball carrier: " + cr[0] + " (" + pct(cr[1], O.filter(isRun).length) + "% of runs)", O.filter(isRun).length, "Personnel"); var rh = top(O.filter(isRun), function (r) { return HASH[r.hash] }); if (rh) add("Runs come most from the " + rh[0], O.filter(isRun).length, "Formation") }
+      else { var pc = top(O.filter(isPass), concept); if (pc) add("Top pass: " + pc[0] + " (" + pc[1] + ")", O.filter(isPass).length, "Formation"); var tg = top(O.filter(isPass), function (r) { return r.tgt }); if (tg && tg[1] / O.filter(isPass).length >= .12) add("Top target: " + tg[0] + " (" + pct(tg[1], O.filter(isPass).length) + "% of throws)", O.filter(isPass).length, "Personnel"); var ex = O.filter(function (r) { return isPass(r) && expl(r) }).length; add(ex + " pass plays of 15+ yards", O.filter(isPass).length, "Formation") }
+      return out;
+    }
+    if (!D.length) return out;
+    var R = D.filter(isRun), P = D.filter(isPass);
+    if (pos === "rb") {
+      var a = sr(R); add((self ? "Our runs work " : "Runs work against them ") + a[0] + "% of the time", a[1], self ? "R/P totals by down" : "Defense by game");
+      var bh = bestBy(R, function (r) { return HASH[r.hash] }, eff)[0]; if (bh) add("Best from the " + bh[0] + " (" + bh[1] + "%)", bh[2], self ? "Play calling by hash" : "Hash, field zone");
+      var bz = bestBy(R, zone, eff)[0]; if (bz) add("Best in the " + bz[0].toLowerCase() + " (" + bz[1] + "%)", bz[2], self ? "Red zone" : "Hash, field zone");
+      var bc = bestBy(R, concept, eff, 6)[0]; if (bc) add("Best run: " + bc[0] + " (" + bc[1] + "%)", bc[2], self ? "Efficiency report" : "What hurts them");
+      var sy = sr(R, shortY); add("Short yardage runs (3rd/4th & 1-2): " + sy[0] + "% convert", sy[1], self ? "3rd down calls" : "Defense by down");
+      if (!self) { var fr = top(R, function (r) { return r.front }); if (fr) add("Most common front vs runs: " + fr[0], R.filter(function (r) { return r.front }).length, "Defense by formation") }
+      var ng = R.filter(function (r) { return (r.gain || 0) < 0 }).length; add(pct(ng, R.length) + "% of runs lose yards", R.length, self ? "Negative runs" : "Defense by game");
+    } else if (pos === "ol") {
+      var fr2 = top(D, function (r) { return r.front }); if (fr2) add("Base front: " + fr2[0] + " " + pct(fr2[1], D.filter(function (r) { return r.front }).length) + "%", D.filter(function (r) { return r.front }).length, "Defense by down");
+      var sf = top(D.filter(shortY), function (r) { return r.front }); if (sf) add("Short yardage front: " + sf[0], D.filter(shortY).length, "Defense by down");
+      var bl = D.filter(function (r) { return r.blitz != null }); if (bl.length >= 8) { add("Pressure on " + pct(bl.filter(blitzed).length, bl.length) + "% of snaps", bl.length, "Blitz report"); var bw = bestBy(bl, dnb, blitzed, 6)[0]; if (bw && bw[1] >= 25) add("Most pressure on " + bw[0] + " (" + bw[1] + "%)", bw[2], "Blitz report"); var bh2 = bestBy(bl, function (r) { return HASH[r.hash] }, blitzed, 6)[0]; if (bh2 && bh2[1] >= 25) add("Blitz most from the " + bh2[0] + " (" + bh2[1] + "%)", bh2[2], "Blitz report") }
+      var ng2 = R.filter(function (r) { return (r.gain || 0) < 0 }).length; add(pct(ng2, R.length) + "% of runs lose yards", R.length, self ? "Negative runs" : "Defense by game");
+      var sy2 = sr(R, shortY); add("Short yardage runs convert " + sy2[0] + "%", sy2[1], self ? "3rd down calls" : "Defense by down");
+      if (self) { var sk = P.filter(function (r) { return /sack/i.test(r.resRaw || r.res || "") }).length; add(sk + " sacks on " + P.length + " passes", P.length, "Negative runs") }
+    } else if (pos === "wr") {
+      lookOn(P.length ? D : D, "Base coverage", "Defense by down"); lookOn(D.filter(function (r) { return r.dn === 3 && r.dist >= 7 }), "3rd & long coverage", "Defense by down"); lookOn(D.filter(function (r) { return zone(r) === "Red zone" }), "Red zone coverage", "Hash, field zone");
+      var p0 = sr(P); add((self ? "Our passes work " : "Passes work against them ") + p0[0] + "%", p0[1], self ? "R/P totals by down" : "Defense by game");
+      var bp = bestBy(P, concept, eff, 5)[0]; if (bp) add("Best pass: " + bp[0] + " (" + bp[1] + "%)", bp[2], self ? "Efficiency report" : "What hurts them");
+      var hi = bestBy(D.filter(function (r) { return r.shell }), function (r) { return r.shell }, isPass, 6); if (hi.length >= 2) add("Shells: " + hi.slice(0, 2).map(function (x) { return ({ MFC: "1-high", MFO: "2-high", "0": "zero" }[x[0]] || x[0]) + " (" + x[2] + ")" }).join(", "), D.filter(function (r) { return r.shell }).length, "Defense by down");
+      if (self) { var tg2 = top(P, function (r) { return r.tgt }); if (tg2 && tg2[1] / P.length >= .12) add("Top target: " + tg2[0] + " (" + pct(tg2[1], P.length) + "% of throws)", P.length, "Explosive plays") }
+      add(P.filter(expl).length + " pass plays of 15+ yards", P.length, self ? "Explosive plays" : "Defense by game");
+    } else if (pos === "qb") {
+      lookOn(D, "Base coverage", "Defense by down"); lookOn(D.filter(function (r) { return r.dn === 3 && r.dist >= 4 && r.dist <= 6 }), "3rd & medium", "Defense by down"); lookOn(D.filter(function (r) { return r.dn === 3 && r.dist >= 7 }), "3rd & long", "Defense by down");
+      var bl2 = D.filter(function (r) { return r.blitz != null }); if (bl2.length >= 8) add("Pressure on " + pct(bl2.filter(blitzed).length, bl2.length) + "% of snaps", bl2.length, "Blitz report");
+      var p1 = sr(P); add((self ? "Our passes work " : "Passes work against them ") + p1[0] + "%", p1[1], self ? "R/P totals by down" : "Defense by game");
+      var bp2 = bestBy(P, concept, eff, 5)[0]; if (bp2) add("Best pass: " + bp2[0] + " (" + bp2[1] + "%)", bp2[2], self ? "Efficiency report" : "What hurts them");
+      var t3 = D.filter(function (r) { return r.dn === 3 }); if (t3.length >= 8) add("3rd down: " + pct(t3.filter(function (r) { return r.gain >= r.dist }).length, t3.length) + "% converted", t3.length, self ? "3rd down calls" : "Defense by down");
+      if (self) { var it = P.filter(function (r) { return /intercept/i.test(r.resRaw || r.res || "") }).length; add(it + " interceptions on " + P.length + " passes", P.length, "Explosive plays") }
+    } else if (pos === "hc") {
+      var base = self ? quickSelf(c) : quickOpp(c); out = base.slice(0, 4);
+      var t4 = D.filter(function (r) { return r.dn === 4 }); if (t4.length >= 3) add("4th down: " + pct(t4.filter(function (r) { return r.gain >= r.dist }).length, t4.length) + "% converted", t4.length, self ? "3rd down calls" : "Defense by down");
+      var rz = D.filter(function (r) { return zone(r) === "Red zone" }); if (rz.length >= 6) add("Red zone: " + rz.filter(function (r) { return r.td }).length + " TDs on " + rz.length + " plays", rz.length, self ? "Red zone" : "Hash, field zone");
+      add(D.filter(function (r) { return /intercept|fumble/i.test(r.resRaw || r.res || "") }).length + " turnovers in this film", D.length, self ? "Drive results" : "Defense by game");
+    } else if (pos === "dl" || pos === "db") return self ? quickSelf(c) : out;
+    // thin film for this position: say what's missing, then fill with the general look
+    if (out.length < 4) { var miss = { ol: "fronts and blitzes", qb: "coverage and blitzes", wr: "coverage and targets", rb: "fronts" }[pos]; if (miss) out.push(line("Not tagged much in this film: " + miss + ". Tagging them in Hudl adds more here.", 0, null)); var gen = self ? quickSelf(c) : quickOpp(c), have = out.map(function (l) { return l.t }); gen.forEach(function (l) { if (out.length < 6 && have.indexOf(l.t) < 0) out.push(l) }) }
+    return out;
+  }
+  function quickHTML(lines) { return "<ol class='skquick'>" + lines.map(function (l, i) { return "<li class='mv-pop' style='--d:" + i * 70 + "ms'" + (l.sec ? " data-sec='" + esc(l.sec) + "'" : "") + "><span>" + esc(l.t) + "</span><small>" + (l.n ? l.n + " plays" + (l.n < 10 ? " · small sample" : "") : "tip") + (l.sec ? " · details ›" : "") + "</small></li>" }).join("") + "</ol>" }
   var REPORTS = {
-    quick: { name: "Quick look", who: "both", build: function (c) { var L = c.side === "self" ? quickSelf(c) : quickOpp(c); if (!L.length) return null; return [{ title: "Quick look", blocks: [quickHTML(L)], quick: 1 }] } },
+    quick: { name: "Quick look", who: "both", build: function (c) {
+      var pos = c.pos && c.pos !== "all" ? c.pos : null, L = pos ? quickPos(c, pos) : [], P0 = pos ? POS.filter(function (p) { return p.id === pos })[0] : null;
+      if (!L.length) L = c.side === "self" ? quickSelf(c) : quickOpp(c); if (!L.length) return null;
+      return [{ title: "Quick look", blocks: [(P0 ? "<p class='sknote'><b>" + esc(P0.name) + "</b> · the top things for your position</p>" : "") + quickHTML(L)], quick: 1 }] } },
     matchup: { name: "Call sheet matchup", who: "opp", build: function (c) {
       var D = c.their.filter(rp), O = (c.ours || []).filter(rp), by = sit(D), ob = sit(O), keys = DNS.concat(["Red zone", "Backed up"]).filter(function (k) { return by[k] && by[k].length >= 3 });
       if (!keys.length) return null;

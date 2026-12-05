@@ -212,7 +212,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="toast" id="toast" hidden></div>
 
 <script src="scoutkit.js?v=20261203r"></script>
-<script src="viz.js?v=20261204g"></script>
+<script src="viz.js?v=20261205a"></script>
 <script>window.SOL_CONFIG = window.SOL_CONFIG || {"db": "https://cardinal-booth-default-rtdb.firebaseio.com", "apiKey": "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME"};</script>
 <script>
 (function () {
@@ -461,7 +461,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   function ctxOf(k, A, self) {
     var side = k === "self" ? "self" : "opp", all = A.hud ? subset(A.hud, A.keep, null).rows : [], live = A.liveKeep && A.liveKeep.length ? SK.load(A.liveKeep, { names: NAMES }).rows : [];
     return { side: side, their: side === "opp" && A.hud ? subset(A.hud, A.keep, "D").rows : [], theirO: side === "opp" && A.hud ? subset(A.hud, A.keep, "O").rows : [], theirAll: side === "opp" ? all : [],
-      ours: side === "self" ? ((ours(A) || {}).rows || []) : self ? self.rows : [], oursAll: side === "self" ? all.concat(live) : [], game: GAMESEL[k] };
+      ours: side === "self" ? ((ours(A) || {}).rows || []) : self ? self.rows : [], oursAll: side === "self" ? all.concat(live) : [], game: GAMESEL[k], pos: pref("pos", "all") };
   }
   function printNow(k, which) {
     var P = $("pages"); P.innerHTML = ""; var why = null;

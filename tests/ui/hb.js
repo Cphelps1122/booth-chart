@@ -58,7 +58,13 @@ http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split
  ok(await ev(()=>document.querySelector('#wkFolder [data-psel]').value==='all'),'the report and Settings position pickers stay in sync');
  await p.selectOption('#wkFolder [data-psel]','wr'); await wait(300);
  ok(await ev(()=>/WR \/ TE view/.test(document.querySelector('#wkFolder .skflow').textContent) && document.getElementById('posSel').value==='wr'),'picking WR / TE above the report switches the view and Settings follows');
+ await p.selectOption('#wkFolder [data-rsel]','quick'); await p.selectOption('#wkFolder [data-psel]','rb'); await wait(300);
+ ok(await ev(()=>/RB · the top things/.test(document.querySelector('#wkFolder .skquick').parentNode.textContent) && /runs/i.test(document.querySelector('#wkFolder .skquick li').textContent)),'the Quick look changes for an RB: it leads with the run game');
+ await p.selectOption('#wkFolder [data-psel]','dl'); await wait(300);
+ ok(await ev(()=>/They run \d+% of the time/.test(document.querySelector('#wkFolder .skquick').textContent)),'a DL / LB Quick look reads their offense');
  await p.selectOption('#wkFolder [data-psel]','all'); await wait(300);
+ ok(await ev(()=>!/the top things for your position/.test(document.querySelector('#wkFolder .skquick').parentNode.textContent)),'All (no position) gives the general Quick look');
+ await p.selectOption('#wkFolder [data-rsel]','opp'); await wait(300);
  ok(await ev(()=>!document.querySelector('#wkFolder .skrest')),'All (no position) shows the whole report');
  await ev(()=>document.querySelector('#wkFolder [data-present]').click()); await wait(400);
  ok(await ev(()=>!!document.querySelector('.skpresent') && /1 \//.test(document.querySelector('.skp-n').textContent)),'Present opens the report full screen, one section at a time');

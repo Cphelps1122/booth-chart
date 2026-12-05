@@ -54,6 +54,9 @@ async function page(b,school,prof){ const ctx=await b.newContext({viewport:{widt
  R.db.invites[ik].used='u9'; await p.reload(); await p.waitForTimeout(2500); await p.click('#setGrp button[data-g=school]').catch(()=>{}); await p.waitForTimeout(800);
  ok(await p.evaluate(()=>/Joined: Coach Smith/.test(document.getElementById('invOut').textContent)),'a used invite moves to Joined');
  ok(p.errs.length===0,'no page errors '+p.errs.join(' | '));
+ await p.click('#snbBtn'); await p.waitForTimeout(300); await p.click("#snbPanel a[href='#addhome']"); await p.waitForTimeout(300);
+ ok(await p.evaluate(()=>{ const d=document.getElementById('a2hs'); return !!d && /Add to Home Screen/.test(d.textContent) && /Android/.test(d.textContent) }),'menu opens the Add to Home Screen steps');
+ await p.screenshot({path:OUT+'a2hs.png'}); await p.click("#a2hs [data-a=done]"); ok(!(await p.$('#a2hs')),'Got it closes it');
  console.log('3. A school that picked Solutions colors');
  p=await page(b,'anna',{name:'Anna',solColors:true}); await p.goto('http://localhost:8771/app.html'); await p.waitForTimeout(2000);
  ok((await brand(p))==='','Anna keeps the Solutions green');

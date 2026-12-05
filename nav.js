@@ -23,7 +23,8 @@
     ["Season", "every game so far", [
       ["Us: self scout & stats", "our film, self scout, season stats", "hub.html#us"],
       ["Games & schedule", "every game this season", "app.html#go=games"],
-      ["Exports & backup", "Hudl CSV, PDF", "app.html#go=export"]]],
+      ["Exports & backup", "Hudl CSV, PDF", "app.html#go=export"],
+      ["Add to Home Screen", "put Solutions on your iPad or phone", "#addhome"]]],
     ["Players", "quizzes and film study", [
       ["Player quizzes", "who took them, what they missed", "quizzes.html"]]]
   ];
@@ -103,4 +104,29 @@
   }
   window.SolNav = { draw: draw, groups: G };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw); else draw();
+})();
+// Add to Home Screen: step-by-step help for iPhone/iPad and Android, so Solutions opens like an app.
+// Pops up once on a phone or tablet that hasn't added it yet; anyone can open it again from the menu (Season > Add to Home Screen).
+(function () {
+  var KEY = "solutions-a2hs-off";
+  function standalone() { try { return navigator.standalone === true || matchMedia("(display-mode: standalone)").matches } catch (e) { return false } }
+  function kind() { var u = navigator.userAgent || ""; if (/android/i.test(u)) return "android"; if (/iphone|ipad|ipod/i.test(u) || (/macintosh/i.test(u) && navigator.maxTouchPoints > 1)) return "ios"; return "other" }
+  function open() {
+    if (document.getElementById("a2hs")) return;
+    var k = kind(), ios = "<ol><li>Open this page in <b>Safari</b> (Chrome on iPhone works too).</li><li>Tap the <b>Share</b> button (the square with the arrow up). On iPhone it's at the bottom, on iPad at the top right.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Solutions is now an icon on your Home Screen.</li></ol>",
+      and = "<ol><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Add to Home screen</b> (or <b>Install app</b>).</li><li>Tap <b>Add</b>. Solutions is now an icon on your Home Screen.</li></ol>";
+    var d = document.createElement("div"); d.id = "a2hs"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Add Solutions to your Home Screen");
+    d.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px";
+    d.innerHTML = "<div style='background:#121a22;color:#e8edf2;border:1px solid #2a3442;border-top:4px solid var(--brand,#6EC926);border-radius:14px;max-width:460px;width:100%;padding:16px 18px;font:15px/1.45 Barlow,Inter,system-ui,sans-serif;max-height:85vh;overflow:auto'>" +
+      "<b style='font-size:19px'>Put Solutions on your Home Screen</b><p style='margin:6px 0 4px;color:#a3ada6'>It opens full screen like an app, and you stay logged in.</p>" +
+      (k === "android" ? and : k === "ios" ? ios : "<p style='margin:8px 0 2px'><b>iPhone or iPad</b></p>" + ios + "<p style='margin:8px 0 2px'><b>Android</b></p>" + and) +
+      "<div style='display:flex;gap:8px;justify-content:flex-end;margin-top:8px'>" + (k === "other" ? "" : "<button type='button' data-a='later' style='font:700 14px inherit;font-family:inherit;padding:8px 14px;border-radius:8px;border:1px solid #2a3442;background:#141b24;color:#e8edf2'>Later</button>") +
+      "<button type='button' data-a='done' style='font:800 14px inherit;font-family:inherit;padding:8px 14px;border-radius:8px;border:0;background:var(--brand,#6EC926);color:var(--on-brand,#0c1117)'>Got it</button></div></div>";
+    d.addEventListener("click", function (e) { var a = e.target.dataset && e.target.dataset.a; if (e.target === d || a) { if (a === "done") try { localStorage.setItem(KEY, "1") } catch (x) {} d.remove() } });
+    document.body.appendChild(d);
+  }
+  window.SolHomeScreen = open;
+  document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[href$='#addhome']"); if (a) { e.preventDefault(); open() } }, true);
+  var auto = false; try { auto = localStorage.getItem(KEY) !== "1" && !sessionStorage.getItem(KEY) && !!localStorage.getItem("solutions-auth-v1") } catch (e) {}
+  if (auto && !standalone() && kind() !== "other" && !window.SOL_TEST) setTimeout(function () { try { sessionStorage.setItem(KEY, "1") } catch (e) {} open() }, 2500);
 })();

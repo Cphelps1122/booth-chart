@@ -64,6 +64,8 @@ http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split
  ok(await ev(()=>/They run \d+% of the time/.test(document.querySelector('#wkFolder .skquick').textContent)),'a DL / LB Quick look reads their offense');
  await p.selectOption('#wkFolder [data-psel]','all'); await wait(300);
  ok(await ev(()=>!/the top things for your position/.test(document.querySelector('#wkFolder .skquick').parentNode.textContent)),'All (no position) gives the general Quick look');
+ for (const pos of ['qb','rb','ol','wr','dl','db','st','hc']) { await p.selectOption('#wkFolder [data-rsel]','pos:'+pos); await wait(250); ok(await ev(()=>{const pv=document.querySelector('#wkFolder [data-prev]');return !pv.querySelector('.empty') && /Quick look/.test(pv.querySelector('.skfsec>h3').textContent)}),'Report list has a '+pos.toUpperCase()+' report: its own Quick look plus its sections') }
+ ok(await ev(()=>document.querySelectorAll('#wkFolder [data-rsel] optgroup[label="Position reports"] option').length===8),'Report dropdown lists 8 position reports');
  await p.selectOption('#wkFolder [data-rsel]','opp'); await wait(300);
  ok(await ev(()=>!document.querySelector('#wkFolder .skrest')),'All (no position) shows the whole report');
  await ev(()=>document.querySelector('#wkFolder [data-present]').click()); await wait(400);

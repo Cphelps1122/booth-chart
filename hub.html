@@ -212,7 +212,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="toast" id="toast" hidden></div>
 
 <script src="scoutkit.js?v=20261203r"></script>
-<script src="viz.js?v=20261205a"></script>
+<script src="viz.js?v=20261205b"></script>
 <script>window.SOL_CONFIG = window.SOL_CONFIG || {"db": "https://cardinal-booth-default-rtdb.firebaseio.com", "apiKey": "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME"};</script>
 <script>
 (function () {
@@ -422,6 +422,21 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   // build one report into a host element; returns pages or a reason it can't
   function build(k, rep, host, mode) {
     var F0 = FOLD[k], A = analyze(F0), self = FOLD.self ? ours(analyze(FOLD.self)) : null, o = { logo: LOGO, mark: String(SCHOOL).slice(0, 10).toUpperCase(), date: dayTxt(today()) }, S, VR = [];
+    if (/^pos:/.test(rep) && window.SOLVIZ) {
+      var pid = rep.slice(4), P0 = SOLVIZ.POS.filter(function (x) { return x.id === pid })[0], full = k === "self" ? "self" : "opp", cxp = ctxOf(k, A, self);
+      if (k !== "self" && !A.hud) return "Add " + oppOf(k).opp + "'s Hudl film first.";
+      cxp.pos = pid; var Q = SOLVIZ.REPORTS.quick.build(cxp) || [], tmpH = document.createElement("div");
+      var why0 = build(k, full, tmpH, "collect"); if (why0 && !Q.length) return why0;
+      var secs = (tmpH._sections || []).filter(function (x) { return P0.re.test(x.title || "") });
+      if (pid === "dl" || pid === "db") ["formmap", "personnel", "flow"].forEach(function (x) { if (!secs.some(function (s) { return s.title === SOLVIZ.REPORTS[x].name })) { var X = SOLVIZ.REPORTS[x].build(cxp); if (X) secs = secs.concat(X) } });
+      if (pid === "st") { var SP = SOLVIZ.REPORTS.special.build(cxp); if (SP) secs = SP }
+      S = Q.concat(secs); if (!S.length) return "Not enough tagged plays for the " + P0.name + " report yet.";
+      VR = pid === "dl" || pid === "db" ? cxp.theirO : k === "self" ? cxp.ours : cxp.their;
+      Object.assign(o, { subtitle: P0.name.toUpperCase() + " REPORT" + (k === "self" ? "  |  US" : "  |  " + oppOf(k).opp.toUpperCase()), metaRight: "Built " + o.date, legend: false, code: "PR" });
+      var wrapP = document.createElement("div"); host.appendChild(wrapP);
+      if (mode === "page") { SK.paginate(S, wrapP, o); fit(host) } else SOLVIZ.render(wrapP, S, Object.assign(o, { style: pref("style", "classic"), pos: "all", color: COLOR }), { rows: VR });
+      return null;
+    }
     if (window.SOLVIZ && SOLVIZ.REPORTS[rep]) {
       var cx = ctxOf(k, A, self), R = SOLVIZ.REPORTS[rep], e0 = k === "self" ? null : oppOf(k);
       if (k !== "self" && !A.hud) return "Add " + e0.opp + "'s Hudl film first.";
@@ -441,6 +456,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         extraMeta: "<div style='display:grid;grid-template-columns:100px 1fr;gap:2px 8px'><b>Their games:</b><span>" + src.games.map(function (g, i) { return (i + 1) + ". " + esc(g.name) }).join("  ") + "</span><b>Our data:</b><span>" + (us ? us.games.length + " games" : "none yet: add our film under Us") + "</span></div>" });
     }
     if ((rep === "opp" || rep === "self") && window.SOLVIZ && mode === "read") { var cx2 = ctxOf(k, A, self); EXTRA[rep].forEach(function (x) { try { var X = SOLVIZ.REPORTS[x].build(cx2); if (X) X.forEach(function (sec) { if (!/no kicking plays|no strong tells/i.test(JSON.stringify(sec.blocks).slice(0, 400))) S.push(sec) }) } catch (e) {} }) }
+    if (mode === "collect") { if ((rep === "opp" || rep === "self") && window.SOLVIZ) { var cx3 = ctxOf(k, A, self); EXTRA[rep].forEach(function (x) { try { var X = SOLVIZ.REPORTS[x].build(cx3); if (X) X.forEach(function (sec) { S.push(sec) }) } catch (e) {} }) } host._sections = S; return null }
     if (!VR.length) { if (rep === "self") { var me2 = ours(A); VR = me2 ? me2.rows : [] } else if (A.hud) VR = subset(A.hud, A.keep, rep === "opp" ? "D" : null).rows }
     var wrap = document.createElement("div"); host.appendChild(wrap);
     if (mode === "read" && window.SOLVIZ && SK.flow) SOLVIZ.render(wrap, S, Object.assign(o, { style: pref("style", "classic"), pos: pref("pos", "all"), color: COLOR }), { rows: VR });
@@ -480,7 +496,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       "<label class='drop2' data-drop='" + k + "'><b>Add Hudl files</b><span class='note'>Excel (.xlsx) or CSV from Hudl. Drop them here or tap. Several files add together.</span><input type='file' accept='.xlsx,.csv' multiple hidden data-up='" + k + "'></label>" +
       "<div data-film='" + k + "'><p class='note'>Loading…</p></div></section>" +
       "<section class='panel'><h2>Reports</h2><div class='rctl' data-reps='" + k + "'>" +
-        "<label>Report<select data-rsel='" + k + "'>" + reps(k).map(function (r) { return "<option value='" + r[0] + "'" + ((REPSEL[k] || reps(k)[0][0]) === r[0] ? " selected" : "") + ">" + esc(r[1]) + "</option>" }).join("") + "</select></label>" +
+        "<label>Report<select data-rsel='" + k + "'>" + reps(k).map(function (r) { return "<option value='" + r[0] + "'" + ((REPSEL[k] || reps(k)[0][0]) === r[0] ? " selected" : "") + ">" + esc(r[1]) + "</option>" }).join("") +
+          "<optgroup label='Position reports'>" + (window.SOLVIZ ? SOLVIZ.POS.filter(function (x) { return x.id !== "all" }) : []).map(function (x) { return "<option value='pos:" + x.id + "'" + (REPSEL[k] === "pos:" + x.id ? " selected" : "") + ">" + esc(x.name) + " report</option>" }).join("") + "</optgroup></select></label>" +
         "<label>Look<select data-ssel='1'>" + styleOpts() + "</select></label>" +
         "<label>Position<select data-psel='1'>" + (window.SOLVIZ ? SOLVIZ.POS : []).map(function (x) { return "<option value='" + x.id + "'" + (pref("pos", "all") === x.id ? " selected" : "") + ">" + esc(x.name) + "</option>" }).join("") + "</select></label>" +
         "<label data-gwrap='" + k + "' hidden>Game<select data-gsel='" + k + "'></select></label></div>" +
@@ -571,7 +588,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   document.querySelectorAll(".htabs [role=tab]").forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.v) }) });
   // one click handler for the whole page
   document.addEventListener("click", function (ev) {
-    var q = ev.target.closest && ev.target.closest(".skquick li[data-sec]"); if (q) { var pvq = q.closest("[data-prev]"), kq = pvq.dataset.prev, full = kq === "self" ? "self" : "opp", h = hostOf(kq); REPSEL[kq] = full; var sel = h.querySelector("[data-rsel]"); if (sel) sel.value = full; drawPrev(kq, h); setTimeout(function () { var fl = h.querySelector("[data-prev] .skflow"); if (fl && !SOLVIZ.openSection(fl, q.dataset.sec)) fl.scrollIntoView({ behavior: "smooth" }) }, 60); return }
+    var q = ev.target.closest && ev.target.closest(".skquick li[data-sec]"); if (q) { var pvq = q.closest("[data-prev]"), kq = pvq.dataset.prev, full = kq === "self" ? "self" : "opp", h = hostOf(kq); if (/^pos:/.test(REPSEL[kq] || "")) { var fl0 = pvq.querySelector(".skflow"); if (fl0 && SOLVIZ.openSection(fl0, q.dataset.sec)) return } REPSEL[kq] = full; var sel = h.querySelector("[data-rsel]"); if (sel) sel.value = full; drawPrev(kq, h); setTimeout(function () { var fl = h.querySelector("[data-prev] .skflow"); if (fl && !SOLVIZ.openSection(fl, q.dataset.sec)) fl.scrollIntoView({ behavior: "smooth" }) }, 60); return }
     var t = ev.target.closest ? ev.target.closest("button,a") : null; if (!t) return;
     if (t.dataset.v2) { ev.preventDefault(); show(t.dataset.v2); return }
     if (t.dataset.open) { OPEN.opps = t.dataset.open; drawFolder(OPEN.opps, $("oppFolder")).then(function () { $("oppFolder").scrollIntoView({ behavior: "smooth" }) }); return }

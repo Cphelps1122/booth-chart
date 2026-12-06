@@ -10,6 +10,28 @@ body.gt-scrim #gtTag,body.gt-7v7 #gtTag{display:inline-block}
 #hsToggle { max-width: 100%; white-space: normal; text-align: left }
 .bkbar > span { min-width: 180px }
 @media (max-width: 560px) { .wz li { flex-wrap: wrap !important } .wz li .wzt { flex: 1 1 150px !important } }
+
+/* ---- home: greeting, tiles, section pages (one thing at a time instead of every tool at once) ---- */
+.h-greet { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px }
+.hg-badge { width: 48px; height: 48px; border-radius: 50%; flex: none; background: var(--brand, #6EC926) center/72% no-repeat; color: var(--on-brand, #0c1117); display: flex; align-items: center; justify-content: center; font: 800 22px var(--f-display) }
+.hg-badge.logo { background-color: #fff; color: transparent }
+.hg-hi { font: 800 24px var(--f-display); letter-spacing: .02em } .hg-sub { color: #9aa7b6; font-size: 14px }
+.h-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0 } @media (max-width: 760px) { .h-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.h-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 14px; border-radius: 12px; border: 1px solid #26354a; background: #141b24; color: #e8edf2; cursor: pointer; font: 600 13px Inter, system-ui, sans-serif; min-height: 104px; position: relative }
+.h-tile b { font: 800 19px var(--f-display); letter-spacing: .03em; text-transform: uppercase } .h-tile span:not(.ht-i) { color: #9aa7b6 } .h-tile .ht-i { font-size: 22px }
+.h-tile.now { border-color: var(--brand, #6EC926); box-shadow: 0 0 0 2px var(--brand, #6EC926) inset } .h-tile.now::after { content: "TODAY"; position: absolute; top: 10px; right: 10px; font: 800 11px Inter; padding: 2px 7px; border-radius: 999px; background: var(--brand, #6EC926); color: var(--on-brand, #0c1117) }
+.h-tile .ht-dot { position: absolute; top: 12px; right: 12px; width: 10px; height: 10px; border-radius: 50%; background: #e0a526 }
+.h-last { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #141b24; border: 1px solid #26354a; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px }
+.h-last .hl-t { flex: 1 1 200px } .h-last .hl-k { color: #9aa7b6; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em } .h-last .hl-s { font: 800 20px var(--f-display) }
+.h-secbar { display: none; align-items: center; gap: 12px; margin: 0 0 12px } .h-back { white-space: nowrap; font: 800 15px Inter; padding: 8px 12px; border-radius: 10px; border: 1px solid #26354a; background: #0f141b; color: #e8edf2; cursor: pointer }
+.h-secbar .hs-t { font: 800 22px var(--f-display); text-transform: uppercase; letter-spacing: .04em } .h-secbar .hs-s { color: #9aa7b6; font-size: 14px }
+.home:not(.insec) > .h-doors, .home:not(.insec) > .h-setrow, .home:not(.insec) > #hGames, .home:not(.insec) > #bkBar { display: none !important }
+.home.insec > *:not(.h-secbar):not(.h-doors) { display: none !important } .home.insec > .h-secbar { display: flex }
+.home.insec .h-doors { grid-template-columns: 1fr; margin-top: 0 } .home.insec .h-door { display: none; border-radius: 12px; opacity: 1 } .home.insec .h-door .hd-t, .home.insec .h-door .hd-s { display: none }
+.home.insec .h-door .hd-l { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px }
+.home.insec[data-sec=prep] .h-door[data-door=prep], .home.insec[data-sec=game] .h-door[data-door=game], .home.insec[data-sec=after] .h-door[data-door=after] { display: block }
+.home.insec[data-sec=season] > .h-doors { display: none !important } .home.insec[data-sec=season] > .h-setrow, .home.insec[data-sec=season] > #hGames, .home.insec[data-sec=season] > #bkBar:not([hidden]) { display: flex !important }
+.home.insec[data-sec=season] > #hGames { display: block !important }
 </style><script>
 // light / dark switch shared by every page; first visit follows the device, then remembers the choice
 (function () {
@@ -598,6 +620,8 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
 
 <main class="wrap">
   <section id="v-home" hidden class="home">
+    <div class="h-greet" id="hGreet"><div class="hg-badge" id="hgBadge" aria-hidden="true"></div><div><div class="hg-hi" id="hgHi">Welcome</div><div class="hg-sub" id="hgSub"></div></div></div>
+    <div class="h-secbar" id="hSecBar"><button type="button" class="h-back" id="hSecBack">‹ Home</button><div><div class="hs-t" id="hSecT"></div><div class="hs-s" id="hSecS"></div></div></div>
     <div class="h-hero" hidden>
       <div class="h-hero-in">
         <div class="h-eyebrow"><span id="hSchool">Melissa Football</span> · Game-day analytics</div>
@@ -616,7 +640,14 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
     </div>
 
     <div class="h-next" id="homeNext" hidden><div style="flex:1;min-width:200px"><div class="hk">Next game</div><div class="hn-t" id="hnTxt"></div><div class="h-sub" id="hnSub"></div></div><button class="h-btn pri" id="hnDay" hidden></button><button class="h-btn pri" id="hnGo">Set up this game</button><button class="h-btn" id="hnEd">Season schedule</button></div>
+    <div class="h-last" id="hLast" hidden></div>
     <div class="gdcheck" id="gdCheck" hidden><h3 id="gdTitle">Game-day checklist</h3><ul id="gdList"></ul></div>
+    <div class="h-tiles" id="hTiles">
+      <button type="button" class="h-tile" data-sec="prep"><span class="ht-i" aria-hidden="true">📋</span><b>Get ready</b><span>Scout, game plan, sim, quizzes</span></button>
+      <button type="button" class="h-tile" data-sec="game"><span class="ht-i" aria-hidden="true">🏈</span><b>Game night</b><span>Pick what this device does</span></button>
+      <button type="button" class="h-tile" data-sec="after"><span class="ht-i" aria-hidden="true">📊</span><b>After the game</b><span>Grades, stats, film</span></button>
+      <button type="button" class="h-tile" data-sec="season"><span class="ht-i" aria-hidden="true">🗓</span><b>Season</b><span>Games, settings, backup</span></button>
+    </div>
     <div class="h-doors">
       <div class="h-door" data-door="prep"><div class="hd-t">Get ready</div><p class="hd-s">Sunday to Thursday: scout, call sheet, game plan</p><div class="hd-l">
         <button type="button" data-go="week">Set up the game <small>code, opponent, sync, call sheet, roster, game plan</small></button>
@@ -1350,5 +1381,5 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
 </script>
 <script src="plan.js"></script>
 <script src="nav.js?v=20261203r"></script>
-<script src="usage.js" defer></script><script src="activity.js?v=20261205a" defer></script>
+<script src="usage.js" defer></script><script src="activity.js?v=20261205a" defer></script><script src="tour.js?v=20261206a" defer></script>
 </body></html>

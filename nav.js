@@ -24,7 +24,9 @@
       ["Us: self scout & stats", "our film, self scout, season stats", "hub.html#us"],
       ["Games & schedule", "every game this season", "app.html#go=games"],
       ["Exports & backup", "Hudl CSV, PDF", "app.html#go=export"],
-      ["Add to Home Screen", "put Solutions on your iPad or phone", "#addhome"]]],
+      ["Add to Home Screen", "put Solutions on your iPad or phone", "#addhome"],
+      ["Tour this page", "a quick walk-through of where you are", "#tour"],
+      ["How to chart a play", "hands-on, in a practice game", "#howto"]]],
     ["Players", "quizzes and film study", [
       ["Player quizzes", "who took them, what they missed", "quizzes.html"]]]
   ];
@@ -131,7 +133,8 @@
   window.SolHomeScreen = open;
   document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[href$='#addhome']"); if (a) { e.preventDefault(); open() } }, true);
   var auto = false; try { auto = localStorage.getItem(KEY) !== "1" && !sessionStorage.getItem(KEY) && !!localStorage.getItem("solutions-auth-v1") } catch (e) {}
-  if (auto && !standalone() && kind() !== "other" && !window.SOL_TEST) setTimeout(function () { try { sessionStorage.setItem(KEY, "1") } catch (e) {} open() }, 2500);
+  // waits until the coach has had the welcome tour, so the two don't pop up on top of each other
+  if (auto && !standalone() && kind() !== "other" && !window.SOL_TEST) setTimeout(function () { if (window.SolTour && !SolTour.done("home")) return; try { sessionStorage.setItem(KEY, "1") } catch (e) {} open() }, 2500);
 })();
 
 // Report a problem: a note (plus an optional screenshot) with the page, device and the last taps, saved for the owner (Admin > Problems).

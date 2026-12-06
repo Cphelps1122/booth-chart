@@ -12,7 +12,7 @@
   function dstr(t) { var d = new Date(t); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) }
   function dur(ms) { var m = Math.round(ms / 60000); return m < 1 ? "<1 min" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min" }
   function when(t) { return new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) }
-  var KIND = { login: "Logged in", open: "Opened page", view: "Switched view", tap: "Tapped", role: "Picked role", pick: "Picked", away: "Left the app", back: "Came back", leave: "Closed page", logout: "Logged out", error: "Error", report: "Reported a problem" };
+  var KIND = { login: "Logged in", open: "Opened page", view: "Switched view", tap: "Tapped", role: "Picked role", pick: "Picked", away: "Left the app", back: "Came back", leave: "Closed page", logout: "Logged out", error: "Error", report: "Reported a problem", tour: "Tour" };
 
   function load() {
     var from = dstr(Date.now() - (D.days - 1) * 864e5);
@@ -41,7 +41,7 @@
     var L = sessions(), schools = {};
     Object.keys(D.raw).forEach(function (d) { Object.keys(D.raw[d] || {}).forEach(function (s) { schools[s] = 1 }) });
     $("daSchool").innerHTML = "<option value=''>All schools</option>" + Object.keys(schools).sort().map(function (s) { return "<option value=\"" + esc(s) + "\"" + (s === D.school ? " selected" : "") + ">" + esc(s) + "</option>" }).join("");
-    var users = {}, feat = {}, taps = {}, errs = {}, devs = {}, hours = {}, total = 0, ntap = 0, nerr = 0;
+    var tours = {}, users = {}, feat = {}, taps = {}, errs = {}, devs = {}, hours = {}, total = 0, ntap = 0, nerr = 0;
     L.forEach(function (s) {
       var u = users[s.uid] = users[s.uid] || { email: s.email, school: s.school, n: 0, time: 0, last: 0, pages: {}, devs: {} };
       u.n++; u.time += s.active; u.last = Math.max(u.last, s.end); total += s.active;
@@ -51,6 +51,8 @@
       s.ev.forEach(function (e) {
         if (e.k === "open" || e.k === "view") { var f = feat[e.p] = feat[e.p] || { opens: 0, users: {}, time: 0 }; f.opens++; f.users[s.uid] = 1 }
         if (e.k === "tap" || e.k === "role" || e.k === "pick") { ntap++; var key = nice(e.p) + " › " + (e.d || ""); taps[key] = (taps[key] || 0) + 1 }
+        if (e.k === "tour") { var m = /^(.*?): (started|done|skipped|closed|refresher)/.exec(e.d || ""), tn = m ? m[1] : (e.d || "").split(":")[0]; var tr = tours[tn] = tours[tn] || { started: {}, done: {}, skipped: {} };
+          if (/started/.test(e.d)) tr.started[s.uid] = 1; else if (/done/.test(e.d)) tr.done[s.uid] = 1; else if (/skipped|closed/.test(e.d)) tr.skipped[s.uid] = 1; else if (/^refresher/.test(e.d)) { tours["Refresher check-ins"] = tours["Refresher check-ins"] || { started: {}, done: {}, skipped: {} }; var rc = tours["Refresher check-ins"]; if (/offered/.test(e.d)) rc.started[s.uid] = 1; else if (/tour|howto/.test(e.d)) rc.done[s.uid] = 1; else rc.skipped[s.uid] = 1 } }
         if (e.k === "error") { nerr++; errs[e.d] = errs[e.d] || { n: 0, page: e.p, last: 0 }; errs[e.d].n++; errs[e.d].last = Math.max(errs[e.d].last, e.t) }
         var d = new Date(e.t), hk = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()]; hours[hk] = hours[hk] || [0, 0, 0, 0]; hours[hk][d.getHours() < 12 ? 0 : d.getHours() < 17 ? 1 : d.getHours() < 21 ? 2 : 3]++;
       });
@@ -69,6 +71,9 @@
       return "<tr><td>" + esc(u.email) + "</td><td>" + esc(u.school) + "</td><td>" + u.n + "</td><td>" + dur(u.time) + "</td><td>" + when(u.last) + "</td><td>" + esc(top) + "</td><td>" + esc(Object.keys(u.devs).join("; ")) + "</td><td><button class=\"g\" data-dau=\"" + esc(k) + "\">" + (D.user === k ? "Show all" : "Only this coach") + "</button></td></tr>" }));
     h += "<h3>Devices</h3>" + table(["Device", "Sessions"], Object.keys(devs).sort(function (a, b) { return devs[b] - devs[a] }).map(function (k) { return "<tr><td>" + esc(k) + "</td><td>" + devs[k] + "</td></tr>" }));
     h += "<h3>When they use it</h3>" + table(["Day", "Morning", "Afternoon", "Evening (5–9)", "Late"], ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(function (d) { var r = hours[d] || [0, 0, 0, 0]; return "<tr><td>" + d + "</td>" + r.map(function (v) { return "<td>" + (v || "") + "</td>" }).join("") + "</tr>" }));
+    var cnt = function (o) { return Object.keys(o).length };
+    h += "<h3>Tours <span class='mute'>coaches who started, finished or skipped each one</span></h3>" + table(["Tour", "Started", "Finished", "Skipped"], Object.keys(tours).sort(function (a, b) { return cnt(tours[b].started) - cnt(tours[a].started) }).map(function (k) { var t = tours[k];
+      return "<tr><td>" + esc(k) + (k === "Refresher check-ins" ? " <span class='mute'>(offered · took one · said no)</span>" : "") + "</td><td>" + cnt(t.started) + "</td><td>" + cnt(t.done) + "</td><td>" + cnt(t.skipped) + "</td></tr>" }), "No tours in this range yet.");
     h += "<h3>Errors coaches hit</h3>" + table(["Error", "Screen", "Times", "Last"], Object.keys(errs).sort(function (a, b) { return errs[b].n - errs[a].n }).map(function (k) { var e = errs[k]; return "<tr><td>" + esc(k) + "</td><td>" + esc(nice(e.page)) + "</td><td>" + e.n + "</td><td>" + when(e.last) + "</td></tr>" }), "No errors. 👍");
     h += "<h3>Sessions <span class='mute'>login to log out · tap one for every step</span></h3>" + table(["Started", "Coach", "School", "Device", "Length", "Taps", "Ended"], L.slice(0, 150).map(function (s) {
       var key = s.day + "/" + s.sid, open = D.open[key], n = s.ev.filter(function (e) { return e.k === "tap" || e.k === "role" }).length;

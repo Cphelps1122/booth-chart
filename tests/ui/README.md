@@ -26,6 +26,7 @@ rather than on every change.
     node tests/ui/th.js        # School colors: whole app in the school colors, Solutions-colors switch, invites with names + share, school link
     node tests/ui/dt.js        # Data page (login to log out), Report a problem, demo stays made-up, quiz names, admin on a phone
     node tests/ui/deep.js      # Deep pass: a whole game charted on the chart screen; every snap, score, drives, OC report, Stats and Hudl CSV checked (PHONE=1 too)
+    node tests/ui/tr.js        # New Home (greeting, last game, tiles, section pages) and guided tours: first visit of every page, Tour this page, how to chart a play, refresher check-ins
 
 Each prints `N passed, N failed` and exits non-zero on a failure.
 Screenshots are written to `$SHOT_DIR` (a temp folder by default):

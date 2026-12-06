@@ -1,0 +1,66 @@
+// Home page + guided tours: the new Home (greeting, last game, tiles, section pages), a tour the first time each page
+// or screen opens (saved to the coach's account), Tour this page, the hands-on chart walkthrough, and refresher check-ins.
+const {chromium}=require('playwright');const {start}=require('/home/claude/booth-chart/tests/rtdb_server.js');
+const http=require('http'),fs=require('fs'),path=require('path');
+const ROOT='/home/claude/booth-chart',OUT=(process.env.SHOT_DIR||path.join(require('os').tmpdir(),'booth-shots')+'/'),SEASON='season-aaaaaaaaaaaaaaaa';fs.mkdirSync(OUT,{recursive:true});
+const iso=d=>d.toISOString().slice(0,10),past=iso(new Date(Date.now()-6*864e5)),next=iso(new Date(Date.now()+5*864e5));
+const DB={members:{u1:'melissa'},schools:{melissa:{season:SEASON,profile:{name:'Melissa',mascot:'Cardinals'},schedule:[{date:past,opp:'Princeton',ha:'A'},{date:next,opp:'Anna',ha:'H'}],games:{[SEASON]:{list:{g1:{opp:'Princeton',date:past,plays:62,us:35,them:21,real:1,updated:1}}}}}}};
+const R=start(DB,9201);
+http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.statusCode=404;return r.end()}
+ r.setHeader('Content-Type',{'.html':'text/html','.js':'text/javascript','.png':'image/png'}[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(r)}).listen(8796);
+let pass=0,fail=0;const ok=(c,m)=>{console.log((c?'  PASS ':'  FAIL ')+m);c?pass++:fail++};
+async function dev(b,vp,clear){const ctx=await b.newContext({viewport:vp||{width:1024,height:1200}});await ctx.route(/googleapis|gstatic|fonts\./,r=>r.fulfill({status:200,body:'{}'}));
+ const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('dialog',d=>d.accept());
+ await p.addInitScript(([S])=>{window.SOL_TEST=1;window.SOL_TOURS=1;window.SOL_CONFIG={db:'http://localhost:9201',apiKey:'x'};localStorage.setItem('solutions-auth-v1',JSON.stringify({uid:'u1',email:'coach@melissa',idToken:'t',refreshToken:'r',exp:Date.now()+3600e3,school:'melissa',profile:{name:'Melissa',mascot:'Cardinals'}}));localStorage.setItem('cardinals-booth-season-v1',S)},[SEASON]);return p}
+const card=p=>p.evaluate(()=>{const c=document.getElementById('stCard');return c?c.querySelector('.t').textContent:''});
+async function finish(p){for(let i=0;i<15;i++){const b=await p.$('#stCard [data-a=next]');if(!b)break;await b.click();await p.waitForTimeout(150)}}
+(async()=>{const b=await chromium.launch();
+ console.log('1. New home page');
+ let p=await dev(b);await p.goto('http://localhost:8796/app.html');await p.waitForTimeout(2600);
+ ok(/Good (morning|afternoon|evening), Coach/.test(await p.textContent('#hgHi'))&&/Melissa Cardinals football/.test(await p.textContent('#hgSub')),'greeting with the school');
+ ok(/W 35–21 vs Princeton/.test(await p.textContent('#hLast')),'last game card shows the score');
+ ok(await p.evaluate(()=>[...document.querySelectorAll('.h-tile')].length===4&&getComputedStyle(document.querySelector('.h-doors')).display==='none'),'four tiles; the long tool lists are tucked away');
+ console.log('2. First-login tour');
+ ok(await card(p)==='Welcome to Solutions','welcome tour starts on the first login');
+ await p.screenshot({path:OUT+'tour_home.png'});
+ await finish(p);await p.waitForTimeout(900);
+ ok(!(await p.$('#stCard')),'tour closes after the last step');
+ ok(R.db.schools.melissa.tours&&R.db.schools.melissa.tours.u1&&R.db.schools.melissa.tours.u1.seen.home,'saved to the coach account');
+ console.log('3. A tour the first time each section and page opens');
+ await p.click('.h-tile[data-sec=prep]');await p.waitForTimeout(1300);
+ ok(await card(p)==='Get ready','Get ready page has its own tour');await p.click('#stCard [data-a=skip]');await p.waitForTimeout(200);
+ ok(await p.evaluate(()=>getComputedStyle(document.querySelector('.h-door[data-door=prep]')).display!=='none'),'Get ready page shows its tools');
+ await p.click('#hSecBack');await p.waitForTimeout(400);ok(!(await p.evaluate(()=>document.getElementById('v-home').classList.contains('insec'))),'back to Home');
+ await p.click('#t-report');await p.waitForTimeout(1400);ok(await card(p)==='OC report','OC report tour the first time it opens');await finish(p);
+ await p.click('#t-report');await p.click('#t-home');await p.waitForTimeout(300);await p.click('#t-report');await p.waitForTimeout(1300);
+ ok(!(await p.$('#stCard')),'not again the second time');
+ await p.goto('http://localhost:8796/stats.html');await p.waitForTimeout(2800);const stc=await card(p);ok(stc==='Stats','Stats page tour ('+stc+')');await finish(p);
+ await p.goto('http://localhost:8796/hub.html');await p.waitForTimeout(2800);ok(await card(p)==='Reports','Reports page tour');
+ await p.click('#stCard [data-a=skip]');await p.waitForTimeout(700);
+ const seen=R.db.schools.melissa.tours.u1.seen;ok(seen.stats&&seen.hub&&seen['app-report']&&seen['home-prep'],'each page saved once seen');
+ console.log('4. Tour this page, from ? help');
+ await p.click('#snbHelp');await p.waitForTimeout(150);await p.click('#snbHelpBox [data-tour=page]');await p.waitForTimeout(300);
+ ok(await card(p)==='Reports','Tour this page replays it');await p.keyboard.press('Escape');await p.waitForTimeout(300);
+ console.log('5. Another device: already seen, no repeat');
+ const p2=await dev(b,{width:390,height:844});await p2.goto('http://localhost:8796/app.html');await p2.waitForTimeout(2800);
+ ok(!(await p2.$('#stCard')),'home tour does not repeat on a new device');
+ console.log('6. Refresher check-in on a later day');
+ R.db.schools.melissa.tours.u1.first='2026-01-01';
+ const p3=await dev(b);await p3.goto('http://localhost:8796/app.html');await p3.waitForTimeout(2800);
+ ok(await p3.isVisible('#stCheck'),'refresher card shows on the next login day');await p3.screenshot({path:OUT+'tour_checkin.png'});
+ await p3.click('#stCheck [data-c=stop]');await p3.waitForTimeout(900);ok(R.db.schools.melissa.tours.u1.stop===true&&R.db.schools.melissa.tours.u1.checkins===1,'I\'m good stops the check-ins');
+ console.log('7. Hands-on: chart a play in the practice game');
+ await p3.click('#snbBtn');await p3.waitForTimeout(200);await p3.click("#snbPanel a[href='#howto']");await p3.waitForTimeout(2500);
+ ok(await card(p3)==="Let's chart a play",'how-to starts in the practice game');
+ await p3.click('#stCard [data-a=next]');await p3.waitForTimeout(300);
+ await p3.click('#csPlays button >> nth=0');await p3.waitForTimeout(700);ok(await card(p3)==='2. Tap what happened','tapping a play moves to the next step');
+ await p3.click('#cRes [data-v=Rush]');await p3.waitForTimeout(700);
+ const ch=[];for(const c of await p3.$$('#cPlayer button'))if(await c.isVisible())ch.push(c);await ch[0].click();await p3.waitForTimeout(800);
+ ok(await card(p3)==='4. Tap where the ball ended','player tap logs it and asks for the spot');
+ await p3.evaluate(()=>document.getElementById('spotSvg').scrollIntoView({block:'center'}));await p3.waitForTimeout(200);
+ const bx=await p3.evaluate(()=>{const r=document.getElementById('spotSvg').getBoundingClientRect();return{x:r.left+r.width*0.45,y:r.top+r.height*0.7}});await p3.mouse.click(bx.x,bx.y);await p3.waitForTimeout(800);
+ ok(await card(p3)==="That's a play",'spot finishes the walkthrough');
+ ok(await p3.evaluate(()=>window.__sol.S.gc==='PRACTICE'&&window.__sol.S.snaps.length===1),'it all happened in the practice game');
+ await p3.click('#stCard [data-a=next]');await p3.waitForTimeout(700);ok(R.db.schools.melissa.tours.u1.howto>0,'saved as done');
+ for(const x of [p,p2,p3])ok(x.errs.length===0,'no page errors '+x.errs.join('|'));
+ await b.close();console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

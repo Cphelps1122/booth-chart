@@ -749,10 +749,45 @@
     document.querySelectorAll(".h-door[data-door]").forEach(function (d) { var on = d.dataset.door === which; d.classList.toggle("now", on); if (!d.dataset.set) { d.dataset.set = 1; d.querySelector(".hd-t").addEventListener("click", function () { d.classList.toggle("open"); document.querySelectorAll(".h-door[data-door]").forEach(function (x) { x.dataset.user = 1 }) }) } if (!d.dataset.user) d.classList.toggle("open", on);
       var h = d.querySelector(".hd-t"), b = h.querySelector(".hd-now"); if (on && !b) { b = document.createElement("span"); b.className = "hd-now"; b.textContent = "TODAY"; h.appendChild(b) } else if (!on && b) b.remove() });
   }
+  // ---------- home: greeting, last game, the four tiles and their section pages ----------
+  var SEC = { prep: ["Get ready", "Sunday to Thursday: scout, call sheet, game plan"], game: ["Game night", "Friday: pick what this device is doing"],
+    after: ["After the game", "Saturday: grades, stats, film"], season: ["Season", "Games, settings and backup"] };
+  function homeTop() {
+    var h = new Date().getHours(), pf = (ACC && ACC.profile) || {}, nm = pf.name || (ACC ? SCHOOL_NAME_H : (DEMO ? "Lone Oak" : SCHOOL_NAME_H));
+    $("hgHi").textContent = (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + ", Coach";
+    $("hgSub").textContent = nm + (pf.mascot ? " " + pf.mascot : "") + " football · " + new Date().toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+    var bd = $("hgBadge"), logo = (ONLINE || DEMO) && typeof PROF !== "undefined" && PROF ? PROF.logo : null;
+    if (logo) { bd.classList.add("logo"); bd.style.backgroundImage = "url(\"" + String(logo).replace(/"/g, "") + "\")"; bd.textContent = "" } else { bd.classList.remove("logo"); bd.style.backgroundImage = ""; bd.textContent = (nm || "S").charAt(0).toUpperCase() }
+    // the last game that has plays, with its score and where to go next
+    var L = HOME.list || {}, t = today(), last = Object.keys(L).filter(function (k) { var g = L[k] || {}; return g.plays && !g.unfiled && !g.practice && (g.date || "") <= t }).sort(function (a, b) { return ((L[b].date || "") + (L[b].updated || 0)) > ((L[a].date || "") + (L[a].updated || 0)) ? 1 : -1 })[0];
+    var box = $("hLast");
+    if (last && !(S.snaps.length && !S.final && !S.example)) { var g = L[last], us = g.us || 0, th = g.them || 0, wl = us > th ? "W" : us < th ? "L" : "T";
+      box.innerHTML = "<div class='hl-t'><div class='hl-k'>Last game</div><div class='hl-s'>" + wl + " " + us + "–" + th + " vs " + esc(g.opp || "Opponent") + "</div><div class='h-sub'>" + esc(g.date || "") + " · " + g.plays + " plays</div></div>" +
+        "<a class='h-btn pri' href='impact.html?game=" + encodeURIComponent(last) + "'>How did we do?</a><a class='h-btn' href='stats.html'>Season stats</a>";
+      box.hidden = false } else box.hidden = true;
+    // the tile that fits today, matching the door logic
+    var on = document.querySelector(".h-door.now"), which = on ? on.dataset.door : "";
+    document.querySelectorAll(".h-tile[data-sec]").forEach(function (b) { b.classList.toggle("now", b.dataset.sec === which) });
+    var st = document.querySelector(".h-tile[data-sec=season]"), due = $("bkBar") && !$("bkBar").hidden;
+    if (st) { var dot = st.querySelector(".ht-dot"); if (due && !dot) { dot = document.createElement("i"); dot.className = "ht-dot"; dot.title = "Backup due"; st.appendChild(dot) } else if (!due && dot) dot.remove() }
+  }
+  function homeSec(k, push) {
+    var v = $("v-home");
+    if (!k || !SEC[k]) { v.classList.remove("insec"); v.removeAttribute("data-sec"); if (push !== false && /^#sec=/.test(location.hash)) try { history.replaceState(null, "", location.pathname + location.search) } catch (e) {} return }
+    v.classList.add("insec"); v.setAttribute("data-sec", k); $("hSecT").textContent = SEC[k][0]; $("hSecS").textContent = SEC[k][1];
+    if (k === "season") $("hGames").classList.add("open");
+    if (push !== false) try { history.pushState({ sec: k }, "", location.pathname + location.search + "#sec=" + k) } catch (e) {}
+    window.scrollTo(0, 0); if (window.SolTour) SolTour.page("home-" + k);
+  }
+  document.querySelectorAll(".h-tile[data-sec]").forEach(function (b) { b.addEventListener("click", function () { homeSec(b.dataset.sec) }) });
+  $("hSecBack").addEventListener("click", function () { if (history.state && history.state.sec) history.back(); else homeSec(null) });
+  window.addEventListener("popstate", function () { var m = /^#sec=([a-z]+)$/.exec(location.hash); homeSec(m ? m[1] : null, false) });
+  $("t-home").addEventListener("click", function () { if ($("v-home").classList.contains("insec")) homeSec(null) });
+  setTimeout(function () { var m = /^#sec=([a-z]+)$/.exec(location.hash); if (m) homeSec(m[1], false) }, 0);
   function renderHome(note) {
     var L = HOME.list || {}, box = $("homeList"), weeks = WK.list || [], mine = SY.cfg && !S.example ? SY.cfg.code : null, adm = typeof LOCK !== "undefined" && LOCK.admin;
     var nGames = Object.keys(L).filter(function (k) { return !(L[k] || {}).unfiled }).length;
-    $("homeState").textContent = note || (nGames + (nGames === 1 ? " game" : " games")); homeDoor(); if (typeof roleAsk === "function") roleAsk();
+    $("homeState").textContent = note || (nGames + (nGames === 1 ? " game" : " games")); homeDoor(); homeTop(); if (typeof roleAsk === "function") roleAsk();
     if ($("wkBar")) $("wkBar").hidden = true; if ($("hsBox")) $("hsBox").hidden = true;
     var row = function (k, g, opts) {
       opts = opts || {}; var st = gameStatus(g, k), isMine = k === mine, upd = g.updated ? new Date(g.updated) : null;
@@ -857,6 +892,8 @@
     connectSync({ url: url, code: PRACTICE }, false);
     document.getElementById("t-chart").click();
   }
+  // what the guided tours need from the app: is a real game going, the practice game, and the chart
+  window.__solTourHooks = { live: function () { return !!(S.snaps && S.snaps.length && !S.final && !S.example && !isPractice()) }, isPractice: function () { return isPractice() }, practice: function () { openPractice() }, chart: function () { roleSet("chart"); $("t-chart").click() } };
   function resetPractice() {
     if (!isPractice()) return;
     fetch(gameUrl(""), { method: "DELETE" }).then(function () { practiceFresh(); toast("Practice wiped clean") }, function () { toast("Couldn't reach the database") });
@@ -2323,7 +2360,8 @@
     var draw = function () {
       var need = steps.filter(function (x) { return !x.opt }), done = steps.filter(function (x) { return x.ok }).length, cur = steps.filter(function (x) { return x.ok !== true })[0];
       $("gdTitle").innerHTML = (w.fresh ? "Set up your school" : over ? "Season setup" : "Get ready · " + (w.ha === "A" ? "at " : "vs ") + esc(w.opp)) + "<span class='wzn'>" + (over ? "" : done + " of " + steps.length + " done") + "</span>";
-      var off = false; try { off = localStorage.getItem("solutions-wizard-off") === "1" } catch (e) {}
+      // the steps stay a small progress bar on Home (tap to open), except for a brand-new school, which sees them open
+      var off = !w.fresh; try { var wo = localStorage.getItem("solutions-wizard-off"); if (wo != null) off = wo === "1" } catch (e) {}
       var tog = "<button type='button' class='wzgo' id='wzTog' style='margin-left:auto;font:inherit;font-size:14px;font-weight:700;padding:6px 12px;border-radius:10px;border:1px solid #3a4652;background:transparent;color:#e8edf2;cursor:pointer;letter-spacing:0;text-transform:none'>" + (off ? "Show setup steps" : "Hide steps on this device") + "</button>";
       $("gdTitle").style.display = "flex"; $("gdTitle").style.alignItems = "center"; $("gdTitle").insertAdjacentHTML("beforeend", tog);
       if (off) { $("gdList").outerHTML = "<div id='gdList'><div class='wzbar' style='margin-bottom:0'><i style='width:" + Math.round(100 * done / steps.length) + "%'></i></div>" + (cur ? "<p style='margin:10px 0 0;color:#9aa7b6;font-size:14px'>Next: <b style='color:#e8edf2'>" + cur.t + "</b></p>" : "") + "</div>" }
@@ -5021,7 +5059,7 @@
   }
   window.addEventListener("hashchange", goHash);
   function roleSet(r) {
-    var was = roleGet();
+    var was = roleGet(); if (window.SolTour && /^(theird|oc|hc|film)$/.test(r)) SolTour.page("role-" + r);
     try { localStorage.setItem(ROLE_KEY, JSON.stringify({ r: r, d: wkToday() })) } catch (e) {}
     // tell the offense charters whether a device is on their defense, so they stop being asked for it
     if (r === "theird" && !LOCK.on) {

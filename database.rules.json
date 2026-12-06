@@ -144,6 +144,23 @@
         ".read": true,
         ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (root.child('members').child(auth.uid).val() === $s && root.child('schools').child($s).child('locks').child(auth.uid).val() !== true))"
       }
+    },
+    "act": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$day": {
+        ".validate": "$day.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/)",
+        "$s": {
+          "$u": {
+            ".write": "auth != null && auth.uid === $u && root.child('members').child(auth.uid).val() === $s"
+          }
+        }
+      }
+    },
+    "problems": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$id": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (!data.exists() && newData.child('uid').val() === auth.uid && newData.child('school').val() === root.child('members').child(auth.uid).val()))"
+      }
     }
   }
 }

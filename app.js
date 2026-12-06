@@ -2302,10 +2302,10 @@
     var box = $("gdCheck"); if (!box) return;
     var w = WK.cur || (WK.list ? wkNext(WK.list) : null); if (!ONLINE) { box.hidden = true; return }
     if (!w) { // a brand-new school: no games on the schedule yet, so walk through setting the school up first
-      var pf = (ACC && ACC.profile) || {};
+      var pf = (ACC && ACC.profile) || {}, pfDef = (window.SolSchoolTheme && ACC && SolSchoolTheme.defaults[ACC.school]) || {};
       w = { fresh: 1, opp: "", ha: "H" };
       var fresh = [
-        { k: "prof", ok: !!(pf.name && (pf.logo || pf.color)), t: "Your school", d: pf.name ? esc(pf.name) + (pf.logo ? " · logo set" : " · add your logo and colors") : "Name, mascot, logo and colors" },
+        { k: "prof", ok: !!(pf.name && (pf.logo || pf.color || pfDef.color)), t: "Your school", d: pf.name ? esc(pf.name) + (pf.logo ? " · logo set" : (pf.color || pfDef.color) ? " · colors set, add your logo" : " · add your logo and colors") : "Name, mascot, logo and colors" },
         { k: "roster", ok: roster().length >= 5, t: "Add your roster", d: roster().length >= 5 ? roster().length + " players" : "Paste a list: number, position, name" },
         { k: "sheet", ok: !!(S.sheetGrid || (S.sheet && S.sheet.length)), t: "Upload your call sheet", d: S.sheetGrid ? "Uploaded" : "Straight from Google Sheets or Excel" },
         { k: "sched", ok: false, t: "Add your first game", d: "Opponent and date. Setup for that game starts from there." } ];
@@ -5164,12 +5164,22 @@
   $("hnDay").addEventListener("click", function () { goTo($("hnDay").dataset.go) });
   if (DEMO) { $("demoBar").hidden = false; $("demoExit").addEventListener("click", function () {
     try { sessionStorage.removeItem("solutions-demo"); Object.keys(localStorage).forEach(function (k) { if (/-demo$/.test(k)) localStorage.removeItem(k) }) } catch (e) {}
-    location.href = "index.html" }) }
+    location.href = "index.html" }) ;
+    var FULL = { "hub.html": "Reports build from your own Hudl exports", "reports.html": "The Pregame Sim runs your next matchup from your Hudl data", "defense.html": "The defense chart charts their plays against your calls", "impact.html": "How did we do grades every call after a real game",
+      "stats.html": "Season stats add up every game you chart", "scout.html": "Scout PDFs print from your Hudl data", "film.html": "Film quizzes use your own Hudl clips", "admin.html": "Admin is for the Solutions owner" };
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href]"); if (!a) return; var f = (a.getAttribute("href") || "").split(/[?#]/)[0].toLowerCase(); if (!FULL[f]) return;
+      e.preventDefault(); e.stopPropagation();
+      if ($("demoFull")) $("demoFull").remove();
+      var d = document.createElement("div"); d.id = "demoFull"; d.setAttribute("role", "dialog"); d.style.cssText = "position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px";
+      d.innerHTML = "<div style='background:#121a22;color:#e8edf2;border:1px solid #2a3442;border-radius:14px;max-width:420px;padding:18px;font:15px/1.45 Barlow,Inter,system-ui,sans-serif'><b style='font-size:19px'>Part of the full version</b><p style='margin:8px 0 14px'>" + FULL[f] + ". The demo keeps to the game-night chart, OC report, mock game and quizzes so nothing touches real data.</p><div style='display:flex;gap:8px;justify-content:flex-end'><button type='button' data-x style='font:700 14px inherit;padding:8px 14px;border-radius:8px;border:1px solid #2a3442;background:#141b24;color:#e8edf2'>Keep exploring</button><a href='index.html#demo' style='font:800 14px Barlow,sans-serif;padding:8px 14px;border-radius:8px;background:var(--brand,#6EC926);color:var(--on-brand,#0c1117);text-decoration:none'>Request a demo</a></div></div>";
+      d.addEventListener("click", function (ev) { if (ev.target === d || ev.target.hasAttribute("data-x")) d.remove() }); document.body.appendChild(d);
+    }, true) }
   document.body.classList.add("inapp"); roleApply(); setTimeout(goHash, 300);
   var PROF = ((ONLINE || DEMO) && ACC && ACC.profile) || {};
   if (ONLINE || DEMO) { SCHOOL_NAME_H = PROF.name || (ACC.school || "").replace(/(^|-)([a-z])/g, function (m, d, c) { return (d ? " " : "") + c.toUpperCase() }) }
   $("hSchool").textContent = SCHOOL_NAME_H + " Football";
-  if (ONLINE) { if (PROF.logo) $("logoImg").src = PROF.logo; else $("logoImg").removeAttribute("src") }
+  if (ONLINE || DEMO) { if (PROF.logo) $("logoImg").src = PROF.logo; else $("logoImg").removeAttribute("src") }
   $("teamLogoImg").src = $("logoImg").getAttribute("src") || ""; $("teamLogoImg").hidden = !$("logoImg").getAttribute("src");
   // school branding: name + primary color, from the school's profile when logged in
   var SCHOOL_DEF = (window.SolSchoolTheme && ACC && SolSchoolTheme.defaults[ACC.school]) || {};

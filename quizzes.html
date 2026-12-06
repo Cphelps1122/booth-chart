@@ -109,7 +109,7 @@ legend { font-weight: 700; padding: 0 6px }
   <section class="panel" id="weekPanel" hidden>
     <h2>This week <small>players see these plays first, and the Friday check uses them</small></h2>
     <div class="row" style="margin-bottom:10px">
-      <label for="wkOpp" class="muted">Opponent</label><input id="wkOpp" placeholder="DeSoto" maxlength="40" style="width:160px">
+      <label for="wkOpp" class="muted">Opponent</label><input id="wkOpp" placeholder="e.g. Rival High" maxlength="40" style="width:160px">
       <label for="wkDate" class="muted">Game day</label><input id="wkDate" type="date">
     </div>
     <div class="row" style="margin-bottom:6px"><b>Their main look</b> <span class="muted">(shows on the WR / TE quiz)</span></div>
@@ -191,16 +191,21 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   $("schoolName").textContent = String(acc.school).toUpperCase();
   var quizUrl = new URL("quiz.html" + (acc.school === "melissa" ? "" : "?s=" + encodeURIComponent(acc.school)), location.href).href;
   $("qlink").textContent = quizUrl; $("openQuiz").href = quizUrl; $("sharePanel").hidden = false;
+  // phone/iPad: the share sheet; computer: copy the message (text links do nothing there)
+  function shareOrCopy(data, btn) {
+    var msg = data.text + " " + data.url, copied = function () { var o = btn.textContent; btn.textContent = "Copied!"; setTimeout(function () { btn.textContent = o }, 1800) };
+    var copy = function () { (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(copied, function () { window.prompt("Copy this and send it:", msg) }) };
+    if (navigator.share) navigator.share(data).catch(function (e) { if (!e || e.name !== "AbortError") copy() }); else copy();
+  }
   $("shareLink").onclick = function () {
     var data = { title: "RB Quiz", text: "Take the RB quiz. Type your name, then hit Start. When you finish, hit Text Coach to send me your results.", url: quizUrl };
-    if (navigator.share) { navigator.share(data).catch(function () {}) }
-    else { location.href = "sms:?&body=" + encodeURIComponent(data.text + " " + quizUrl) }
+    shareOrCopy(data, $("shareLink"));
   };
   var passUrl = new URL("passquiz.html" + (acc.school === "melissa" ? "" : "?s=" + encodeURIComponent(acc.school)), location.href).href;
   $("plink").textContent = passUrl; $("openP").href = passUrl;
   $("shareP").onclick = function () {
     var data = { title: "WR / TE Quiz", text: "Take the WR/TE quiz. Type your name, then hit Start. Each play, tap where you line up. When you finish, hit Text Coach to send me your results.", url: passUrl };
-    if (navigator.share) { navigator.share(data).catch(function () {}) } else { location.href = "sms:?&body=" + encodeURIComponent(data.text + " " + passUrl) }
+    shareOrCopy(data, $("shareP"));
   };
   $("copyP").onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(passUrl) : Promise.reject()).then(function () { $("copyP").textContent = "Copied" }, function () { $("copyP").textContent = "Select the link to copy" }) };
   $("copyLink").onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(quizUrl) : Promise.reject()).then(function () { $("copyLink").textContent = "Copied" }, function () { $("copyLink").textContent = "Select the link to copy" }) };
@@ -528,6 +533,6 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
     .then(function () { $("fqBuild").hidden = !OWNER; $("fqPanel").hidden = false; drawAsks(); list() });
 })();
 </script>
-<script src="usage.js" defer></script>
+<script src="usage.js" defer></script><script src="activity.js?v=20261205a" defer></script>
 </body>
 </html>

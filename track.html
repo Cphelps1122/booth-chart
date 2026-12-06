@@ -39,7 +39,7 @@ select { max-width: 100% }
 </style>
 
 <div class="wrap">
-  <div class="top"><div><h1>Play <span>Tracking</span></h1><p class="note" style="margin:2px 0 0">Automatic player trails from your game film. Beta.</p><nav class="sitenav" data-solnav="track"></nav></div>
+  <div class="top"><div><h1><span data-school-name hidden style="color:inherit"></span> Play <span>Tracking</span></h1><p class="note" style="margin:2px 0 0">Automatic player trails from your game film. Beta.</p><nav class="sitenav" data-solnav="track"></nav></div>
     <div class="row"><select id="game" aria-label="Game"></select><label class="btn" for="upFile" style="display:inline-flex;align-items:center">Upload test clips</label><input type="file" id="upFile" accept="video/*" multiple hidden><a class="btn" href="app.html" style="text-decoration:none;display:inline-flex;align-items:center">Back to the app</a></div></div>
   <div class="panel" id="upNote" hidden></div>
   <div class="panel msg" id="msg">Loading…</div>
@@ -307,4 +307,4 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
 })();
 </script>
 <script src="nav.js?v=20261203r"></script>
-<script src="usage.js" defer></script>
+<script src="usage.js" defer></script><script src="activity.js?v=20261205a" defer></script>

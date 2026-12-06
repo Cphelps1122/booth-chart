@@ -50,6 +50,7 @@
     "Admin": "Schools, accounts and locks. Only the owner account sees this page."
   };
   var here = (location.pathname.split("/").pop() || "app.html").toLowerCase();
+  function loggedIn() { try { var a = JSON.parse(localStorage.getItem("solutions-auth-v1") || "null"); return !!(a && a.school) } catch (e) { return false } }
   function admin() { try { return localStorage.getItem("solutions-is-admin") === "1" } catch (e) { return false } }
   function css() {
     if (document.getElementById("solnavCss")) return;
@@ -82,6 +83,7 @@
     bar.innerHTML = "<button type='button' class='snb-btn' id='snbBtn' aria-expanded='false' aria-controls='snbPanel'><span class='snb-dots' aria-hidden='true'><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Solutions</button>" +
       "<span class='snb-here'><b>" + (NAMES[here] || document.title) + "</b></span>" +
       "<button type='button' class='snb-help' id='snbHelp' aria-expanded='false' aria-controls='snbHelpBox' aria-label='Help for this page'>?</button>" +
+      (!demo() && loggedIn() ? "<button type='button' class='snb-help' id='snbBug' style='margin-left:6px' aria-label='Report a problem' title='Report a problem'>⚑</button>" : "") +
       "<div class='snh' id='snbHelpBox' role='note' hidden></div>" +
       "<nav class='snp' id='snbPanel' aria-label='All of Solutions' hidden>" +
       (demo() ? G.map(function (g) { return [g[0], g[1], g[2].filter(function (x) { return x[2].indexOf("app.html") === 0 })] }).filter(function (g) { return g[2].length }) : G).map(function (g) { return "<div><h4>" + g[0] + "<small>" + g[1] + "</small></h4>" + g[2].map(link).join("") + "</div>" }).join("") +
@@ -96,6 +98,7 @@
       hx.innerHTML = "<b>" + nm + "</b>" + (HELP[nm] || "Tap Solutions in the corner to see every page, grouped by the week."); hx.hidden = !open; hb.setAttribute("aria-expanded", open ? "true" : "false"); bar.classList.toggle("open", open);
     });
     hx.addEventListener("click", function (e) { e.stopPropagation() });
+    var bug = document.getElementById("snbBug"); if (bug) bug.addEventListener("click", function (e) { e.stopPropagation(); if (window.SolReport) window.SolReport() });
     function set(o) { p.hidden = !o; bar.classList.toggle("open", !!o); b.setAttribute("aria-expanded", o ? "true" : "false") }
     b.addEventListener("click", function (e) { e.stopPropagation(); set(p.hidden) });
     p.addEventListener("click", function (e) { var a = e.target.closest("a"); if (a) set(false); e.stopPropagation() });
@@ -129,4 +132,38 @@
   document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[href$='#addhome']"); if (a) { e.preventDefault(); open() } }, true);
   var auto = false; try { auto = localStorage.getItem(KEY) !== "1" && !sessionStorage.getItem(KEY) && !!localStorage.getItem("solutions-auth-v1") } catch (e) {}
   if (auto && !standalone() && kind() !== "other" && !window.SOL_TEST) setTimeout(function () { try { sessionStorage.setItem(KEY, "1") } catch (e) {} open() }, 2500);
+})();
+
+// Report a problem: a note (plus an optional screenshot) with the page, device and the last taps, saved for the owner (Admin > Problems).
+(function () {
+  function auth() { try { return JSON.parse(localStorage.getItem("solutions-auth-v1") || "null") } catch (e) { return null } }
+  function shrink(file) { return new Promise(function (ok) { if (!file) return ok(null); var r = new FileReader(); r.onload = function () { var im = new Image(); im.onload = function () {
+    var s = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", .7)) }; im.onerror = function () { ok(null) }; im.src = r.result }; r.readAsDataURL(file) }) }
+  window.SolReport = function () {
+    if (document.getElementById("solRep")) return; var a = auth(); if (!a || !a.school) return;
+    var d = document.createElement("div"); d.id = "solRep"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Report a problem"); d.setAttribute("data-act-skip", "");
+    d.style.cssText = "position:fixed;inset:0;z-index:10070;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px";
+    var inp = "width:100%;box-sizing:border-box;background:#0b0f14;color:#e8edf2;border:1px solid #2a3442;border-radius:8px;padding:10px;font:15px inherit;font-family:inherit";
+    d.innerHTML = "<div style='background:#121a22;color:#e8edf2;border:1px solid #2a3442;border-top:4px solid var(--brand,#6EC926);border-radius:14px;max-width:460px;width:100%;padding:16px 18px;font:15px/1.45 Barlow,Inter,system-ui,sans-serif'>" +
+      "<b style='font-size:19px'>Report a problem</b><p style='margin:4px 0 10px;color:#a3ada6'>What happened, or what should it do? The page, your device and your last taps get sent with it.</p>" +
+      "<textarea id='srNote' rows='4' maxlength='2000' style='" + inp + "' placeholder='e.g. OC report button does nothing on my iPad'></textarea>" +
+      "<label style='display:block;margin:10px 0 4px;font-weight:700'>Screenshot (optional)</label><input type='file' id='srShot' accept='image/*' style='" + inp + ";padding:6px'>" +
+      "<p id='srMsg' style='margin:8px 0 0;min-height:1em;color:#a3ada6'></p>" +
+      "<div style='display:flex;gap:8px;justify-content:flex-end;margin-top:6px'><button type='button' id='srX' style='font:700 14px inherit;font-family:inherit;padding:8px 14px;border-radius:8px;border:1px solid #2a3442;background:#141b24;color:#e8edf2'>Cancel</button>" +
+      "<button type='button' id='srGo' style='font:800 14px inherit;font-family:inherit;padding:8px 14px;border-radius:8px;border:0;background:var(--brand,#6EC926);color:var(--on-brand,#0c1117)'>Send</button></div></div>";
+    document.body.appendChild(d); var $ = function (i) { return document.getElementById(i) }; $("srNote").focus();
+    var close = function () { d.remove() };
+    $("srX").onclick = close; d.addEventListener("click", function (e) { if (e.target === d) close() });
+    $("srGo").onclick = function () {
+      var note = $("srNote").value.trim(); if (!note) { $("srMsg").textContent = "Type what went wrong first."; return }
+      $("srGo").disabled = true; $("srMsg").textContent = "Sending…";
+      var DB = (window.SOL_CONFIG && window.SOL_CONFIG.db) || "https://cardinal-booth-default-rtdb.firebaseio.com";
+      shrink($("srShot").files[0]).then(function (shot) {
+        var rec = { at: Date.now(), uid: a.uid, email: a.email || "", school: a.school, page: (location.pathname.split("/").pop() || "app.html") + location.hash, title: document.title, note: note.slice(0, 2000),
+          device: window.solActDevice ? window.solActDevice() : { ua: navigator.userAgent.slice(0, 160) }, size: innerWidth + "x" + innerHeight, trail: window.solActTrail ? window.solActTrail().slice(-30) : [], shot: shot, status: "open" };
+        return (window.solActToken ? window.solActToken() : Promise.resolve(a.idToken)).then(function (t) { return fetch(DB + "/problems.json?auth=" + encodeURIComponent(t), { method: "POST", body: JSON.stringify(rec) }) });
+      }).then(function (r) { if (!r.ok) throw r.status; $("srMsg").textContent = "Sent. Thanks, it's on the list."; if (window.solAct) window.solAct("report", note.slice(0, 80)); setTimeout(close, 1400) },
+        function (e) { $("srGo").disabled = false; $("srMsg").textContent = e === 401 || e === 403 ? "Couldn't send yet: the new database rules need to be turned on." : "Couldn't send. Check the connection and try again." });
+    };
+  };
 })();

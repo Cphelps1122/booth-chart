@@ -35,6 +35,10 @@
     return { c1: c1, c2: t.c2, on: on, txt: txt };
   }
   function refresh(prof) { var a = auth(); return apply(pick(a, prof)) }
+  // any [data-school-name] element shows the logged-in school's name (pages with their own school line use it)
+  function fillName() { var a = auth(); if (!a || !a.school) return; var n = (a.profile && a.profile.name) || a.school.replace(/(^|-)([a-z])/g, function (m, d, c) { return (d ? " " : "") + c.toUpperCase() });
+    document.querySelectorAll("[data-school-name]").forEach(function (e) { e.textContent = n; e.hidden = false }) }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fillName); else fillName();
   window.SolSchoolTheme = { defaults: DEFAULTS, pick: pick, apply: apply, refresh: refresh, mix: mix, lum: lum };
   var demo = false; try { demo = sessionStorage.getItem("solutions-demo") === "1" } catch (e) {}
   if (/^https?:/.test(location.protocol) && !demo) refresh();

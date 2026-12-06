@@ -319,6 +319,8 @@ window.SOL_CONFIG = {"db": "https://cardinal-booth-default-rtdb.firebaseio.com",
     });
   }
   function solLogout() { authSet(null) }
+  // tell the activity log a new login session starts (Admin > Data)
+  function actLogin(how) { try { sessionStorage.removeItem("sol-act-sid"); sessionStorage.removeItem("sol-act-trail"); sessionStorage.setItem("sol-act-login", how) } catch (e) {} }
   function solSchoolBase() { var a = authGet(); return a && a.school ? SOL_DB + "/schools/" + encodeURIComponent(a.school) : null }
   // current token for URLs (kept fresh in the background)
   var SOL_T = (authGet() || {}).idToken || "";
@@ -360,7 +362,7 @@ window.SOL_CONFIG = {"db": "https://cardinal-booth-default-rtdb.firebaseio.com",
     $("lgGo").disabled = true; $("lgMsg").className = "msg"; $("lgMsg").textContent = "Logging in…";
     solLogin(em, pw).then(function (acc) {
       if (!acc.school) { $("lgMsg").className = "msg err"; $("lgMsg").textContent = "You're signed in, but this account isn't linked to a school yet. Account ID: " + acc.uid; $("lgGo").disabled = false; return }
-      $("lgMsg").className = "msg ok"; $("lgMsg").textContent = "Welcome back. Opening your dashboard…"; location.href = "app.html";
+      $("lgMsg").className = "msg ok"; $("lgMsg").textContent = "Welcome back. Opening your dashboard…"; actLogin("password"); location.href = "app.html";
     }, function (err) { $("lgGo").disabled = false; $("lgMsg").className = "msg err"; $("lgMsg").textContent = authErr(err && err.message) });
   });
   // forgot password: Google's sign-in service emails a reset link (the same answer either way, so it never reveals who has an account)
@@ -395,7 +397,7 @@ window.SOL_CONFIG = {"db": "https://cardinal-booth-default-rtdb.firebaseio.com",
         if (d.error) throw new Error(d.error.message);
         var up = {}; up["invites/" + code + "/used"] = d.localId; up["joins/" + d.localId] = code; up["members/" + d.localId] = inv.school; up["users/" + d.localId] = { email: d.email, school: inv.school, created: Date.now() };
         return fetch(SOL_DB + "/.json?auth=" + encodeURIComponent(d.idToken), { method: "PATCH", body: JSON.stringify(up) }).then(function (r) { if (!r.ok) throw new Error(r.status === 401 ? "ALREADY_IN" : "JOIN_FAILED") });
-      }).then(function () { return solLogin(em, pw) }).then(function () { m.className = "msg ok"; m.textContent = "You're in. Opening your dashboard…"; location.href = "app.html" }, function (err) {
+      }).then(function () { return solLogin(em, pw) }).then(function () { m.className = "msg ok"; m.textContent = "You're in. Opening your dashboard…"; actLogin("joined with invite"); location.href = "app.html" }, function (err) {
         $("jnGo").disabled = false; m.className = "msg err"; var c = String(err && err.message || "");
         m.textContent = c === "ALREADY_IN" ? "This login already belongs to a school, or the invite was just used. Ask your coach or Solutions for help." : /WEAK_PASSWORD/.test(c) ? "Pick a longer password (8+ characters)." : /INVALID_LOGIN|INVALID_PASSWORD/.test(c) ? "That email already has a Solutions login, and the password doesn't match it. Use that password, or tap Forgot your password? on the log-in box." : c === "JOIN_FAILED" ? "Couldn't join right now. Try again in a minute." : authErr(c);
       });

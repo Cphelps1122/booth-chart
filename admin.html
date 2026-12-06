@@ -45,7 +45,7 @@ nav.tabs button.on{background:var(--ice);color:#0c1117;border-color:var(--ice)}
 main{padding:16px 18px 60px;max-width:1100px;margin:0 auto}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
 h2{font:400 17px "Russo One";margin:0 0 12px;letter-spacing:.03em}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:14px}@media(max-width:640px){.wrap table:not(.se-tb),.wrap table:not(.se-tb) tbody,.wrap table:not(.se-tb) tr,.wrap table:not(.se-tb) td{display:block;width:auto}.wrap table:not(.se-tb) thead{display:none}.wrap table:not(.se-tb) tr{border-bottom:1px solid var(--line);padding:8px 0}.wrap table:not(.se-tb) td{border:0;padding:2px 0}.wrap table:not(.se-tb) td:empty{display:none}.wrap table:not(.se-tb) td button{margin:4px 6px 0 0}}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .wrap{overflow-x:auto}
 input,select{background:#0c1117;border:1px solid var(--line);color:var(--ink);padding:8px 10px;border-radius:8px;font:inherit;min-width:0}
@@ -70,7 +70,7 @@ dialog::backdrop{background:#000a}
 <header><div class="brand">SOLUTIONS <b>ANALYTICS</b></div><span class="tag">ADMIN</span><span class="sp"></span><span id="solThemeSlot"></span><a href="app.html">Open app</a><button class="l" id="out">Log out</button></header>
 <div id="gate" class="gate hide"></div>
 <div id="ui" class="hide">
-<nav class="tabs"><button data-t="schools" class="on">Schools</button><button data-t="users">Users</button><button data-t="leads">Demo requests</button><button data-t="stad">Stadiums</button><button data-t="usage">Usage</button></nav>
+<nav class="tabs"><button data-t="schools" class="on">Schools</button><button data-t="users">Users</button><button data-t="leads">Demo requests</button><button data-t="stad">Stadiums</button><button data-t="usage">Usage</button><button data-t="data">Data</button><button data-t="problems">Problems</button></nav>
 <main>
 <section id="t-schools">
   <div class="card"><h2>New school</h2>
@@ -107,6 +107,18 @@ dialog::backdrop{background:#000a}
     <div class="se-r"><button class="se-b" data-us="7">7 days</button><button class="se-b pri" data-us="30">30 days</button><button class="se-b" data-us="365">Season</button></div>
     <div class="wrap"><table><thead><tr><th>What</th><th>Count</th></tr></thead><tbody id="usRows"></tbody></table></div>
     <p class="mute" style="font-size:13px">Anonymous counts: one per page or role per browser session. Pages on localhost aren't counted.</p></div>
+</section>
+<section id="t-data" class="hide">
+  <div class="card"><h2>Data <span class="se-n">every coach session, from login to log out</span></h2>
+    <div class="se-r" style="flex-wrap:wrap;gap:6px"><button class="se-b" data-dad="1">Today</button><button class="se-b pri" data-dad="7">7 days</button><button class="se-b" data-dad="30">30 days</button><button class="se-b" data-dad="120">Season</button>
+      <select id="daSchool" aria-label="School"></select><button class="se-b" id="daRe">Refresh</button><button class="se-b" id="daCsv">Download CSV</button></div>
+    <div id="daBody"></div>
+    <p class="mute" style="font-size:13px">Logged-in coaches only: pages and views opened, button labels tapped (never anything typed), roles, time on each screen, device, errors and log out. Players taking quizzes and demo visitors aren't recorded.</p></div>
+</section>
+<section id="t-problems" class="hide">
+  <div class="card"><h2>Problems <span class="se-n">sent from the ⚑ button on any page</span></h2>
+    <div class="se-r"><button class="se-b pri" data-prs="open">Open</button><button class="se-b" data-prs="fixed">Fixed</button><button class="se-b" data-prs="all">All</button></div>
+    <div id="prBody"></div></div>
 </section>
 <section id="t-leads" class="hide">
   <div class="card"><h2>Demo requests</h2><div class="wrap"><table><thead><tr><th>When</th><th>Name</th><th>School</th><th>Contact</th><th>Note</th><th></th></tr></thead><tbody id="leadRows"></tbody></table></div></div>
@@ -288,7 +300,7 @@ $("txFile").onchange=function(){var f=$("txFile").files[0];if(!f)return;f.text()
 $("txFind").oninput=txRender;
 document.addEventListener("click",function(e){var b=e.target.closest("[data-txd],#txSave");if(!b)return;if(b.id==="txSave"){txSave();return}var k=b.dataset.txd;api("venues/_tx/"+k,"DELETE").then(function(){delete TX[k];txRender()})});
 document.addEventListener("change",function(e){var i=e.target;if(i.dataset.txs||i.dataset.txa){var k=i.dataset.txs||i.dataset.txa,f=i.dataset.txs?"s":"a";api("venues/_tx/"+k+"/"+f,"PUT",i.value.trim()).then(function(){TX[k][f]=i.value.trim();$("txMsg").textContent="Saved "+(TX[k].n||k)+"."})}});
-document.querySelectorAll("nav.tabs button").forEach(function(b){b.onclick=function(){document.querySelectorAll("nav.tabs button").forEach(function(x){x.classList.toggle("on",x===b)});if(b.dataset.t==="stad")txLoad();if(b.dataset.t==="usage")usLoad(US_D);["schools","users","leads","stad","usage"].forEach(function(t){$("t-"+t).classList.toggle("hide",t!==b.dataset.t)})}});
+document.querySelectorAll("nav.tabs button").forEach(function(b){b.onclick=function(){document.querySelectorAll("nav.tabs button").forEach(function(x){x.classList.toggle("on",x===b)});if(b.dataset.t==="stad")txLoad();if(b.dataset.t==="usage")usLoad(US_D);if(b.dataset.t==="data"&&window.AdminData)AdminData.load();if(b.dataset.t==="problems"&&window.AdminData)AdminData.problems();["schools","users","leads","stad","usage","data","problems"].forEach(function(t){$("t-"+t).classList.toggle("hide",t!==b.dataset.t)})}});
 var S={schools:{},members:{},users:{},leads:{},games:{}};
 var US_D=30;
 function usName(k){var demo=/^demo_/.test(k);k=k.replace(/^demo_/,"");var m=/^(page|role|go)_(.+)$/.exec(k)||[0,"",k];
@@ -389,6 +401,8 @@ function openEdit(k){var p=Object.assign({},S.schools[k]),pl=S.plans[k]||{};
   $("edSave").onclick=function(){p.name=$("edName").value.trim()||k;p.mascot=$("edMascot").value.trim()||null;p.color=$("edC1").value;p.color2=$("edC2").value;var tier=$("edPlan").value,pv=tier?{tier:tier,until:$("edUntil").value||null,note:$("edNote").value.trim()||null,set:Date.now()}:null;
     Promise.all([api("schools/"+k+"/profile","PUT",p),tier?api("schools/"+k+"/plan","PUT",pv):api("schools/"+k+"/plan","DELETE")]).then(function(){toast("Saved");$("dlg").close();loadAll()},function(e){toast(e.message,1)})};
 }
+window.AdminKit={api:api,esc:esc,toast:toast,token:solToken,db:SOL_DB};
 })();
 </script>
+<script src="admin-data.js?v=20261205a"></script>
 </body></html>

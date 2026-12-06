@@ -26,7 +26,8 @@
   function sessions() {
     var out = [];
     Object.keys(D.raw).forEach(function (day) { var S = D.raw[day] || {}; Object.keys(S).forEach(function (sc) { var U = S[sc] || {}; Object.keys(U).forEach(function (u) { var X = U[u] || {}; Object.keys(X).forEach(function (sid) {
-      var s = X[sid] || {}, m = s.meta || {}, ev = Object.keys(s.ev || {}).map(function (k) { return s.ev[k] }).filter(function (e) { return e && e.t }).sort(function (a, b) { return a.t - b.t });
+      var s = X[sid] || {}, m = s.meta || {}, ev = [].concat.apply([], Object.keys(s.ev || {}).map(function (k) { var v = s.ev[k]; return v && v.t ? [v] : Object.keys(v || {}).map(function (j) { return v[j] }) })).filter(function (e) { return e && e.t }).sort(function (a, b) { return a.t - b.t });
+      ev = ev.filter(function (e, i) { return !(e.k === "away" && ((ev[i + 1] && ev[i + 1].k === "leave" && ev[i + 1].t - e.t < 3000) || (ev[i - 1] && ev[i - 1].k === "leave" && e.t - ev[i - 1].t < 3000))) });
       var start = m.start || (ev[0] && ev[0].t) || 0, end = Math.max(m.last || 0, ev.length ? ev[ev.length - 1].t : 0);
       var time = {}, active = 0;
       for (var i = 0; i < ev.length; i++) { var e = ev[i]; if (e.k === "away" || e.k === "logout") continue; var nx = ev[i + 1] ? ev[i + 1].t : e.t + 30e3, g = Math.min(nx - e.t, 5 * 60e3); if (g > 0) { time[e.p] = (time[e.p] || 0) + g; active += g } }

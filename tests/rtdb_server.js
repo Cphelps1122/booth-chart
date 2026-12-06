@@ -2,7 +2,7 @@
 const http=require('http');
 function prune(v){ if(v===null||v===undefined) return null; if(typeof v!=='object') return v; const isA=Array.isArray(v); let o=isA?[]:{}; let n=0; for(const k of Object.keys(v)){ const x=prune(v[k]); if(x!==null){ isA?o[k]=x:o[k]=x; n++ } } if(isA){ o=o.some(x=>x===undefined)?Object.fromEntries(Object.entries(o)):o } return n?o:null }
 function start(seed, port){
-  const db=JSON.parse(JSON.stringify(seed)); const subs=[];
+  const db=JSON.parse(JSON.stringify(seed)); const subs=[]; let postN=0;
   const parts=p=>decodeURIComponent(p).replace(/\.json$/,'').split('/').filter(Boolean);
   const getAt=ps=>{let o=db; for(const k of ps){ if(o==null||typeof o!=='object') return null; o=o[k] } return o===undefined?null:o};
   const setAt=(ps,v)=>{ let o=db; for(let i=0;i<ps.length-1;i++){ if(o[ps[i]]==null||typeof o[ps[i]]!=='object') o[ps[i]]={}; o=o[ps[i]] } if(v===null) delete o[ps[ps.length-1]]; else o[ps[ps.length-1]]=v };
@@ -21,7 +21,7 @@ function start(seed, port){
       v=prune(v); if (req.method==='PUT') setAt(ps,v);
       if (req.method==='PATCH'){ const cur=getAt(ps)||{}; Object.keys(v||{}).forEach(k=>{ if(v[k]===null) delete cur[k]; else cur[k]=v[k] }); setAt(ps,cur) }
       if (req.method==='DELETE') setAt(ps,null);
-      if (req.method==='POST'){ const id='p'+Date.now(); setAt(ps.concat(id),v) }
+      if (req.method==='POST'){ const id='p'+Date.now()+'_'+(++postN); setAt(ps.concat(id),v) }
       notify(ps); res.setHeader('Content-Type','application/json'); res.end(JSON.stringify(v));
     });
   }); srv.listen(port); return {db,srv,getAt:p=>getAt(parts(p))};

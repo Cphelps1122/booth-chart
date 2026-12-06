@@ -162,7 +162,7 @@
         var rec = { at: Date.now(), uid: a.uid, email: a.email || "", school: a.school, page: (location.pathname.split("/").pop() || "app.html") + location.hash, title: document.title, note: note.slice(0, 2000),
           device: window.solActDevice ? window.solActDevice() : { ua: navigator.userAgent.slice(0, 160) }, size: innerWidth + "x" + innerHeight, trail: window.solActTrail ? window.solActTrail().slice(-30) : [], shot: shot, status: "open" };
         return (window.solActToken ? window.solActToken() : Promise.resolve(a.idToken)).then(function (t) { return fetch(DB + "/problems.json?auth=" + encodeURIComponent(t), { method: "POST", body: JSON.stringify(rec) }) });
-      }).then(function (r) { if (!r.ok) throw r.status; $("srMsg").textContent = "Sent. Thanks, it's on the list."; if (window.solAct) window.solAct("report", note.slice(0, 80)); setTimeout(close, 1400) },
+      }).then(function (r) { if (!r.ok) throw r.status; $("srMsg").textContent = "Sent. Thanks, it's on the list."; if (window.solAct) window.solAct("report", "sent"); setTimeout(close, 1400) },
         function (e) { $("srGo").disabled = false; $("srMsg").textContent = e === 401 || e === 403 ? "Couldn't send yet: the new database rules need to be turned on." : "Couldn't send. Check the connection and try again." });
     };
   };

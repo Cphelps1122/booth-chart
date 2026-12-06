@@ -1,0 +1,71 @@
+// Data collection + Report a problem + audit fixes: a coach session is recorded from login to log out, Admin > Data
+// shows it, the ⚑ button files a problem that Admin > Problems lists, and the demo stays on the made-up school.
+const {chromium}=require('playwright');const {start}=require('/home/claude/booth-chart/tests/rtdb_server.js');
+const http=require('http'),fs=require('fs'),path=require('path');
+const ROOT='/home/claude/booth-chart',OUT=(process.env.SHOT_DIR||path.join(require('os').tmpdir(),'booth-shots')+'/'),SEASON='season-aaaaaaaaaaaaaaaa';fs.mkdirSync(OUT,{recursive:true});
+const DB={admins:{u9:true},members:{u1:'melissa',u9:'melissa'},pub:{melissa:{name:'Melissa',color:'#C8102E'}},schools:{melissa:{season:SEASON,profile:{name:'Melissa'},games:{[SEASON]:{list:{}}}}}};
+const R=start(DB,9151);
+http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.statusCode=404;return r.end()}
+ r.setHeader('Content-Type',{'.html':'text/html','.js':'text/javascript','.png':'image/png'}[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(r)}).listen(8791);
+let pass=0,fail=0;const ok=(c,m)=>{console.log((c?'  PASS ':'  FAIL ')+m);c?pass++:fail++};
+async function page(b,uid,o={}){const ctx=await b.newContext({viewport:o.vp||{width:1100,height:1000}});
+ await ctx.route(/googleapis\.com|gstatic|fonts\./,r=>r.fulfill({status:200,body:'{}'}));
+ // the admin page has the live database address built in: send its reads and writes to the fake one
+ await ctx.route(/firebaseio\.com/,async r=>{const q=r.request(),u=new URL(q.url());if(q.method()==='GET')return r.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(R.getAt(u.pathname))});
+  const x=await fetch('http://localhost:9151'+u.pathname+u.search,{method:q.method(),body:q.postData()});r.fulfill({status:x.status,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:await x.text()})});
+ const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('dialog',d=>d.accept());
+ await p.addInitScript(([S,uid,demo])=>{window.SOL_TEST=1;window.SOL_CONFIG={db:'http://localhost:9151',apiKey:'x'};
+  if(demo)sessionStorage.setItem('solutions-demo','1');else if(uid){localStorage.setItem('solutions-auth-v1',JSON.stringify({uid,email:uid+'@melissa',idToken:'t',refreshToken:'r',exp:Date.now()+3600e3,school:'melissa',profile:{name:'Melissa'}}));if(uid==='u9')localStorage.setItem('solutions-is-admin','1')}
+  localStorage.setItem('cardinals-booth-season-v1',S)},[SEASON,uid,o.demo]);return p}
+(async()=>{const b=await chromium.launch();
+ console.log('1. A coach session gets recorded');
+ let p=await page(b,'u1');await p.goto('http://localhost:8791/app.html');await p.evaluate(()=>sessionStorage.setItem('sol-act-login','password'));
+ await p.reload();await p.waitForTimeout(2000);
+ await p.click('.h-door[data-door=prep] .hd-t').catch(()=>{});await p.waitForTimeout(200);
+ await p.click("button[data-go=week]").catch(()=>{}); await p.waitForTimeout(600);
+ await p.goto('http://localhost:8791/app.html#go=report');await p.waitForTimeout(1200);
+ await p.goto('http://localhost:8791/stats.html');await p.waitForTimeout(1500);
+ await p.click('#snbBug');await p.waitForTimeout(200);
+ ok(await p.isVisible('#solRep'),'the ⚑ button opens Report a problem');
+ await p.fill('#srNote','Stats page shows nothing on my iPad');await p.click('#srGo');await p.waitForTimeout(1200);
+ const pr=Object.values(R.db.problems||{})[0];
+ ok(pr&&pr.note==='Stats page shows nothing on my iPad'&&pr.uid==='u1'&&/stats/.test(pr.page)&&pr.trail.length>2,'the problem is saved with the page and the last steps');
+ await p.goto('http://localhost:8791/app.html');await p.waitForTimeout(1500);
+ await p.click('text=Log out').catch(e=>console.log('logout click',e.message.slice(0,80)));await p.waitForTimeout(1200);
+ const act=R.db.act||{};const day=Object.keys(act)[0];const ses=day&&act[day].melissa&&act[day].melissa.u1;const s=ses&&Object.values(ses)[0];
+ const ev=s?Object.values(s.ev||{}).flatMap(v=>v&&v.t?[v]:Object.values(v||{})).sort((a,b)=>a.t-b.t):[];
+ ok(s&&s.meta&&s.meta.device&&s.meta.device.type==='computer','session saved with the device');
+ ok(ev.some(e=>e.k==='login'),'login recorded');ok(ev.some(e=>e.k==='open'&&e.p==='stats'),'pages opened recorded');
+ ok(ev.some(e=>e.k==='view'||/go=/.test(e.p)),'views inside the app recorded');ok(ev.some(e=>e.k==='tap'),'taps recorded');
+ ok(ev.some(e=>e.k==='logout'),'log out recorded ('+ev.map(e=>e.k).join(',')+')');
+ ok(!JSON.stringify(ev).includes('Stats page shows nothing'),'nothing typed is in the activity log');
+ ok(p.errs.length===0,'no page errors '+p.errs.join('|'));
+ console.log('2. Admin sees it');
+ p=await page(b,'u9');await p.goto('http://localhost:8791/admin.html');await p.waitForTimeout(2000);
+ await p.click('nav.tabs button[data-t=data]');await p.waitForTimeout(1500);
+ const txt=await p.textContent('#daBody');
+ ok(/coaches active/.test(txt)&&/u1@melissa/.test(txt)&&/Stats/.test(txt),'Data shows the coach and the screens used');
+ ok(/Not opened in this range/.test(txt),'Data lists features nobody opened');
+ await p.click('[data-das]');await p.waitForTimeout(300);
+ ok(/Logged in/.test(await p.textContent('#daBody'))&&/Logged out/.test(await p.textContent('#daBody')),'a session opens into every step, login to log out');
+ await p.screenshot({path:OUT+'admin_data.png',fullPage:true});
+ await p.click('nav.tabs button[data-t=problems]');await p.waitForTimeout(800);
+ ok(/Stats page shows nothing/.test(await p.textContent('#prBody')),'Problems lists the report');
+ await p.click('[data-prf]');await p.waitForTimeout(800);ok(Object.values(R.db.problems)[0].status==='fixed','Mark fixed works');
+ ok(p.errs.length===0,'no page errors '+p.errs.join('|'));
+ console.log('3. Admin on a phone keeps its buttons');
+ p=await page(b,'u9',{vp:{width:390,height:844}});await p.goto('http://localhost:8791/admin.html');await p.waitForTimeout(2000);
+ ok(await p.evaluate(()=>{const x=document.querySelector('[data-inv]');if(!x)return false;const r=x.getBoundingClientRect();return r.width>0&&r.right<=innerWidth}),'Invite a coach button shows on a phone');
+ console.log('4. Demo stays on the made-up school');
+ p=await page(b,null,{demo:1});await p.goto('http://localhost:8791/app.html?demo=1');await p.waitForTimeout(2000);
+ ok(await p.evaluate(()=>!document.getElementById('logoImg').getAttribute('src')),'no Melissa logo in the demo');
+ await p.evaluate(()=>{document.querySelector('.h-door[data-door=prep] .hd-t').click()});await p.waitForTimeout(200);
+ await p.evaluate(()=>document.querySelector(".h-door a[href='hub.html']").click());await p.waitForTimeout(400);
+ ok(/demo=1|app\.html/.test(p.url())&&await p.isVisible('#demoFull'),'Reports in the demo explains instead of kicking to login');
+ ok(!R.db.act||!JSON.stringify(R.db.act).includes('demo'),'demo visitors are not recorded');
+ console.log('5. Quizzes use the school name');
+ p=await page(b,null);await p.goto('http://localhost:8791/quiz.html');await p.waitForTimeout(1200);
+ ok(/MELISSA RB QUIZ/.test(await p.textContent('#ttl')),'RB quiz heading says Melissa');
+ await p.goto('http://localhost:8791/passquiz.html?s=anna');await p.waitForTimeout(1200);
+ ok(/ANNA WR \/ TE QUIZ/.test(await p.textContent('#ttl')),'WR/TE quiz heading uses the school in the link');
+ await b.close();console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

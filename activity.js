@@ -32,7 +32,7 @@
     if (d != null && d !== "") e.d = String(d).slice(0, 120);
     Q.push(e); trail.push(e); if (trail.length > 40) trail = trail.slice(-40);
     try { sessionStorage.setItem("sol-act-trail", JSON.stringify(trail)) } catch (x) {}
-    if (Q.length >= 25) flush();
+    clearTimeout(log.tm); if (Q.length >= 25) flush(); else log.tm = setTimeout(function () { flush() }, 2000);
   }
   // a fresh token when the saved one is about to run out (same refresh the app uses)
   function token() {
@@ -43,17 +43,19 @@
   }
   var tok = A.idToken && A.exp > Date.now() + 60e3 ? A.idToken : null;
   function send(path, method, body, keep) { var go = function (t) { tok = t; return fetch(base + path + ".json?auth=" + encodeURIComponent(t), { method: method, body: JSON.stringify(body), keepalive: !!keep }) }; return tok ? go(tok).catch(function () {}) : token().then(go).catch(function () {}) }
-  function flush(keep) {
+  function flush(leaving) {
     if (!Q.length) return; var batch = Q; Q = [];
     var obj = {}; batch.forEach(function (e, i) { obj[e.t.toString(36) + "_" + Math.random().toString(36).slice(2, 6) + i] = e });
-    send("/ev", "PATCH", obj, keep);
-    send("/meta/last", "PUT", Date.now(), keep);
+    // a page that is closing can't wait for a normal request: hand the batch to the browser to deliver (Admin flattens it)
+    if (leaving && tok && navigator.sendBeacon) { try { if (navigator.sendBeacon(base + "/ev.json?auth=" + encodeURIComponent(tok), JSON.stringify(obj))) return } catch (e) {} }
+    send("/ev", "PATCH", obj, leaving);
+    send("/meta/last", "PUT", Date.now(), leaving);
   }
   if (fresh) send("/meta", "PUT", { start: sess.start, last: Date.now(), email: A.email || "", school: A.school, device: dev() });
   var how = null; try { how = sessionStorage.getItem("sol-act-login"); sessionStorage.removeItem("sol-act-login") } catch (e) {}
   if (how) log("login", how);
   log("open", document.title);
-  window.addEventListener("hashchange", function () { log("view", location.hash) });
+  window.addEventListener("hashchange", function () { log("view", (location.hash || "#home").replace(/^#(go|role)=/, "")) });
   // taps: the label on the button or link, plus the role or page it goes to
   document.addEventListener("click", function (e) {
     var el = e.target.closest && e.target.closest("button,a[href],[role=button],summary,select,input[type=checkbox],input[type=radio],label");

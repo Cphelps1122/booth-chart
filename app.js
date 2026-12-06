@@ -2950,8 +2950,10 @@
       if (ds && ds.cov) sc.push("Scout " + dk[0] + ": " + covName(ds.cov[0]) + " " + ds.cov[1] + "/" + ds.cn + ", blitz " + ds.bl + "/" + ds.n);
       if (zs && zs.cov && (!dk || z[0] !== "Open field")) sc.push(z[0].toLowerCase() + " " + covName(zs.cov[0]) + " " + zs.cov[1] + "/" + zs.cn);
       if (!sc.length && SCOUT.sits["3rd & 10+"]) sc.push("Scout: 3rd & 10+ blitz " + SCOUT.sits["3rd & 10+"].bl + "/" + SCOUT.sits["3rd & 10+"].n);
-      ideas.push(sc.join("; ") + ".");
+      if (sc.length) ideas.push(sc.join("; ") + ".");
     }
+    // nothing stands out yet (no scout, few snaps per situation): say so instead of a blank line
+    if (!ideas.length) ideas.push("Nothing stands out yet: no situation has 5+ snaps with a clear tendency, and there's no scout for this spot. Tag their looks to sharpen it.");
     lines.push(["Next series", ideas.slice(0, 2).join(" ")]);
     var si = sheetIdeas(c, calls); if (si) lines.push(["From the call sheet", si]);
     var html = "<h3>Before series " + c.series + " <small style='color:#b9bbc0'>Q" + c.qtr + " · " + P.length + " plays charted</small></h3><ol>";
@@ -4748,7 +4750,9 @@
     var cols = ["PLAY #", "ODK", "QTR", "SERIES", "DN", "DIST", "YARD LN", "PLAY TYPE", "RESULT", "GN/LS", "HASH", "O FORMATION", "MOTION", "RUN FAMILY", "PASS FAMILY", "RPO", "FRONT", "BLITZ", "COVERAGE", "MFC/MFO/0", "BOX", "TARGET", "BALL CARRIER", "QB", "TEAM"];
     var rows = [cols.join(",")];
     S.snaps.forEach(function (s) {
-      var r = [s.n, "O", s.qtr, s.series, s.dn, s.dist, s.yl, s.pt, s.res + (s.td ? ", TD" : ""), s.res === "Penalty" ? "" : s.gain, s.hash, s.form || "", s.motion || "",
+      // Hudl downs are 1-4: the first play of a drive (P&10, kept as 0 here) goes out as 1st down; tries go out as Hudl's Extra Pt. / 2 Pt. with Good / No Good
+      var tr = s.kind === "try", two = tr && s.res !== "PAT";
+      var r = [s.n, "O", s.qtr, s.series, tr ? "" : (s.dn || 1), tr ? "" : s.dist, s.yl, tr ? (two ? "2 Pt." : "Extra Pt.") : s.pt, tr ? (s.good ? "Good" : "No Good") : s.res + (s.td ? ", TD" : ""), s.res === "Penalty" || tr ? "" : s.gain, s.hash, s.form || "", s.motion || "",
         (s.callType === "run" || (s.callType === "sheet" && s.pt === "Run")) ? s.call : "", (s.callType === "pass" || (s.callType === "sheet" && s.pt !== "Run")) ? s.call : "", s.rpo || (s.callType === "rpo" ? s.call : ""), s.front || "", s.blitz === "No" ? "" : s.blitz, s.cov || "", ({ "1-HIGH": "MFC", "2-HIGH": "MFO", "ZERO": "0" })[s.shell] || "", s.box || "", s.target || "", s.carrier || "", s.qb || "", S.opp];
       rows.push(r.map(function (v) { v = String(v == null ? "" : v); return /[",]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v }).join(","));
     });

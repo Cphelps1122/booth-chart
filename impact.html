@@ -115,6 +115,7 @@ td:first-child { font-weight: 700 } td.hot { background: var(--hot); color: var(
 textarea { font: inherit; width: 100%; min-height: 60px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--bg); color: var(--ink) }
 label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; margin-bottom: 10px }
 .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--bar); color: var(--barink); padding: 10px 16px; border-radius: 8px; font-weight: 600; z-index: 20; max-width: 90vw }
+.toast { pointer-events: none } .toast button, .toast a { pointer-events: auto }
 </style>
 
 <style>
@@ -661,7 +662,7 @@ select.sel { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8
     var sAcc = I.length ? Math.round(100 * (held + .5 * close) / I.length) : null, lAcc = L.length ? pc(L.filter(function (x) { return x.g === "held" }).length, L.length) : null, bAcc = B.length ? pc(B.filter(function (x) { return x.g === "held" }).length, B.length) : null;
     var right = pr.filter(function (x) { return (x.pm > 0 && x.am > 0) || (x.pm < 0 && x.am < 0) || (x.pm === 0 && x.am === 0) }).length, mErr = pr.length ? pr.reduce(function (t, x) { return t + Math.abs(x.pm - x.am) }, 0) / pr.length : null;
     var fourGo = four.filter(function (x) { return x.did === "GO" }), fourOk = four.filter(function (x) { return x.ok }).length;
-    var h = "<div class='hero'><div><div class='lab'>Scout accuracy · " + esc(SEASON || "") + "</div><div class='big'>" + (sAcc == null ? "–" : sAcc + "%") + "</div></div><div class='txt'>Across <b>" + G.length + " charted game" + (G.length === 1 ? "" : "s") + "</b> and <b>" + I.length + " graded scout items</b>, the pregame scout held up " + (sAcc == null ? "–" : sAcc + "%") + " of the time (" + held + " held, " + close + " close). " +
+    var h = "<div class='hero'><div><div class='lab'>Scout accuracy · " + esc(SEASON || "") + "</div><div class='big'>" + (sAcc == null ? "–" : sAcc + "%") + "</div></div><div class='txt'>Across <b>" + G.length + " charted game" + (G.length === 1 ? "" : "s") + "</b> and <b>" + I.length + " graded scout items</b>, " + (sAcc == null ? "there's no pregame scout to grade yet (add the opponent's Hudl files on Reports before the game). " : "the pregame scout held up " + sAcc + "% of the time (" + held + " held, " + close + " close). ") +
       (F.n && O.n ? "Plays called from Next Call were <b>" + pcs(F.ef, F.n) + " efficient</b> vs " + pcs(O.ef, O.n) + " for other calls. " : "") +
       (pr.length ? "The pregame projection picked the winner in <b>" + right + " of " + pr.length + "</b>." : "") + "</div></div>";
     h += "<div class='kpis'>" +

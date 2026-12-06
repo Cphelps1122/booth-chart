@@ -500,7 +500,8 @@ body[data-area="week"] #v-setup [data-area="settings"], body[data-area="settings
 .toast .toastundo { margin-left: 14px; font: 800 16px var(--f-display, inherit); letter-spacing: .04em; text-transform: uppercase; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 0; background: var(--hi, var(--brand,#6EC926)); color: #0c1117; cursor: pointer }
 .toast:has(.toastundo) { display: flex; align-items: center; padding: 6px 6px 6px 16px }
 @media (pointer: coarse) { #v-chart .chip { min-height: 48px } #v-chart .chips { gap: 8px } #v-chart .btn { min-height: 48px } }
-.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--bar); color: var(--bar-ink); padding: 10px 16px; border-radius: 8px; font-weight: 600; z-index: 20 }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--bar); color: var(--bar-ink); padding: 10px 16px; border-radius: 8px; font-weight: 600; z-index: 20; pointer-events: none; max-width: calc(100vw - 24px) }
+/* the message never eats a tap meant for the chart under it; only its Undo button takes taps */ .toast .toastundo, .toast button, .toast a { pointer-events: auto }
 .tbl { overflow-x: auto }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px }
 th { background: var(--bar); color: var(--bar-ink); font-family: var(--f-display); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; text-align: left; padding: 6px 8px; border-bottom: 2px solid var(--red); white-space: nowrap }

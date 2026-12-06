@@ -126,6 +126,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font
 body.infinal #v-chart { pointer-events: none !important; opacity: .55 } body.infinal [data-del], body.infinal [data-edit] { pointer-events: none; opacity: .55 }
 @media print { header, .notice, #v-chart, #v-setup, .syncbar, .finalbar, .lockbar, .toast, [data-del], [data-edit], #expBox { display: none !important } body.printing #v-dc, body.printing #v-log { display: block !important } body { background: #fff } }
 .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--bar); color: var(--barink); padding: 10px 16px; border-radius: 8px; font-weight: 600; z-index: 20; max-width: 90vw }
+.toast { pointer-events: none } .toast button, .toast a { pointer-events: auto }
 </style>
 
 <header class="gut">

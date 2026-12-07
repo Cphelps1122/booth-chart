@@ -3975,15 +3975,16 @@
     for (var i = 0; i < idx; i++) { var x = S.snaps[i]; if (x && x.kind !== "try") { ser[x.series] = 1; last = x.series } }
     var n = Object.keys(ser).length; return Math.max(0, n - 1) + (idx > 0 && S.snaps[idx - 1] && (S.snaps[idx - 1].td || S.snaps[idx - 1].kind === "try") ? 1 : 0);
   }
-  function wpAt(idx, live) {
-    var st = wpSettings(), sc = scoreAt(idx), dd = drivesDoneAt(idx);
+  // ov (history only): the moment right after a play that ended our drive, with their ball next: { snap, sc }
+  function wpAt(idx, live, ov) {
+    var st = wpSettings(), sc = ov ? ov.sc : scoreAt(idx), dd = drivesDoneAt(idx);
     if (live) { var sers = {}; S.snaps.forEach(function (x) { if (x.kind !== "try") sers[x.series] = 1 }); dd = Object.keys(sers).length - (sers[S.cur.series] ? 1 : 0) }
     var oppEvents = (S.scoreLog || []).filter(function (e) { return e.side === "them" && e.after <= idx && e.pts >= 3 }).length;
     var theirDrives = Math.max(dd, oppEvents);
     var priorUs = st.us / DRIVES_PER_GAME, priorThem = st.them / DRIVES_PER_GAME, K = 8;
     var ppdUs = (priorUs * K + sc.offPts) / (K + dd);
     var ppdThem = (priorThem * K + sc.them) / (K + theirDrives);
-    var snap = live ? null : S.snaps[idx], cur = live ? S.cur : snap;
+    var snap = live ? null : ov ? ov.snap : S.snaps[idx], cur = live ? S.cur : snap;
     var q = live ? S.cur.qtr : snap.qtr, mins = minsLeftAt(q, idx);
     var ours;
     if (live) {
@@ -3991,7 +3992,7 @@
       var oppJustScored = lastEv && lastEv.side === "them" && lastEv.pts >= 3 && lastEv.after === S.snaps.length;
       ours = !!ps || !seriesFresh() || !!S.tryPending || !!S.cur.ready || !!oppJustScored; cur = ps || S.cur;
     }
-    else ours = true;
+    else ours = !ov;
     // current possession as a discrete outcome
     var outs;
     if (live && S.tryPending) outs = [[1, .95], [0, .05]];
@@ -4017,12 +4018,27 @@
     return { wp: Math.max(.005, Math.min(.995, wp)), mu: mu, mins: mins, ppdUs: ppdUs, ppdThem: ppdThem, dd: dd, offPts: sc.offPts, them: sc.them, ours: ours };
   }
   var wpPrev = null;
+  function wpMarkN() { try { var v = localStorage.getItem("solutions-wp-marks" + NS); return v == null ? "5" : v } catch (e) { return "5" } }
   function renderWP() {
     if (S.example) { $("wpPct").textContent = "–"; $("wpDelta").textContent = ""; }
     var now = wpAt(S.snaps.length, true), pct = Math.round(now.wp * 100);
     if (!S.example) {
       $("wpPct").textContent = pct + "%";
-      var hist = []; for (var i = 0; i < S.snaps.length; i++) { var x = S.snaps[i]; if (x.kind === "try") continue; hist.push(wpAt(i, false).wp) } hist.push(now.wp);
+      // a point before every play, plus one right after any play that ended our drive (their ball next)
+      var hist = [], hIdx = [], swAt = {}, real = [];
+      S.snaps.forEach(function (x, i) { if (x.kind !== "try") real.push(i) });
+      real.forEach(function (i, r) {
+        var x = S.snaps[i], nx = S.snaps[real[r + 1]], before = wpAt(i, false).wp; hist.push(before); hIdx.push(i);
+        var ended = x.td || x.res === "Interception" || x.res === "Fumble" || (nx ? nx.series !== x.series : x.series !== S.cur.series);
+        if (ended) {
+          var j = i + 1; while (S.snaps[j] && S.snaps[j].kind === "try") j++;
+          var sc = { us: 0, them: 0, offPts: 0 };
+          for (var a = 0; a < j; a++) { var y = S.snaps[a]; if (y.td) { sc.us += 6; sc.offPts += 6 } if (y.kind === "try" && y.good) { var v = y.res === "PAT" ? 1 : 2; sc.us += v; sc.offPts += v } }
+          (S.scoreLog || []).forEach(function (e) { if (e.side === "them" ? e.after < j : e.after <= j) { if (e.side === "them") sc.them += e.pts; else { sc.us += e.pts; if (e.label === "FG") sc.offPts += e.pts } } });
+          var after = wpAt(j, false, { snap: x, sc: sc }).wp; hist.push(after); hIdx.push(i); swAt[i] = { k: hist.length - 1, b: before, a: after };
+        } else swAt[i] = { k: hist.length, b: before, a: null };
+      });
+      hist.push(now.wp); hIdx.push(S.snaps.length - 1);
       if (wpPrev != null && pct !== wpPrev) { var d = pct - wpPrev; $("wpDelta").textContent = (d > 0 ? "▲" : "▼") + Math.abs(d) }
       wpPrev = pct;
       var b = $("wpBadge"); b.classList.toggle("low", pct < 40); b.classList.toggle("mid", pct >= 40 && pct < 60);
@@ -4032,16 +4048,36 @@
       var g = "<rect x='" + L + "' y='" + T + "' width='" + (W - L - Rr) + "' height='" + (H - T - B) + "' fill='none' stroke='var(--line)'/>";
       [0, .25, .5, .75, 1].forEach(function (v) { g += "<line x1='" + L + "' x2='" + (W - Rr) + "' y1='" + Y(v) + "' y2='" + Y(v) + "' stroke='var(--line)' stroke-dasharray='" + (v === .5 ? "0" : "3 4") + "'/><text x='" + (L - 6) + "' y='" + (Y(v) + 4) + "' fill='var(--muted)' font-size='11' text-anchor='end'>" + Math.round(v * 100) + "%</text>" });
       var pts = hist.map(function (v, i) { return X(i).toFixed(1) + "," + Y(v).toFixed(1) }).join(" ");
-      g += "<polygon points='" + X(0) + "," + Y(0) + " " + pts + " " + X(n - 1) + "," + Y(0) + "' fill='var(--go)' opacity='.12'/>";
-      g += "<polyline points='" + pts + "' fill='none' stroke='var(--go)' stroke-width='2.5' stroke-linejoin='round'/>";
-      g += "<circle cx='" + X(n - 1) + "' cy='" + Y(now.wp) + "' r='5' fill='var(--go)' stroke='var(--panel)' stroke-width='2'/>";
+      // quarter lines
+      var qPrev = null; hIdx.forEach(function (si, k) { if (!S.snaps[si]) return; var q = S.snaps[si].qtr; if (qPrev != null && q !== qPrev) g += "<line x1='" + X(k).toFixed(1) + "' x2='" + X(k).toFixed(1) + "' y1='" + T + "' y2='" + (H - B) + "' stroke='var(--muted)' stroke-opacity='.45'/><text x='" + (X(k) + 4).toFixed(1) + "' y='" + (T + 12) + "' fill='var(--muted)' font-size='11' font-weight='700'>" + (q >= 5 ? "OT" : "Q" + q) + "</text>"; qPrev = q });
+      // green above 50%, red below
+      var cid = "wpc" + Math.random().toString(36).slice(2, 7);
+      g += "<defs><clipPath id='" + cid + "a'><rect x='0' y='0' width='" + W + "' height='" + Y(.5) + "'/></clipPath><clipPath id='" + cid + "b'><rect x='0' y='" + Y(.5) + "' width='" + W + "' height='" + H + "'/></clipPath></defs>";
+      var area = "<polygon points='" + X(0) + "," + Y(.5) + " " + pts + " " + X(n - 1) + "," + Y(.5) + "'";
+      g += area + " fill='var(--go)' opacity='.16' clip-path='url(#" + cid + "a)'/>" + area + " fill='var(--red)' opacity='.16' clip-path='url(#" + cid + "b)'/>";
+      g += "<polyline points='" + pts + "' fill='none' stroke='var(--go)' stroke-width='2.5' stroke-linejoin='round' clip-path='url(#" + cid + "a)'/><polyline points='" + pts + "' fill='none' stroke='var(--red)' stroke-width='2.5' stroke-linejoin='round' clip-path='url(#" + cid + "b)'/>";
+      // biggest swings: change in win chance across each play
+      var nMark = +wpMarkN(), sw = real.map(function (si) { var o = swAt[si], a = o.a != null ? o.a : hist[o.k]; return { si: si, k: o.k - 1, b: o.b, a: a, d: a - o.b } }).filter(function (o) { return Math.abs(o.d) >= .005 }).sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d) }).slice(0, nMark);
+      sw.forEach(function (o, j) { var cx = X(o.k + 1), cy = Y(o.a), up = o.d >= 0, x = S.snaps[o.si];
+        g += "<g class='wpm' data-si='" + o.si + "' style='cursor:pointer'><title>" + esc("Q" + x.qtr + " " + ddText(x) + " · " + (x.call || x.res || "") + " · " + (up ? "+" : "−") + Math.round(Math.abs(o.d) * 100) + "%") + "</title><circle cx='" + cx.toFixed(1) + "' cy='" + cy.toFixed(1) + "' r='10' fill='" + (up ? "var(--go)" : "var(--red)") + "' stroke='var(--panel)' stroke-width='2'/><text x='" + cx.toFixed(1) + "' y='" + (cy + 4).toFixed(1) + "' fill='#fff' font-size='11' font-weight='800' text-anchor='middle'>" + (j + 1) + "</text></g>" });
+      g += "<circle cx='" + X(n - 1) + "' cy='" + Y(now.wp) + "' r='5' fill='" + (now.wp >= .5 ? "var(--go)" : "var(--red)") + "' stroke='var(--panel)' stroke-width='2'/>";
       g += "<text x='" + L + "' y='" + (H - 8) + "' fill='var(--muted)' font-size='11'>Kickoff</text><text x='" + (W - Rr) + "' y='" + (H - 8) + "' fill='var(--muted)' font-size='11' text-anchor='end'>Now · " + pct + "%</text>";
+      var swEl = $("wpSwings");
+      if (swEl) { swEl.hidden = !sw.length; swEl.innerHTML = sw.length ? "<h4>Biggest swings</h4><div class='tbl'><table><tr><th></th><th>When</th><th>Win chance</th><th>Result</th><th>Play</th>" + (showEpa() ? "<th>EPA</th>" : "") + "</tr>" + sw.map(function (o, j) { var x = S.snaps[o.si], up = o.d >= 0, e = epa(x);
+          var wcell = "<td><b class='" + (up ? "epa-up" : "epa-dn") + "'>" + (up ? "+" : "−") + Math.round(Math.abs(o.d) * 100) + "%</b><br><span class='note'>" + Math.round(o.b * 100) + "% → " + Math.round(o.a * 100) + "%</span></td>";
+          var rcell = "<td>" + esc(x.res === "Penalty" ? (x.pen ? x.pen.n : "Penalty") : (x.res || "") + (x.td ? ", TD" : "") + (x.gain != null && x.res !== "Incomplete" && x.res !== "Interception" ? " " + (x.gain >= 0 ? "+" : "") + x.gain : "")) + "</td>";
+          var pcell = "<td>" + esc(((x.form ? x.form + " " : "") + (x.call || x.pt || "")).trim() || "—") + "</td>";
+          return "<tr class='plrow' data-si='" + o.si + "'><td><span class='wpn " + (up ? "up" : "dn") + "'>" + (j + 1) + "</span></td><td>Q" + x.qtr + " · " + esc(ddText(x)) + "<br><span class='note'>" + esc(ballText(x.yl)) + "</span></td>" + wcell + rcell + pcell + (showEpa() ? "<td>" + epaTxt(e) + "</td>" : "") + "</tr>" }).join("") + "</table></div>" : "";
+        var open1 = function (si) { var x = S.snaps[+si]; if (x) openPlaylist("Swing play · Q" + x.qtr + " " + ddText(x), [x]) };
+        swEl.querySelectorAll("tr[data-si]").forEach(function (tr) { tr.onclick = function () { open1(tr.dataset.si) } });
+        setTimeout(function () { document.querySelectorAll("#wpChart .wpm").forEach(function (m) { m.onclick = function () { open1(m.dataset.si) } }) }, 0);
+      }
       $("wpChart").setAttribute("viewBox", "0 0 " + W + " " + H); $("wpChart").innerHTML = g;
       var st = wpSettings();
       var mr = Math.round(now.mu); $("wpNow").textContent = pct + "% · expected final margin " + (mr > 0 ? "+" + mr : mr < 0 ? String(mr) : "even");
       $("wpWhy").textContent = "About " + Math.round(now.mins) + " min left" + (S.clock ? "" : " (estimated from plays; set the clock on the scoreboard to sharpen it)") + ". " +
         (now.ours ? "Our ball. " : "Their ball. ") + "Our offense: " + now.ppdUs.toFixed(1) + " points per drive expected (pregame " + (st.us / DRIVES_PER_GAME).toFixed(1) + ", tonight " + now.offPts + " pts on " + now.dd + " finished drives). Theirs: " + now.ppdThem.toFixed(1) + " (pregame " + (st.them / DRIVES_PER_GAME).toFixed(1) + ", " + now.them + " pts so far). An estimate, not a sure thing.";
-    } else { $("wpChart").innerHTML = ""; $("wpNow").textContent = ""; $("wpWhy").textContent = "Shows once a real game starts." }
+    } else { $("wpChart").innerHTML = ""; $("wpNow").textContent = ""; $("wpWhy").textContent = "Shows once a real game starts."; if ($("wpSwings")) $("wpSwings").hidden = true }
   }
 
   // ---------- scoreboard ----------
@@ -5057,6 +5093,7 @@
   $("wpBadge").addEventListener("click", function () { document.getElementById("t-report").click(); setTimeout(function () { $("wpCard").scrollIntoView({ behavior: "smooth", block: "center" }) }, 60) });
   function fillWp() { var st = wpSettings(); $("wpUs").value = st.us; $("wpThem").value = st.them }
   ["wpUs", "wpThem"].forEach(function (id) { $(id).addEventListener("change", function () { S.wp = { us: Math.max(0, +$("wpUs").value || 0), them: Math.max(0, +$("wpThem").value || 0) }; S.wpAuto = false; save(); renderAll(); toast("Win chance updated") }) });
+  (function () { var wm = $("wpMarks"); if (!wm) return; wm.value = wpMarkN(); wm.onchange = function () { try { localStorage.setItem("solutions-wp-marks" + NS, wm.value) } catch (e) {} renderWP() } })();
   $("wpReset").addEventListener("click", function () { delete S.wp; fillWp(); save(); renderAll(); toast("Back to the data-based start") });
   $("clkBadge").addEventListener("click", openClock);
   $("hsGo").addEventListener("click", scheduleGame);

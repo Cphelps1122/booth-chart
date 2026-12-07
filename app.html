@@ -565,7 +565,7 @@ textarea { min-height: 64px }
 .school-empty{display:none}#v-setup[data-grp="school"] .school-empty{display:block}
 body:has(#v-games:not([hidden])) .hrow.homebrand,body:has(#v-setup:not([hidden])) .hrow.homebrand{display:flex;flex-wrap:nowrap}
 body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidden])) header .hrow.gamebar,body:has(#v-setup:not([hidden])) header .hrow.gamebar{display:none}
-.epa-tag { font-size: 12px; font-weight: 700; padding: 1px 5px; border-radius: 6px; white-space: nowrap } .epa-tag.up, .epa-up { color: var(--go) } .epa-tag.dn, .epa-dn { color: var(--red) } .epa-tag.up { background: color-mix(in srgb, var(--go) 14%, transparent) } .epa-tag.dn { background: color-mix(in srgb, var(--red) 14%, transparent) } td.epa-good { color: var(--go); font-weight: 700 } td.epa-bad { color: var(--red); font-weight: 700 } .epa-best { margin: 6px 0 14px } .pbp .epa-tag.up { color: #6fe39a } .pbp .epa-tag.dn { color: #ff7a7a }
+.epa-tag { font-size: 12px; font-weight: 700; padding: 1px 5px; border-radius: 6px; white-space: nowrap } .epa-tag.up, .epa-up { color: var(--go) } .epa-tag.dn, .epa-dn { color: var(--red) } .epa-tag.up { background: color-mix(in srgb, var(--go) 14%, transparent) } .epa-tag.dn { background: color-mix(in srgb, var(--red) 14%, transparent) } td.epa-good { color: var(--go); font-weight: 700 } td.epa-bad { color: var(--red); font-weight: 700 } .epa-best { margin: 6px 0 14px } .pbp .epa-tag.up { color: #6fe39a } .pbp .epa-tag.dn { color: #ff7a7a } .wpswings h4 { margin: 10px 0 6px; font-family: var(--f-display); letter-spacing: .08em; text-transform: uppercase; font-size: 13px } .wpn { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 12px } .wpn.up { background: var(--go) } .wpn.dn { background: var(--red) }
 </style>
 
 <header>
@@ -908,7 +908,7 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
     <div class="oc" id="ocCard"></div>
     <div class="qscore" id="qScoreR"></div>
     <p class="note ncres" id="ncResRep" hidden></p>
-    <div class="wpcard" id="wpCard"><h3 style="margin:0 0 6px;font-family:var(--f-display);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase">Win probability <small id="wpNow" style="font-family:var(--f-body);text-transform:none;letter-spacing:0;color:var(--muted);font-weight:500"></small></h3><svg id="wpChart" role="img" aria-label="Win probability over the game"></svg><p class="note" id="wpWhy"></p></div>
+    <div class="wpcard" id="wpCard"><h3 style="margin:0 0 6px;font-family:var(--f-display);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase">Win probability <small id="wpNow" style="font-family:var(--f-body);text-transform:none;letter-spacing:0;color:var(--muted);font-weight:500"></small></h3><svg id="wpChart" role="img" aria-label="Win probability over the game"></svg><p class="note" id="wpWhy"></p><div class="wpswings" id="wpSwings" hidden></div></div>
     <div class="grid2 wide" style="margin-top:14px">
       <div class="panel">
         <h3>Their defense by down &amp; distance <small>gray = under 5 snaps</small></h3>
@@ -1148,6 +1148,13 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
         </div>
         <p class="note" style="margin:6px 0 0">Starts from a standard expected-points table and moves toward how your own drives actually finish, a little more each game. This device only.</p>
       </div>
+      <div class="panel" style="grid-column:1/-1">
+        <h3>Win chance chart <small>OC Report: win chance after every play</small></h3>
+        <div class="custom" style="align-items:center">
+          <label for="wpMarks">Mark the biggest swings<select id="wpMarks" style="min-width:200px"><option value="5">Top 5 plays</option><option value="3">Top 3 plays</option><option value="8">Top 8 plays</option><option value="0">Off</option></select></label>
+        </div>
+        <p class="note" style="margin:6px 0 0">Numbered dots on the chart and a list under it: the plays that moved our win chance the most. Tap one to watch it. This device only.</p>
+      </div>
       <div class="panel" id="cePanel" style="grid-column:1/-1">
         <h3>Call sheet <small id="ceState"></small></h3>
         <div class="custom" style="align-items:center"><button class="btn primary" id="csUp" style="font-size:17px;padding:10px 16px">Upload this week's call sheet</button><button class="btn" id="csBack" hidden style="font-size:15px;padding:8px 12px">Back to previous sheet</button><input type="file" id="csFile" accept=".xlsx" hidden><span class="note" style="flex:1 1 260px">Google Sheets → File → Download → Microsoft Excel (.xlsx). Red = run, blue = pass, black = screen.</span></div>
@@ -1375,7 +1382,7 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
 <div class="toast" id="toast" hidden></div>
 
 <script>window.SOL_CONFIG = window.SOL_CONFIG || {"db": "https://cardinal-booth-default-rtdb.firebaseio.com", "apiKey": "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME", "bucket": "cardinal-booth.firebasestorage.app"};</script>
-<script src="app.js?v=20261207ep"></script>
+<script src="app.js?v=20261207wp"></script>
 <script>
 (function () {
   var a; try { a = JSON.parse(localStorage.getItem("solutions-auth-v1") || "null") } catch (e) {}

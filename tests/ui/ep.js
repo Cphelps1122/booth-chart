@@ -127,6 +127,21 @@ const E={snaps:[],score:0,drives:[]};{let st=null,dr=null;
  await p.click('#t-setup');await p.selectOption('#epShowSel','epa');await p.click('#t-report');await p.waitForTimeout(400);
  ok(!/\tEff\t/.test(await p.evaluate(()=>document.getElementById('tCall').innerText)),'EPA only hides Eff');
  await p.click('#t-setup');await p.selectOption('#epShowSel','both');
+ // ---- win chance: biggest swings ----
+ await p.click('#t-report');await p.waitForTimeout(500);
+ const nm=await p.evaluate(()=>document.querySelectorAll('#wpChart .wpm').length), nr=await p.evaluate(()=>document.querySelectorAll('#wpSwings tr[data-si]').length);
+ ok(nm===5&&nr===5,'win chart marks the 5 biggest swings and lists them ('+nm+'/'+nr+')');
+ const sw=await p.evaluate(()=>[...document.querySelectorAll('#wpSwings tr[data-si]')].map(t=>Math.abs(parseInt(t.cells[2].textContent.replace('\u2212','-')))));
+ ok(sw.every((v,i)=>!i||v<=sw[i-1]),'swings are biggest first ('+sw.join(',')+')');
+ await p.evaluate(()=>{const c=document.getElementById('wpCard');window.scrollTo(0,c.getBoundingClientRect().top+scrollY-190)});await p.waitForTimeout(250);await p.screenshot({path:sd+'6_winchart.png'});
+ await p.click('#wpSwings tr[data-si]');await p.waitForTimeout(500);
+ ok(await p.evaluate(()=>[...document.querySelectorAll('.modal')].some(m=>!m.hidden)),'tapping a swing opens that play');
+ await p.evaluate(()=>document.querySelectorAll('.modal').forEach(m=>m.hidden=true));
+ await p.click('#t-setup');await p.selectOption('#wpMarks','3');await p.click('#t-report');await p.waitForTimeout(400);
+ ok(await p.evaluate(()=>document.querySelectorAll('#wpChart .wpm').length)===3,'Settings: Top 3 shows 3');
+ await p.click('#t-setup');await p.selectOption('#wpMarks','0');await p.click('#t-report');await p.waitForTimeout(400);
+ ok(await p.evaluate(()=>document.getElementById('wpSwings').hidden&&!document.querySelectorAll('#wpChart .wpm').length),'Settings: Off hides them');
+ await p.click('#t-setup');await p.selectOption('#wpMarks','5');
  // stats page
  await p.waitForTimeout(1500);
  await p.goto('http://localhost:8794/stats.html');await p.waitForTimeout(2500);

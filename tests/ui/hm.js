@@ -26,7 +26,7 @@ const PAGES=['defense.html','reports.html','hub.html','impact.html','mock.html',
   const pan=await p.evaluate(()=>{ const n=document.getElementById('snbPanel'); const r=n.getBoundingClientRect(); return { vis:!n.hidden&&r.height>0, links:[...n.querySelectorAll('a')].map(a=>a.getAttribute('href').split('#')[0]), groups:[...n.querySelectorAll('h4')].map(h=>h.childNodes[0].textContent), adm:[...n.querySelectorAll('a')].some(a=>a.getAttribute('href')==='admin.html'), wide:r.right<=document.documentElement.clientWidth+1 } });
   ok(pan.vis,'tapping it opens the panel');
   ok(PAGES.every(x=>pan.links.includes(x)),'it links every coach page: '+[...new Set(pan.links)].join(' '));
-  ok(pan.groups.join('|')==='This week|Game night|After the game|Season|Players','grouped by the week: '+pan.groups.join(', '));
+  ok(pan.groups.join('|')==='This week|Game night|After the game|Season|Players|Offseason','grouped by the week: '+pan.groups.join(', '));
   ok(!pan.adm,'Admin stays hidden for a coach'); ok(pan.wide,'the panel fits on the screen');
   await p.screenshot({path:OUT+'menu_'+name+'.png'});
   await p.keyboard.press('Escape'); await p.waitForTimeout(150);

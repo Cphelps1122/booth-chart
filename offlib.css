@@ -1,0 +1,24 @@
+/* Lesson look, shared by the Offseason coach app (previews) and the player app */
+.lsn { font: 500 17px/1.55 Barlow, Inter, system-ui, sans-serif; color: var(--ink, #e8edf2) }
+.lsn h3 { font: 800 15px Barlow, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-txt, #6EC926); margin: 18px 0 6px }
+.lsn h4 { font: 800 19px 'Barlow Condensed', Barlow, sans-serif; letter-spacing: .03em; margin: 14px 0 4px }
+.lsn p { margin: 6px 0 }
+.lsn ul { margin: 6px 0; padding-left: 22px }
+.lsn li { margin: 4px 0 }
+.lsn .llv { border-left: 3px solid var(--line, #2a3442); padding-left: 12px; margin-top: 10px }
+.lsn .llv-i { border-color: color-mix(in srgb, var(--brand, #6EC926) 50%, transparent) }
+.lsn .llv-a { border-color: var(--brand, #6EC926) }
+.lw { font: inherit; font-weight: 700; color: var(--brand-txt, #6EC926); background: none; border: 0; border-bottom: 1px dashed currentColor; padding: 0; cursor: pointer }
+.ldf { margin: 12px 0; max-width: 620px }
+.ldf svg { width: 100%; height: auto; display: block; border-radius: 10px }
+.ldf figcaption { font-size: 14.5px; color: var(--muted, #93a1b1); margin-top: 6px }
+.lpop { position: fixed; z-index: 20000; max-width: 320px; background: #10161e; color: #e8edf2; border: 1px solid var(--brand, #6EC926); border-radius: 12px; padding: 10px 12px; box-shadow: 0 12px 30px rgba(0,0,0,.5); font: 500 15px/1.45 Barlow, sans-serif }
+.lpop b { display: block; color: var(--brand-txt, #6EC926); font-size: 16px; margin-bottom: 2px }
+.lq { border: 1px solid var(--line, #2a3442); border-radius: 12px; padding: 12px; margin: 10px 0; background: var(--panel2, #141b24) }
+.lq .qq { font-weight: 700; margin-bottom: 8px }
+.lq button.ans { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 12px; border-radius: 10px; border: 1px solid var(--line, #2a3442); background: var(--panel, #10161e); color: inherit; font: 600 16px Barlow, sans-serif; cursor: pointer; min-height: 48px }
+.lq button.ans.right { border-color: #6fd38a; background: rgba(111,211,138,.15) }
+.lq button.ans.wrong { border-color: #ff8a80; background: rgba(255,138,128,.13) }
+.lq .why { font-size: 15px; color: var(--muted, #93a1b1); margin-top: 6px }
+.lclip video, .limg img { width: 100%; max-width: 620px; border-radius: 10px; display: block; margin: 10px 0 }
+.lclip a { color: var(--brand-txt, #6EC926); font-weight: 700 }

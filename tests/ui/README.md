@@ -28,6 +28,7 @@ rather than on every change.
     node tests/ui/deep.js      # Deep pass: a whole game charted on the chart screen; every snap, score, drives, OC report, Stats and Hudl CSV checked (PHONE=1 too)
     node tests/ui/tr.js        # New Home (greeting, last game, tiles, section pages) and guided tours: first visit of every page, Tour this page, how to chart a play, refresher check-ins
     node tests/ui/ep.js        # EPA, win chance biggest swings and the game replay: every play, OC report, halftime, swings, replay controls, Settings
+    node tests/ui/os.js        # Offseason: login fork, courses from the Football Library, our words, player codes, the player app, progress, code reset/turn off (PHONE=1 too)
 
 Each prints `N passed, N failed` and exits non-zero on a failure.
 Screenshots are written to `$SHOT_DIR` (a temp folder by default):

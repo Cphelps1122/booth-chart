@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="theme.js?v=20261205t"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Solutions Offseason</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="offlib.css?v=20261207a">
+<style>
+/* Offseason: courses that teach players football in the program's own words, player codes, progress, and the season review. */
+:root { --bg: #0b0f14; --panel: #10161e; --panel2: #141b24; --ink: #e8edf2; --muted: #93a1b1; --line: #24303d; --good: #6fd38a; --bad: #ff8a80; --brand: #6EC926; --on-brand: #0c1117; --brand-txt: #6EC926;
+  --fd: "Barlow Condensed", "Arial Narrow", sans-serif; --fb: Barlow, Inter, system-ui, sans-serif; color-scheme: dark }
+* { box-sizing: border-box } [hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 500 16px/1.45 var(--fb) }
+.gut { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)) }
+.top { max-width: 1100px; margin: 0 auto; padding-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+.top h1 { font: 800 30px var(--fd); letter-spacing: .03em; text-transform: uppercase; margin: 0 }
+.top h1 small { display: block; font: 600 14px var(--fb); letter-spacing: 0; text-transform: none; color: var(--muted) }
+.mode { margin-left: auto; display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden }
+.mode a, .mode span { padding: 8px 14px; font: 800 15px var(--fd); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; color: var(--muted) }
+.mode span { background: var(--brand); color: var(--on-brand) }
+.tabs { max-width: 1100px; margin: 10px auto 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line) }
+.tabs button { flex: 0 0 auto; font: 800 16px var(--fd); letter-spacing: .07em; text-transform: uppercase; padding: 10px 14px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); cursor: pointer }
+.tabs button[aria-selected=true] { color: var(--ink); border-color: var(--brand) }
+main { max-width: 1100px; margin: 0 auto; padding-block: 14px 60px; display: flex; flex-direction: column; gap: 12px }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0 }
+h2 { font: 800 20px var(--fd); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap }
+h2 small { font: 500 14px var(--fb); letter-spacing: 0; text-transform: none; color: var(--muted) }
+p.sub { color: var(--muted); margin: 0 0 10px }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.btn { font: 700 15px var(--fb); min-height: 42px; padding: 7px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px }
+.btn:hover { border-color: var(--brand) }
+.btn.pri { background: var(--brand); color: var(--on-brand); border-color: var(--brand) }
+.btn.sm { min-height: 34px; padding: 4px 10px; font-size: 14px }
+.btn.danger { color: var(--bad) }
+input, select, textarea { font: 500 16px var(--fb); min-height: 42px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); width: 100% }
+textarea { min-height: 120px; resize: vertical; line-height: 1.45 }
+label.f { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 14px; color: var(--muted) }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px }
+.tile { display: block; text-align: left; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); text-decoration: none; cursor: pointer; font: inherit }
+.tile:hover { border-color: var(--brand) }
+.tile b { display: block; font: 800 21px var(--fd); letter-spacing: .03em; text-transform: uppercase }
+.tile small { color: var(--muted); font-size: 14px }
+.tile .n { float: right; font: 800 26px var(--fd); color: var(--brand-txt) }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); font: 700 14px var(--fb); cursor: pointer; min-height: 34px }
+.chip[aria-pressed=true] { background: var(--brand); color: var(--on-brand); border-color: var(--brand) }
+.muted { color: var(--muted) }
+.list { display: flex; flex-direction: column; gap: 8px }
+.item { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); flex-wrap: wrap }
+.item .t { flex: 1 1 220px; min-width: 0 }
+.item .t b { display: block; font-size: 16.5px }
+.item .t small { color: var(--muted) }
+.tag { font: 800 11.5px var(--fb); letter-spacing: .08em; text-transform: uppercase; padding: 3px 7px; border-radius: 6px; background: #1d2733; color: var(--muted) }
+.tag.on { background: color-mix(in srgb, var(--brand) 22%, transparent); color: var(--brand-txt) }
+.code { font: 800 20px ui-monospace, Menlo, monospace; letter-spacing: .12em; color: var(--brand-txt) }
+.unit { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 10px; background: #0d131a }
+.unit > .row:first-child input { font-weight: 800 }
+.lsrow { display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); margin-top: 6px; flex-wrap: wrap }
+.lsrow .t { flex: 1 1 200px; min-width: 0 }
+.lv button { min-height: 30px; padding: 2px 8px; font-size: 12.5px }
+.sw { position: relative; width: 46px; height: 28px; flex: 0 0 auto }
+.sw input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 1; min-height: 0 }
+.sw i { position: absolute; inset: 0; border-radius: 999px; background: #2a3442; transition: .15s }
+.sw i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: .15s }
+.sw input:checked + i { background: var(--brand) } .sw input:checked + i::after { left: 21px }
+table { width: 100%; border-collapse: collapse; font-size: 15px }
+th { text-align: left; font: 800 12px var(--fb); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line) }
+td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle }
+.scroll { overflow-x: auto }
+.bar { height: 8px; background: #1d2733; border-radius: 5px; overflow: hidden; min-width: 70px }
+.bar i { display: block; height: 100%; background: var(--brand) }
+.modal { position: fixed; inset: 0; z-index: 15000; background: rgba(0,0,0,.6); display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 30px 12px }
+.mbox { width: min(820px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.6) }
+.mbox h2 { margin-bottom: 10px }
+.mfoot { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 14px; position: sticky; bottom: -16px; background: var(--panel); padding: 10px 0 0 }
+.pick { max-height: 52vh; overflow: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 10px }
+.pick label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); cursor: pointer }
+.pick input { width: 20px; height: 20px; min-height: 0; flex: 0 0 auto; margin-top: 2px }
+.pick small { display: block; color: var(--muted) }
+.qb { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px }
+.qb .a { display: flex; gap: 8px; align-items: center }
+.qb .a input[type=radio] { width: 22px; height: 22px; min-height: 0; flex: 0 0 auto }
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 16000; background: #10161e; border: 1px solid var(--brand); color: var(--ink); padding: 10px 16px; border-radius: 12px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.5) }
+.msg { padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel) }
+.cats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px }
+@media (max-width: 600px) { .top h1 { font-size: 25px } .mode { margin-left: 0 } .tile b { font-size: 19px } }
+@media print { body { background: #fff; color: #000 } }
+</style>
+</head>
+<body>
+<script src="nav.js?v=20261207o"></script>
+<div class="gut"><div class="top">
+  <h1>Offseason<small><span data-school-name>Your school</span> · courses, players and the season review</small></h1>
+  <div class="mode" id="modeSw"><a href="app.html" id="toSeason">In season</a><span aria-current="page">Offseason</span></div>
+</div>
+<nav class="tabs" role="tablist" aria-label="Offseason">
+  <button role="tab" id="t-home" aria-selected="true">Home</button>
+  <button role="tab" id="t-courses" aria-selected="false">Courses</button>
+  <button role="tab" id="t-lib" aria-selected="false">Football Library</button>
+  <button role="tab" id="t-players" aria-selected="false">Players &amp; codes</button>
+  <button role="tab" id="t-prog" aria-selected="false">Progress</button>
+  <button role="tab" id="t-words" aria-selected="false">Our words</button>
+</nav></div>
+<main class="gut">
+  <div class="msg" id="msg" hidden></div>
+
+  <!-- HOME -->
+  <section id="v-home">
+    <div class="panel"><h2 id="hGreet">Offseason</h2><p class="sub">Teach your players the game in your program's words. Build courses from the Football Library or write your own, give each player a code, and see who's learning.</p>
+      <div class="grid" id="hTiles">
+        <button class="tile" data-go="courses"><span class="n" id="nCourses">0</span><b>Courses</b><small>Build and assign courses</small></button>
+        <button class="tile" data-go="lib"><span class="n" id="nLib">0</span><b>Football Library</b><small>Techniques, scheme, defenses, offenses, situational</small></button>
+        <button class="tile" data-go="players"><span class="n" id="nPlayers">0</span><b>Players &amp; codes</b><small>Add players from the roster, hand out codes</small></button>
+        <button class="tile" data-go="prog"><span class="n" id="nDone">0</span><b>Progress</b><small>Who's finished, who's behind, what they miss</small></button>
+        <button class="tile" data-go="words"><b>Our words</b><small>Your names for plays, formations and positions</small></button>
+      </div>
+    </div>
+    <div class="panel" id="hStart"><h2>Get started</h2><ol class="muted" style="margin:0;padding-left:20px;line-height:1.8">
+      <li id="st1">Set <b>Our words</b> so every lesson uses your names.</li>
+      <li id="st2">Make a course: start from a ready-made one (Football 101, RB room, Know the defense…) or build your own.</li>
+      <li id="st3">Add players from your roster. Each one gets a 6-letter code.</li>
+      <li id="st4">Players go to the player link and type their code. No email or password.</li></ol>
+      <div class="row" style="margin-top:10px"><span class="muted">Player link:</span> <b id="pLink"></b><button class="btn sm" id="copyLink" type="button">Copy</button></div>
+    </div>
+    <div class="panel"><h2>Season review <small>what happened this year, in one place</small></h2>
+      <div class="grid">
+        <a class="tile" href="hub.html#us"><b>Self scout</b><small>Our film and tendencies from the season</small></a>
+        <a class="tile" href="stats.html"><b>Season stats</b><small>Team and player stats, every game</small></a>
+        <a class="tile" href="impact.html"><b>How did we do?</b><small>Calls graded game by game</small></a>
+        <a class="tile" href="app.html#go=report"><b>What worked</b><small>OC report by situation</small></a>
+        <a class="tile" href="mock.html"><b>Mock game</b><small>Practice calling next year's plan</small></a>
+        <a class="tile" href="quizzes.html"><b>Player quizzes</b><small>Film quiz and RB quiz results</small></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- COURSES -->
+  <section id="v-courses" hidden>
+    <div class="panel" id="cList"><h2>Courses <small>players only see courses that are turned on and assigned to them</small></h2>
+      <div class="row" style="margin-bottom:10px"><button class="btn pri" id="newCourse" type="button">+ New course</button><button class="btn" id="tplCourse" type="button">Start from a ready-made course</button></div>
+      <div class="list" id="courseList"></div>
+    </div>
+    <div class="panel" id="cEdit" hidden>
+      <div class="row" style="justify-content:space-between"><button class="btn sm" id="ceBack" type="button">← All courses</button><span class="muted" id="ceSaved"></span></div>
+      <div class="row" style="margin-top:10px;align-items:flex-start">
+        <label class="f" style="flex:2 1 260px">Course name<input id="ceTitle" maxlength="80"></label>
+        <label class="f" style="flex:1 1 140px">Players see it<span class="row"><span class="sw"><input type="checkbox" id="ceOn"><i></i></span><span class="muted" id="ceOnTxt"></span></span></label>
+      </div>
+      <label class="f" style="margin-top:8px">What it's about<input id="ceDesc" maxlength="240" placeholder="One line players see on the course card"></label>
+      <div style="margin-top:10px"><div class="muted" style="font-weight:700;font-size:14px">Levels for library lessons in this course</div><div class="row" id="ceLv" style="margin-top:4px"></div></div>
+      <div style="margin-top:10px"><div class="muted" style="font-weight:700;font-size:14px">Who gets it</div><div class="row" id="ceWho" style="margin-top:4px"></div><div class="row" id="cePlayers" style="margin-top:6px"></div></div>
+      <div id="ceUnits"></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="ceAddUnit" type="button">+ Add a unit</button><button class="btn" id="cePrev" type="button">See it as a player</button><button class="btn danger" id="ceDel" type="button" style="margin-left:auto">Delete course</button></div>
+    </div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section id="v-lib" hidden>
+    <div class="panel"><h2>Football Library <small id="libCount"></small></h2>
+      <p class="sub">Every lesson has beginner, intermediate and advanced parts, diagrams and a short check. Turn off anything that doesn't fit your system, edit any lesson's wording, or write your own. Highlighted words use your names from Our words.</p>
+      <div class="row" style="margin-bottom:10px"><input type="search" id="libFind" placeholder="Find a lesson: zone, cover 3, tackling…" style="flex:1 1 240px"><button class="btn" id="libOwn" type="button">+ Write a library lesson</button></div>
+      <div class="cats" id="libCats"></div>
+      <div class="list" id="libList"></div>
+    </div>
+  </section>
+
+  <!-- PLAYERS -->
+  <section id="v-players" hidden>
+    <div class="panel"><h2>Players &amp; codes <small id="plCount"></small></h2>
+      <p class="sub">Add players from your roster. Each player gets a 6-letter code to sign in at the player link. Reset a code any time (if it gets shared) or turn a player off.</p>
+      <div class="row"><button class="btn pri" id="plRoster" type="button">Add from our roster</button><button class="btn" id="plPaste" type="button">Paste a list</button><button class="btn" id="plOne" type="button">Add one player</button><button class="btn" id="plPrint" type="button">Print code cards</button><button class="btn" id="plCopy" type="button">Copy all codes</button></div>
+      <div class="row" style="margin-top:10px"><select id="plPos" style="max-width:200px" aria-label="Filter by position"></select></div>
+      <div class="list" id="plList" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- PROGRESS -->
+  <section id="v-prog" hidden>
+    <div class="panel"><h2>Progress <small>lessons finished and quiz scores</small></h2>
+      <div class="row" style="margin-bottom:10px"><select id="prCourse" style="max-width:320px" aria-label="Course"></select><button class="btn sm" id="prRefresh" type="button">Refresh</button></div>
+      <div class="scroll"><table><thead><tr><th>Player</th><th>Pos</th><th>Done</th><th></th><th class="num">Quiz score</th><th>Last</th></tr></thead><tbody id="prBody"></tbody></table></div>
+    </div>
+    <div class="panel"><h2>Most-missed questions <small>what to reteach</small></h2><div class="list" id="prMiss"></div></div>
+  </section>
+
+  <!-- WORDS -->
+  <section id="v-words" hidden>
+    <div class="panel"><h2>Our words <small>every lesson uses these</small></h2>
+      <p class="sub">Type your program's name for anything below. Leave it blank to use the library's name. Add what it means here if your meaning is different; players see it when they tap the word.</p>
+      <div id="wTable"></div>
+    </div>
+    <div class="panel"><h2>Our glossary <small>your own terms and play names</small></h2>
+      <div class="row"><button class="btn" id="gAdd" type="button">+ Add a term</button><button class="btn" id="gBook" type="button">Pull play names from our playbook</button></div>
+      <div class="list" id="gList" style="margin-top:10px"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="mod" hidden role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script src="offlib.js?v=20261207a"></script>
+<script src="offlib_basics.js?v=20261207a"></script>
+<script src="offlib_tech.js?v=20261207a"></script>
+<script src="offlib_scheme.js?v=20261207a"></script>
+<script src="offlib_def.js?v=20261207a"></script>
+<script src="offlib_off.js?v=20261207a"></script>
+<script>
+window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-rtdb.firebaseio.com", apiKey: "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME" };
+(function () {
+  "use strict";
+  var SOL = window.SOL_CONFIG, Lb = window.SolLib, $ = function (id) { return document.getElementById(id) }, esc = Lb.esc;
+  try { localStorage.setItem("solutions-mode", "off") } catch (e) {}
+  // ---------- account ----------
+  function authGet() { try { return JSON.parse(localStorage.getItem("solutions-auth-v1") || "null") } catch (e) { return null } }
+  function authSet(a) { try { localStorage.setItem("solutions-auth-v1", JSON.stringify(a)) } catch (e) {} }
+  function solToken() { var a = authGet(); if (!a || !a.school) return Promise.reject(new Error("NO_SESSION")); if (a.exp > Date.now() + 60000) return Promise.resolve(a.idToken);
+    return fetch("https://securetoken.googleapis.com/v1/token?key=" + SOL.apiKey, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(a.refreshToken) })
+      .then(function (r) { return r.json() }).then(function (d) { if (d.error) throw new Error("NO_SESSION"); a.idToken = d.id_token; a.refreshToken = d.refresh_token; a.exp = Date.now() + (+d.expires_in - 60) * 1000; authSet(a); return a.idToken }) }
+  var A = authGet();
+  function db(path, method, val) { return solToken().then(function (t) { return fetch(SOL.db + path + ".json?auth=" + encodeURIComponent(t), { method: method || "GET", body: val === undefined ? undefined : JSON.stringify(val) }) }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json() }) }
+  function sch(path, method, val) { return db("/schools/" + encodeURIComponent(A.school) + "/off" + (path || ""), method, val) }
+  function pub(path) { return fetch(SOL.db + path + ".json").then(function (r) { return r.ok ? r.json() : null }) }
+  var locked = false;
+  function toast(t) { var e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { e.hidden = true }, 2600) }
+  function rid(p) { var s = p || ""; for (var i = 0; i < 10; i++) s += "abcdefghijkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 32)]; return s }
+  function rkey() { var s = ""; for (var i = 0; i < 28; i++) s += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]; return s }
+  function rcode() { var s = ""; for (var i = 0; i < 6; i++) s += "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 31)]; return s }
+  function playerLink() { return location.origin + location.pathname.replace(/[^/]*$/, "") + "learn.html" }
+
+  // ---------- state ----------
+  var S = { courses: {}, players: {}, words: {}, gloss: {}, lib: { off: {}, edits: {}, own: {} }, key: null }, PROG = {}, PB = null;
+  function W() { var o = {}; Object.keys(S.words || {}).forEach(function (k) { var v = S.words[k]; if (v && (v.d || v.w)) o[k] = { d: v.d || Lb.WORDS[k] && Lb.WORDS[k].d || k, w: v.w || "" } }); return o }
+  function topic(id) { return (S.lib.own && S.lib.own[id]) || Lb.get(id) }
+  function allTopics() { return Lb.topics.concat(Object.keys(S.lib.own || {}).map(function (k) { return S.lib.own[k] }).filter(Boolean)) }
+  function libOn(id) { return !(S.lib.off && S.lib.off[id]) }
+  function title(t) { return Lb.plain(t && t.title || "", W()) }
+
+  // ---------- saving: each piece goes to the school, then the player copy is rebuilt ----------
+  function put(path, val) { if (locked) { toast("This account is view only"); return Promise.resolve() }
+    return sch(path, val == null ? "DELETE" : "PUT", val == null ? undefined : val).then(function () { $("ceSaved").textContent = "Saved"; queuePub() }, function () { toast("Couldn't save. Check the connection.") }) }
+  var pubT;
+  function queuePub() { clearTimeout(pubT); pubT = setTimeout(publish, 700) }
+  function ensureKey() { if (S.key) return Promise.resolve(S.key); S.key = rkey(); return sch("/key", "PUT", S.key).then(function () { return S.key }) }
+  function resolveLesson(c, l) {
+    var lv = c.lv && c.lv.length ? c.lv : ["b", "i", "a"];
+    if (l.k === "lib") { var t = topic(l.id); if (!t || !libOn(l.id)) return null; var ed = (S.lib.edits || {})[l.id] || {}, x = l.x || {}, parts = {};
+      (l.lv || lv).forEach(function (k) { var src = x[k] || ed[k] || t[k]; if (src && src.length) parts[k] = src });
+      var qs = l.noQ ? [] : (ed.q || t.q || []).filter(function (q) { return (l.lv || lv).indexOf(q.lv || "b") >= 0 || !(l.lv || lv).length });
+      return { key: c.id + "-" + (l.lid || l.id), t: l.t || Lb.plain(t.title, W()), sum: t.sum, cat: t.cat, parts: parts, dia: t.dia || [], q: qs } }
+    return { key: c.id + "-" + (l.lid || l.id), t: l.t || "Lesson", txt: l.txt || "", clip: l.clip || "", img: l.img || "", play: l.play || null, q: l.q || [] };
+  }
+  function bundle() {
+    var p = (A && A.profile) || {}, cs = [];
+    Object.keys(S.courses).forEach(function (id) { var c = S.courses[id]; if (!c || !c.on) return;
+      cs.push({ id: c.id, t: c.t || "Course", d: c.d || "", ord: c.ord || 0, who: c.who || { all: true }, units: (c.units || []).map(function (u) { return { t: u.t || "", ls: (u.ls || []).map(function (l) { return resolveLesson(c, l) }).filter(Boolean) } }) }) });
+    var gl = Object.keys(S.gloss || {}).map(function (k) { return S.gloss[k] }).filter(function (g) { return g && g.t });
+    return { s: A.school, at: Date.now(), name: p.name || A.school, color: p.color || "", color2: p.color2 || "", logo: /^https?:|^data:image/.test(p.logo || "") && (p.logo || "").length < 300000 ? p.logo : "", words: W(), gloss: gl,
+      pos: Object.keys(S.players).reduce(function (o, k) { var pl = S.players[k]; if (pl) o[k] = pl.pos || ""; return o }, {}), courses: cs };
+  }
+  function publish() { if (locked || !A) return Promise.resolve(); return ensureKey().then(function (k) { return db("/coursepub/" + k, "PUT", bundle()) }).catch(function () { toast("Couldn't update the player copy. It'll try again on the next save.") }) }
+
+  // ---------- tabs ----------
+  var TABS = ["home", "courses", "lib", "players", "prog", "words"];
+  function show(k) { TABS.forEach(function (t) { $("v-" + t).hidden = t !== k; $("t-" + t).setAttribute("aria-selected", t === k ? "true" : "false") });
+    try { history.replaceState(null, "", "#" + k) } catch (e) {} ({ home: drawHome, courses: drawCourses, lib: drawLib, players: drawPlayers, prog: drawProg, words: drawWords })[k](); window.scrollTo(0, 0) }
+  TABS.forEach(function (t) { $("t-" + t).addEventListener("click", function () { show(t) }) });
+  document.querySelectorAll("[data-go]").forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.go) }) });
+  $("toSeason").addEventListener("click", function () { try { localStorage.setItem("solutions-mode", "season") } catch (e) {} });
+
+  // ---------- modal ----------
+  function modal(html, wire) { $("mbox").innerHTML = html; $("mod").hidden = false; document.body.style.overflow = "hidden"; if (wire) wire($("mbox")); var f = $("mbox").querySelector("input,textarea,select"); if (f && window.innerWidth > 700) setTimeout(function () { f.focus() }, 30) }
+  function close() { $("mod").hidden = true; document.body.style.overflow = ""; var p = document.querySelector(".lpop"); if (p) p.remove() }
+  $("mod").addEventListener("click", function (e) { if (e.target === $("mod") || (e.target.closest && e.target.closest("[data-x]"))) close() });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("mod").hidden) close() });
+
+  // ======================= HOME =======================
+  function drawHome() {
+    var p = (A && A.profile) || {}; $("hGreet").textContent = "Offseason · " + (p.name || A.school);
+    $("nCourses").textContent = Object.keys(S.courses).length; $("nLib").textContent = allTopics().filter(function (t) { return libOn(t.id) }).length; $("nPlayers").textContent = Object.keys(S.players).length;
+    var done = 0; Object.keys(PROG).forEach(function (c) { done += Object.keys(PROG[c] || {}).length }); $("nDone").textContent = done;
+    $("pLink").textContent = playerLink();
+    $("st1").style.opacity = Object.keys(S.words).length ? .55 : 1; $("st2").style.opacity = Object.keys(S.courses).length ? .55 : 1; $("st3").style.opacity = Object.keys(S.players).length ? .55 : 1;
+  }
+  $("copyLink").addEventListener("click", function () { copy(playerLink(), "Player link copied") });
+  function copy(t, m) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast(m || "Copied") }, function () { prompt("Copy this:", t) }) }
+
+  // ======================= COURSES =======================
+  var CUR = null;
+  var TPL = [
+    { t: "Football 101", d: "The game from the ground up: field, downs, positions, penalties and our language.", lv: ["b"], units: [["The game", ["b-field", "b-downs", "b-play", "b-pen", "b-st"]], ["Positions", ["b-posoff", "b-posdef"]], ["Our system", ["b-terms"]]] },
+    { t: "Learning our offense", d: "Our formations, personnel, run game and pass game.", lv: ["b", "i"], who: "off", units: [["How we line up", ["b-terms", "o-forms", "o-pers", "o-motion"]], ["Run game", ["s-zone", "s-gap", "s-duo", "s-option", "s-blockrules"]], ["Pass game", ["s-prot", "s-quick", "s-drop", "s-pa", "s-screen", "s-rpo"]]] },
+    { t: "Know the defense", d: "Fronts, coverages, pressures and how to ID them before the snap.", lv: ["b", "i"], units: [["Fronts", ["d-tech", "d-fronts", "d-fits"]], ["Coverages", ["d-c0c1", "d-c2", "d-c3", "d-c4"]], ["Pressure and ID", ["d-press", "d-id"]]] },
+    { t: "Situational football", d: "Down and distance, field zones, the clock and the decisions that win close games.", lv: ["b", "i"], units: [["Every down", ["x-dd", "x-zones"]], ["The clock", ["x-2min", "x-4min", "x-half"]], ["Decisions", ["x-4th"]]] },
+    { t: "RB room", d: "Stance, aiming points, ball security, protection and the runs we carry.", lv: ["b", "i", "a"], who: ["RB"], units: [["Technique", ["t-rb-stance", "t-rb-ball", "t-rb-pro", "t-rb-catch"]], ["Our runs", ["s-zone", "s-gap", "s-option"]], ["Seeing the defense", ["d-tech", "d-fronts", "d-press"]]] },
+    { t: "QB room", d: "Footwork, reads, protection and the coverages we have to beat.", lv: ["b", "i", "a"], who: ["QB"], units: [["Technique", ["t-qb-feet", "t-qb-read"]], ["Pass game", ["s-prot", "s-quick", "s-drop", "s-pa", "s-rpo"]], ["Run game", ["s-option", "s-blockrules"]], ["Coverages", ["d-id", "d-c0c1", "d-c2", "d-c3", "d-c4", "d-press"]]] },
+    { t: "O-line room", d: "Stance, run blocking, pass protection and the fronts we see.", lv: ["b", "i", "a"], who: ["OL"], units: [["Technique", ["t-ol-stance", "t-ol-run", "t-ol-pass"]], ["Schemes", ["s-zone", "s-gap", "s-duo", "s-prot"]], ["Fronts", ["d-tech", "d-fronts", "d-press"]]] },
+    { t: "WR / TE room", d: "Releases, routes, catching, blocking on the perimeter and reading coverage.", lv: ["b", "i", "a"], who: ["WR", "TE"], units: [["Technique", ["t-wr-release", "t-wr-route", "t-wr-block", "t-te"]], ["Pass game", ["s-quick", "s-drop", "s-screen"]], ["Coverages", ["d-id", "d-c0c1", "d-c2", "d-c3", "d-c4"]]] },
+    { t: "D-line room", d: "Get-off, hands, pass rush and run fits.", lv: ["b", "i", "a"], who: ["DL"], units: [["Technique", ["t-dl", "t-rush", "t-tackle"]], ["Our defense", ["d-tech", "d-fronts", "d-fits", "d-press"]], ["What we'll see", ["s-zone", "s-gap", "s-option"]]] },
+    { t: "Linebacker room", d: "Keys, fits, coverage and tackling.", lv: ["b", "i", "a"], who: ["LB"], units: [["Technique", ["t-lb", "t-tackle"]], ["Our defense", ["d-tech", "d-fronts", "d-fits", "d-c3", "d-c4", "d-press"]], ["What we'll see", ["s-zone", "s-gap", "s-option", "s-rpo"]]] },
+    { t: "DB room", d: "Footwork, press, zone eyes, coverages and tackling.", lv: ["b", "i", "a"], who: ["DB"], units: [["Technique", ["t-db", "t-tackle"]], ["Coverages", ["d-id", "d-c0c1", "d-c2", "d-c3", "d-c4"]], ["What we'll see", ["s-quick", "s-drop", "s-pa", "s-rpo"]]] },
+    { t: "The whole library", d: "Every lesson in the Football Library, one unit per topic area.", lv: ["b", "i", "a"], whole: true }
+  ];
+  function newCourse(base) {
+    var id = rid("c"), c = { id: id, t: "New course", d: "", on: false, lv: ["b", "i"], who: { all: true }, units: [{ t: "Unit 1", ls: [] }], at: Date.now(), ord: Object.keys(S.courses).length };
+    if (base) { c.t = base.t; c.d = base.d; c.lv = base.lv.slice();
+      if (base.who === "off") c.who = { pos: ["QB", "RB", "WR", "TE", "OL"] }; else if (Array.isArray(base.who)) c.who = { pos: base.who.slice() };
+      var units = base.whole ? Lb.CATS.map(function (k) { return [k.name, allTopics().filter(function (t) { return t.cat === k.id }).map(function (t) { return t.id })] }) : base.units;
+      c.units = units.map(function (u) { return { t: u[0], ls: u[1].filter(function (x) { return topic(x) && libOn(x) }).map(function (x) { return { lid: rid("l"), k: "lib", id: x } }) } }) }
+    c.units.forEach(function (u) { u.ls.forEach(function (l) { if (!l.lid) l.lid = rid("l") }) });
+    S.courses[id] = c; put("/courses/" + id, c); edit(id);
+  }
+  $("newCourse").addEventListener("click", function () { newCourse() });
+  $("tplCourse").addEventListener("click", function () {
+    modal("<h2>Start from a ready-made course</h2><p class='sub'>It copies in library lessons you can rearrange, cut or add to. Lessons you've turned off in the library are left out.</p><div class='pick'>" +
+      TPL.map(function (t, i) { var n = t.whole ? allTopics().length : t.units.reduce(function (a, u) { return a + u[1].length }, 0); return "<button type='button' class='tile' data-t='" + i + "'><b>" + esc(t.t) + "</b><small>" + esc(t.d) + " · " + n + " lessons" + (Array.isArray(t.who) ? " · for " + t.who.join(", ") : "") + "</small></button>" }).join("") +
+      "</div><div class='mfoot'><button class='btn' data-x type='button'>Cancel</button></div>", function (m) { m.querySelectorAll("[data-t]").forEach(function (b) { b.addEventListener("click", function () { close(); newCourse(TPL[+b.dataset.t]); toast("Course made. Turn on Players see it when it's ready.") }) }) });
+  });
+  function nLessons(c) { return (c.units || []).reduce(function (a, u) { return a + (u.ls || []).length }, 0) }
+  function whoText(c) { var w = c.who || { all: true }; if (w.all) return "Everyone"; var p = (w.pos || []).join(", "), n = (w.pids || []).length; return [p, n ? n + " player" + (n === 1 ? "" : "s") : ""].filter(Boolean).join(" + ") || "Nobody yet" }
+  function drawCourses() {
+    $("cList").hidden = !!CUR; $("cEdit").hidden = !CUR; if (CUR) return drawEdit();
+    var ids = Object.keys(S.courses).sort(function (a, b) { return (S.courses[a].ord || 0) - (S.courses[b].ord || 0) });
+    $("courseList").innerHTML = ids.length ? ids.map(function (id) { var c = S.courses[id];
+      return "<div class='item'><div class='t'><b>" + esc(c.t) + "</b><small>" + nLessons(c) + " lessons · " + esc(whoText(c)) + (c.d ? " · " + esc(c.d) : "") + "</small></div><span class='tag" + (c.on ? " on" : "") + "'>" + (c.on ? "Players see it" : "Hidden") + "</span><button class='btn sm' data-e='" + id + "' type='button'>Open</button></div>" }).join("")
+      : "<p class='muted'>No courses yet. Start from a ready-made one, or make your own.</p>";
+    $("courseList").querySelectorAll("[data-e]").forEach(function (b) { b.addEventListener("click", function () { edit(b.dataset.e) }) });
+  }
+  function edit(id) { CUR = id; if ($("v-courses").hidden) show("courses"); else drawCourses() }
+  $("ceBack").addEventListener("click", function () { CUR = null; drawCourses() });
+  function cur() { return S.courses[CUR] }
+  var saveT;
+  function saveCur() { var c = cur(); if (!c) return; c.at = Date.now(); $("ceSaved").textContent = "Saving…"; clearTimeout(saveT); saveT = setTimeout(function () { put("/courses/" + c.id, c) }, 400) }
+  function positions() { var s = {}; Object.keys(S.players).forEach(function (k) { var p = S.players[k]; if (p && p.pos) s[p.pos] = 1 }); ["QB", "RB", "WR", "TE", "OL", "DL", "LB", "DB"].forEach(function (p) { s[p] = 1 }); return Object.keys(s) }
+  function drawEdit() {
+    var c = cur(); if (!c) { CUR = null; return drawCourses() }
+    $("ceTitle").value = c.t || ""; $("ceDesc").value = c.d || ""; $("ceOn").checked = !!c.on; $("ceOnTxt").textContent = c.on ? "On: assigned players see it" : "Off: hidden from players";
+    $("ceLv").innerHTML = ["b", "i", "a"].map(function (k) { return "<button type='button' class='chip' data-lv='" + k + "' aria-pressed='" + ((c.lv || []).indexOf(k) >= 0) + "'>" + Lb.LV[k] + "</button>" }).join("") + "<span class='muted' style='font-size:14px'>Each lesson can change this.</span>";
+    var w = c.who || { all: true };
+    $("ceWho").innerHTML = "<button type='button' class='chip' data-who='all' aria-pressed='" + !!w.all + "'>Everyone</button>" + positions().map(function (p) { return "<button type='button' class='chip' data-pos='" + esc(p) + "' aria-pressed='" + (!w.all && (w.pos || []).indexOf(p) >= 0) + "'>" + esc(p) + "</button>" }).join("") +
+      "<button type='button' class='chip' data-who='pick' aria-pressed='" + (!w.all && !!(w.pids || []).length) + "'>Pick players…</button>";
+    var pids = w.pids || []; $("cePlayers").innerHTML = pids.length ? "<span class='muted'>Also: </span>" + pids.map(function (k) { var p = S.players[k]; return p ? "<span class='tag on'>" + esc(p.name) + "</span>" : "" }).join(" ") : "";
+    $("ceUnits").innerHTML = (c.units || []).map(function (u, ui) {
+      return "<div class='unit' data-u='" + ui + "'><div class='row'><input value='" + esc(u.t) + "' data-ut='" + ui + "' aria-label='Unit name' style='flex:1 1 200px'>" +
+        "<button class='btn sm' data-uup='" + ui + "' type='button' aria-label='Move unit up'>↑</button><button class='btn sm' data-udn='" + ui + "' type='button' aria-label='Move unit down'>↓</button><button class='btn sm danger' data-udel='" + ui + "' type='button'>Remove unit</button></div>" +
+        (u.ls || []).map(function (l, li) { return lsRow(c, l, ui, li) }).join("") +
+        "<div class='row' style='margin-top:8px'><button class='btn sm' data-addlib='" + ui + "' type='button'>+ Library lessons</button><button class='btn sm' data-addown='" + ui + "' type='button'>+ Write a lesson</button><button class='btn sm' data-addplay='" + ui + "' type='button'>+ Play from our playbook</button></div></div>" }).join("");
+  }
+  function lsRow(c, l, ui, li) {
+    var t, src, lvH = "";
+    if (l.k === "lib") { var tp = topic(l.id); t = l.t || (tp ? title(tp) : "Missing lesson"); src = tp ? (Lb.CATS.filter(function (x) { return x.id === tp.cat })[0] || {}).name || "Library" : "Library";
+      if (tp && !libOn(l.id)) src += " · turned off in the library";
+      var L2 = l.lv || c.lv || []; lvH = "<span class='lv row' style='gap:4px'>" + ["b", "i", "a"].map(function (k) { return "<button type='button' class='chip' data-llv='" + ui + "," + li + "," + k + "' aria-pressed='" + (L2.indexOf(k) >= 0) + "' title='" + Lb.LV[k] + "'>" + Lb.LV[k][0] + "</button>" }).join("") + "</span>" }
+    else { t = l.t || "Lesson"; src = l.play ? "Our play" : "Our lesson"; src += (l.q && l.q.length ? " · " + l.q.length + " question" + (l.q.length === 1 ? "" : "s") : "") }
+    return "<div class='lsrow'><div class='t'><b>" + esc(t) + "</b><br><small class='muted'>" + esc(src) + "</small></div>" + lvH +
+      "<button class='btn sm' data-lop='" + ui + "," + li + "' type='button'>" + (l.k === "lib" ? "View / edit" : "Edit") + "</button><button class='btn sm' data-lup='" + ui + "," + li + "' type='button' aria-label='Move up'>↑</button><button class='btn sm' data-ldn='" + ui + "," + li + "' type='button' aria-label='Move down'>↓</button><button class='btn sm danger' data-ldel='" + ui + "," + li + "' type='button' aria-label='Remove lesson'>✕</button></div>";
+  }
+  $("ceTitle").addEventListener("input", function () { cur().t = this.value; saveCur() });
+  $("ceDesc").addEventListener("input", function () { cur().d = this.value; saveCur() });
+  $("ceOn").addEventListener("change", function () { var c = cur(); c.on = this.checked; if (c.on && !Object.keys(S.players).length) toast("Turned on. Add players on Players & codes so they can sign in."); saveCur(); drawEdit() });
+  $("ceAddUnit").addEventListener("click", function () { var c = cur(); c.units = c.units || []; c.units.push({ t: "Unit " + (c.units.length + 1), ls: [] }); saveCur(); drawEdit() });
+  $("ceDel").addEventListener("click", function () { var c = cur(); if (!confirm("Delete \"" + c.t + "\"? Players lose access to it. Their progress stays saved.")) return; delete S.courses[c.id]; put("/courses/" + c.id, null); CUR = null; drawCourses() });
+  function mv(a, i, d) { var j = i + d; if (j < 0 || j >= a.length) return; var t = a[i]; a[i] = a[j]; a[j] = t }
+  $("cEdit").addEventListener("input", function (e) { var u = e.target.dataset && e.target.dataset.ut; if (u != null) { cur().units[+u].t = e.target.value; saveCur() } });
+  $("cEdit").addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("button"); if (!b) return; var d = b.dataset, c = cur(); if (!c) return;
+    if (d.lv) { c.lv = c.lv || []; var i = c.lv.indexOf(d.lv); if (i >= 0) { if (c.lv.length > 1) c.lv.splice(i, 1) } else c.lv.push(d.lv); c.lv.sort(); saveCur(); return drawEdit() }
+    if (d.who === "all") { c.who = { all: true }; saveCur(); return drawEdit() }
+    if (d.pos) { var w = c.who && !c.who.all ? c.who : { pos: [], pids: (c.who && c.who.pids) || [] }; w.pos = w.pos || []; var k = w.pos.indexOf(d.pos); if (k >= 0) w.pos.splice(k, 1); else w.pos.push(d.pos); c.who = w; if (!w.pos.length && !(w.pids || []).length) c.who = { all: true }; saveCur(); return drawEdit() }
+    if (d.who === "pick") return pickPlayers(c);
+    if (d.uup != null) { mv(c.units, +d.uup, -1); saveCur(); return drawEdit() }
+    if (d.udn != null) { mv(c.units, +d.udn, 1); saveCur(); return drawEdit() }
+    if (d.udel != null) { var un = c.units[+d.udel]; if ((un.ls || []).length && !confirm("Remove \"" + un.t + "\" and its " + un.ls.length + " lessons?")) return; c.units.splice(+d.udel, 1); saveCur(); return drawEdit() }
+    if (d.addlib != null) return pickLib(+d.addlib);
+    if (d.addown != null) return ownLesson(+d.addown, null);
+    if (d.addplay != null) return pickPlay(+d.addplay);
+    var p = (d.llv || d.lop || d.lup || d.ldn || d.ldel || "").split(","); if (p.length < 2) return; var u = c.units[+p[0]], li = +p[1], l = u.ls[li];
+    if (d.llv) { var L2 = (l.lv || c.lv || ["b"]).slice(), q = L2.indexOf(p[2]); if (q >= 0) { if (L2.length > 1) L2.splice(q, 1) } else L2.push(p[2]); L2.sort(); l.lv = L2; saveCur(); return drawEdit() }
+    if (d.lup) { mv(u.ls, li, -1); saveCur(); return drawEdit() }
+    if (d.ldn) { mv(u.ls, li, 1); saveCur(); return drawEdit() }
+    if (d.ldel) { u.ls.splice(li, 1); saveCur(); return drawEdit() }
+    if (d.lop) return l.k === "lib" ? libLessonInCourse(c, l) : ownLesson(+p[0], li);
+  });
+  function pickPlayers(c) {
+    var ids = Object.keys(S.players).sort(byName); if (!ids.length) { toast("Add players on Players & codes first"); return }
+    var have = (c.who && c.who.pids) || [];
+    modal("<h2>Pick players <small>on top of any positions you picked</small></h2><div class='pick'>" + ids.map(function (k) { var p = S.players[k]; return "<label><input type='checkbox' value='" + k + "'" + (have.indexOf(k) >= 0 ? " checked" : "") + "><span><b>" + esc(p.name) + "</b><small>" + esc([p.num ? "#" + p.num : "", p.pos].filter(Boolean).join(" ")) + "</small></span></label>" }).join("") + "</div><div class='mfoot'><button class='btn' data-x type='button'>Cancel</button><button class='btn pri' id='ppOk' type='button'>Done</button></div>",
+      function (m) { m.querySelector("#ppOk").addEventListener("click", function () { var sel = [].slice.call(m.querySelectorAll("input:checked")).map(function (x) { return x.value }); var w = c.who && !c.who.all ? c.who : { pos: [] }; w.pids = sel; c.who = (w.pos || []).length || sel.length ? w : { all: true }; saveCur(); close(); drawEdit() }) });
+  }
+  function libPickList(filterCat, q) { q = (q || "").toLowerCase(); return allTopics().filter(function (t) { return libOn(t.id) && (!filterCat || t.cat === filterCat) && (!q || (title(t) + " " + t.sum + " " + (t.sub || "")).toLowerCase().indexOf(q) >= 0) }) }
+  function pickLib(ui) {
+    var c = cur(), have = {}; (c.units[ui].ls || []).forEach(function (l) { if (l.k === "lib") have[l.id] = 1 }); var cat = "";
+    modal("<h2>Add library lessons <small>to " + esc(c.units[ui].t) + "</small></h2><input type='search' id='plFind' placeholder='Find a lesson'><div class='cats' id='plCats' style='margin-top:8px'></div><div class='pick' id='plPick'></div><div class='mfoot'><button class='btn' data-x type='button'>Cancel</button><button class='btn pri' id='plOk' type='button'>Add lessons</button></div>", function (m) {
+      var sel = {};
+      function draw() { m.querySelector("#plCats").innerHTML = "<button type='button' class='chip' data-c='' aria-pressed='" + !cat + "'>All</button>" + Lb.CATS.map(function (k) { return "<button type='button' class='chip' data-c='" + k.id + "' aria-pressed='" + (cat === k.id) + "'>" + k.name + "</button>" }).join("");
+        m.querySelector("#plPick").innerHTML = libPickList(cat, m.querySelector("#plFind").value).map(function (t) { return "<label><input type='checkbox' value='" + t.id + "'" + (sel[t.id] ? " checked" : "") + (have[t.id] ? " disabled" : "") + "><span><b>" + esc(title(t)) + (have[t.id] ? " (already here)" : "") + "</b><small>" + esc(t.sub || "") + " · " + esc(Lb.plain(t.sum, W())) + "</small></span></label>" }).join("") || "<p class='muted'>Nothing matches.</p>" }
+      draw(); m.querySelector("#plFind").addEventListener("input", draw);
+      m.querySelector("#plCats").addEventListener("click", function (e) { var b = e.target.closest("[data-c]"); if (b) { cat = b.dataset.c; draw() } });
+      m.querySelector("#plPick").addEventListener("change", function (e) { sel[e.target.value] = e.target.checked });
+      m.querySelector("#plOk").addEventListener("click", function () { var ids = Object.keys(sel).filter(function (k) { return sel[k] }); ids.forEach(function (id) { c.units[ui].ls.push({ lid: rid("l"), k: "lib", id: id }) }); saveCur(); close(); drawEdit(); if (ids.length) toast("Added " + ids.length + " lesson" + (ids.length === 1 ? "" : "s")) });
+    });
+  }
+  // a library lesson inside one course: preview, pick its levels, and change the wording just for this course
+  function libLessonInCourse(c, l) {
+    var t = topic(l.id); if (!t) return; var r = resolveLesson(c, l) || { parts: {} };
+    modal("<h2>" + esc(l.t || title(t)) + " <small>" + esc(c.t) + "</small></h2><div id='lp'>" + Lb.view(r, W()) + "</div><div id='lpq'></div>" +
+      "<details style='margin-top:12px'><summary style='cursor:pointer;font-weight:700'>Change it for this course</summary>" +
+      "<label class='f' style='margin-top:8px'>Title in this course<input id='llT' value='" + esc(l.t || "") + "' placeholder='" + esc(title(t)) + "'></label>" +
+      ["b", "i", "a"].map(function (k) { var ed = (l.x || {})[k] || ((S.lib.edits || {})[l.id] || {})[k] || t[k] || []; return "<label class='f' style='margin-top:8px'>" + Lb.LV[k] + " part<textarea id='llx" + k + "'>" + esc(ed.join("\n")) + "</textarea></label>" }).join("") +
+      "<label class='row' style='margin-top:8px;font-weight:700'><input type='checkbox' id='llNoQ' style='width:20px;height:20px;min-height:0'" + (l.noQ ? " checked" : "") + "> Leave out the quiz in this course</label>" +
+      "<p class='muted' style='font-size:14px'>One line per paragraph. Start a line with \"- \" for a bullet or \"## \" for a heading. Use {iz}-style words from Our words to use your names.</p></details>" +
+      "<div class='mfoot'><button class='btn' data-x type='button'>Close</button><button class='btn' id='llReset' type='button'>Use the library wording</button><button class='btn pri' id='llSave' type='button'>Save</button></div>", function (m) {
+      Lb.wire(m.querySelector("#lp"), W()); Lb.quiz(m.querySelector("#lpq"), r.q, W());
+      m.querySelector("#llSave").addEventListener("click", function () { l.t = m.querySelector("#llT").value.trim() || undefined; if (!l.t) delete l.t; l.noQ = m.querySelector("#llNoQ").checked || undefined; if (!l.noQ) delete l.noQ;
+        var x = {}; ["b", "i", "a"].forEach(function (k) { var v = Lb.lines(m.querySelector("#llx" + k).value).filter(function (s) { return s.trim() }), base = ((S.lib.edits || {})[l.id] || {})[k] || t[k] || []; if (v.join("\n") !== base.join("\n")) x[k] = v });
+        if (Object.keys(x).length) l.x = x; else delete l.x; saveCur(); close(); drawEdit(); toast("Saved for this course") });
+      m.querySelector("#llReset").addEventListener("click", function () { delete l.x; delete l.t; delete l.noQ; saveCur(); close(); drawEdit(); toast("Back to the library wording") });
+    });
+  }
+  // our own lesson: text, a clip link, a picture, a play from our playbook and our own questions
+  function qEditor(qs) { return "<div id='qList'>" + ((qs && qs.length) ? qs : [null]).map(qRow).join("") + "</div><button class='btn sm' id='qAdd' type='button' style='margin-top:8px'>+ Add a question</button>" }
+  function qRow(q, i) { q = q || { q: "", a: ["", "", "", ""], c: 0 }; var a = q.a.concat(["", "", "", ""]).slice(0, 4), n = "qr" + Math.random().toString(36).slice(2, 7);
+    return "<div class='qb'><div class='row'><input class='qq' value='" + esc(q.q) + "' placeholder='Question' style='flex:1 1 220px'><button type='button' class='btn sm danger qdel'>✕</button></div>" +
+      a.map(function (x, j) { return "<div class='a'><input type='radio' name='" + n + "' value='" + j + "'" + ((q.c || 0) === j ? " checked" : "") + " aria-label='Right answer'><input class='qa' value='" + esc(x) + "' placeholder='" + (j ? "Wrong answer " + j + (j > 1 ? " (optional)" : "") : "Answer") + "'></div>" }).join("") +
+      "<input class='qw' value='" + esc(q.why || "") + "' placeholder='Why (optional, shown after they answer)'><small class='muted'>Tap the circle next to the right answer.</small></div>" }
+  function qWire(m) { m.querySelector("#qAdd").addEventListener("click", function () { m.querySelector("#qList").insertAdjacentHTML("beforeend", qRow(null)) });
+    m.querySelector("#qList").addEventListener("click", function (e) { if (e.target.classList.contains("qdel")) e.target.closest(".qb").remove() }) }
+  function qRead(m) { return [].slice.call(m.querySelectorAll("#qList .qb")).map(function (b) { var q = b.querySelector(".qq").value.trim(), as = [].slice.call(b.querySelectorAll(".qa")).map(function (x) { return x.value.trim() }), r = b.querySelector("input[type=radio]:checked"), c = r ? +r.value : 0;
+    var keep = [], cc = 0; as.forEach(function (a, j) { if (a) { if (j === c) cc = keep.length; keep.push(a) } }); if (!q || keep.length < 2 || !as[c]) return null; var o = { q: q, a: keep, c: cc, lv: "b" }; var w = b.querySelector(".qw").value.trim(); if (w) o.why = w; return o }).filter(Boolean) }
+  function ownLesson(ui, li) {
+    var c = cur(), l = li == null ? { lid: rid("l"), k: "own", t: "", txt: "", q: [] } : c.units[ui].ls[li];
+    modal("<h2>" + (li == null ? "Write a lesson" : "Edit lesson") + "</h2>" +
+      "<label class='f'>Title<input id='olT' maxlength='90' value='" + esc(l.t || "") + "'></label>" +
+      "<label class='f' style='margin-top:8px'>The lesson<textarea id='olTxt' style='min-height:180px' placeholder='One line per paragraph. Start a line with - for a bullet, ## for a heading. Type {iz}, {power}, {f3x1}… to use your words.'>" + esc(l.txt || "") + "</textarea></label>" +
+      (l.play ? "<p><b>Play:</b> " + esc(l.play.name) + " <button type='button' class='btn sm' id='olNoPlay'>Remove play</button></p>" : "") +
+      "<label class='f' style='margin-top:8px'>Video link (Hudl, YouTube, or a video file link)<input id='olClip' type='url' value='" + esc(l.clip || "") + "' placeholder='https://'></label>" +
+      "<label class='f' style='margin-top:8px'>Picture (a drawn-up play, a screenshot)<input id='olImg' type='file' accept='image/*'></label><div id='olImgP'>" + (l.img ? "<img src='" + l.img + "' style='max-width:220px;border-radius:8px;margin-top:6px'> <button type='button' class='btn sm' id='olNoImg'>Remove picture</button>" : "") + "</div>" +
+      "<h3 style='margin:14px 0 4px;font:800 15px var(--fb);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)'>Check-yourself questions</h3>" + qEditor(l.q) +
+      "<div class='mfoot'><button class='btn' data-x type='button'>Cancel</button><button class='btn' id='olPrev' type='button'>Preview</button><button class='btn pri' id='olSave' type='button'>Save lesson</button></div>", function (m) {
+      qWire(m); var img = l.img || "";
+      m.querySelector("#olImg").addEventListener("change", function () { var f = this.files[0]; if (!f) return; shrink(f).then(function (d) { img = d; m.querySelector("#olImgP").innerHTML = "<img src='" + d + "' style='max-width:220px;border-radius:8px;margin-top:6px'>" }, function () { toast("Couldn't read that picture") }) });
+      var ni = m.querySelector("#olNoImg"); if (ni) ni.addEventListener("click", function () { img = ""; m.querySelector("#olImgP").innerHTML = "" });
+      var np = m.querySelector("#olNoPlay"); if (np) np.addEventListener("click", function () { delete l.play; np.parentNode.remove() });
+      function read() { return { lid: l.lid, k: "own", t: m.querySelector("#olT").value.trim() || "Lesson", txt: m.querySelector("#olTxt").value, clip: m.querySelector("#olClip").value.trim(), img: img, play: l.play || null, q: qRead(m) } }
+      m.querySelector("#olPrev").addEventListener("click", function () { var r = read(), w = window.open("", "_blank"); if (!w) return; w.document.write("<link rel='stylesheet' href='offlib.css'><body style='background:#0b0f14;padding:16px;max-width:700px;margin:auto'><h2 style='color:#fff;font-family:Barlow'>" + esc(r.t) + "</h2>" + Lb.view(r, W())) });
+      m.querySelector("#olSave").addEventListener("click", function () { var r = read(); Object.keys(r).forEach(function (k) { if (r[k] === "" || r[k] == null) delete r[k] }); if (li == null) c.units[ui].ls.push(r); else c.units[ui].ls[li] = r; saveCur(); close(); drawEdit(); toast("Lesson saved") });
+    });
+  }
+  function shrink(file) { return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { var im = new Image(); im.onload = function () { var k = Math.min(1, 1000 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); ok(cv.toDataURL("image/jpeg", .72)) }; im.onerror = no; im.src = fr.result }; fr.onerror = no; fr.readAsDataURL(file) }) }
+  // a play from the school's mock-game playbook, drawn when it was uploaded as a drawing
+  function playSpec(d) { if (!d || !Array.isArray(d.o)) return null; var o = d.o.map(function (p) { return [+p.x || 0, +p.y || 0, ""] }), Ls = [];
+    (d.p || []).forEach(function (path, i) { if (!Array.isArray(path) || !path.length || !o[i]) return; Ls.push({ p: [[o[i][0], o[i][1]]].concat(path.map(function (q) { return [o[i][0] + (+q[0] || +q.x || 0), o[i][1] + (+q[1] || +q.y || 0)] })), k: i < 5 ? "b" : "r" }) });
+    return { o: o, L: Ls, d: (d.d || []).map(function (x) { return [+x.x || 0, +x.y || 0, String(x.lab || "").slice(0, 3)] }), vx: [-24, 24], vy: [-9, 21] } }
+  function bookPlays() { var o = []; if (!PB) return o; Object.keys(PB.drawn || {}).forEach(function (k) { o.push({ name: k, spec: playSpec(PB.drawn[k]), kind: "Drawn play" }) });
+    Object.keys(PB.runs || {}).forEach(function (k) { if (!(PB.drawn || {})[k]) o.push({ name: k, kind: "Run" + (PB.runs[k] && PB.runs[k].form ? " · " + PB.runs[k].form : "") }) });
+    (PB.pass || []).forEach(function (p) { if (p && p.t && !(PB.drawn || {})[p.t]) o.push({ name: p.t, kind: "Pass" }) }); return o.sort(function (a, b) { return a.name.localeCompare(b.name) }) }
+  function pickPlay(ui) {
+    loadBook().then(function () { var list = bookPlays(); if (!list.length) { toast("No playbook yet. Upload it on the Mock game page."); return }
+      modal("<h2>Add a play from our playbook</h2><p class='sub'>Drawn plays show the drawing. Each one becomes a lesson you can write about and add questions to.</p><input type='search' id='ppF' placeholder='Find a play'><div class='pick' id='ppL'></div><div class='mfoot'><button class='btn' data-x type='button'>Cancel</button></div>", function (m) {
+        function draw() { var q = m.querySelector("#ppF").value.toLowerCase(); m.querySelector("#ppL").innerHTML = list.filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) >= 0 }).slice(0, 200).map(function (p, i) { return "<button type='button' class='tile' data-p='" + list.indexOf(p) + "'><b style='font-size:17px'>" + esc(p.name) + "</b><small>" + esc(p.kind) + "</small></button>" }).join("") }
+        draw(); m.querySelector("#ppF").addEventListener("input", draw);
+        m.querySelector("#ppL").addEventListener("click", function (e) { var b = e.target.closest("[data-p]"); if (!b) return; var p = list[+b.dataset.p], c = cur(); close();
+          var l = { lid: rid("l"), k: "own", t: p.name, play: { name: p.name, spec: p.spec || null }, txt: "", q: [] }; c.units[ui].ls.push(l); saveCur(); drawEdit(); ownLesson(ui, c.units[ui].ls.length - 1) });
+      }) });
+  }
+  function loadBook() { if (PB) return Promise.resolve(PB); return db("/schools/" + encodeURIComponent(A.school) + "/mock/playbook").then(function (t) { try { PB = typeof t === "string" ? JSON.parse(t) : t } catch (e) { PB = null } return PB }, function () { return null }) }
+  $("cePrev").addEventListener("click", function () { var w = window.open("about:blank", "_blank"), id = CUR; publish().then(function () { var u = "learn.html#preview=" + encodeURIComponent(S.key || "") + "&course=" + encodeURIComponent(id); if (w) w.location.href = u; else location.href = u }) });
+
+  // ======================= LIBRARY =======================
+  var LCAT = "";
+  function drawLib() {
+    var all = allTopics(), on = all.filter(function (t) { return libOn(t.id) }).length; $("libCount").textContent = on + " of " + all.length + " lessons on";
+    $("libCats").innerHTML = "<button type='button' class='chip' data-c='' aria-pressed='" + !LCAT + "'>All</button>" + Lb.CATS.map(function (k) { var n = all.filter(function (t) { return t.cat === k.id }); return "<button type='button' class='chip' data-c='" + k.id + "' aria-pressed='" + (LCAT === k.id) + "' title='" + esc(k.d) + "'>" + k.name + " · " + n.length + "</button>" }).join("");
+    var q = $("libFind").value.toLowerCase(), list = all.filter(function (t) { return (!LCAT || t.cat === LCAT) && (!q || (title(t) + " " + t.sum + " " + (t.sub || "")).toLowerCase().indexOf(q) >= 0) });
+    var groups = {}; list.forEach(function (t) { var g = (Lb.CATS.filter(function (k) { return k.id === t.cat })[0] || {}).name + (t.sub ? " · " + t.sub : ""); (groups[g] = groups[g] || []).push(t) });
+    $("libList").innerHTML = Object.keys(groups).map(function (g) { return "<div class='muted' style='font:800 13px var(--fb);letter-spacing:.1em;text-transform:uppercase;margin-top:8px'>" + esc(g) + "</div>" + groups[g].map(function (t) {
+      var ed = S.lib.edits && S.lib.edits[t.id], own = S.lib.own && S.lib.own[t.id];
+      return "<div class='item'><label class='sw' title='Use this lesson'><input type='checkbox' data-on='" + t.id + "'" + (libOn(t.id) ? " checked" : "") + " aria-label='Use " + esc(title(t)) + "'><i></i></label><div class='t'><b>" + esc(title(t)) + "</b><small>" + esc(Lb.plain(t.sum, W())) + "</small></div>" + (own ? "<span class='tag on'>Ours</span>" : ed ? "<span class='tag on'>Edited</span>" : "") + (t.dia && t.dia.length ? "<span class='tag'>" + t.dia.length + " diagram" + (t.dia.length > 1 ? "s" : "") + "</span>" : "") + "<span class='tag'>" + (t.q || []).length + " Q</span><button class='btn sm' data-open='" + t.id + "' type='button'>Open</button></div>" }).join("") }).join("") || "<p class='muted'>Nothing matches.</p>";
+  }
+  $("libFind").addEventListener("input", drawLib);
+  $("libCats").addEventListener("click", function (e) { var b = e.target.closest("[data-c]"); if (b) { LCAT = b.dataset.c; drawLib() } });
+  $("libList").addEventListener("change", function (e) { var id = e.target.dataset.on; if (!id) return; S.lib.off = S.lib.off || {}; if (e.target.checked) delete S.lib.off[id]; else S.lib.off[id] = true; put("/lib/off", S.lib.off); toast(e.target.checked ? "Lesson on" : "Lesson off: left out of courses and the player app") });
+  $("libList").addEventListener("click", function (e) { var b = e.target.closest("[data-open]"); if (b) openTopic(b.dataset.open) });
+  function openTopic(id) {
+    var t = topic(id), ed = (S.lib.edits || {})[id] || {}, own = !!(S.lib.own && S.lib.own[id]);
+    var r = { sum: t.sum, parts: { b: ed.b || t.b, i: ed.i || t.i, a: ed.a || t.a }, dia: t.dia || [], q: ed.q || t.q || [] };
+    modal("<h2>" + esc(title(t)) + " <small>" + esc(((Lb.CATS.filter(function (k) { return k.id === t.cat })[0] || {}).name || "") + (t.sub ? " · " + t.sub : "")) + "</small></h2><div id='tp'>" + Lb.view(r, W()) + "</div><div id='tpq'></div>" +
+      "<div class='mfoot'><button class='btn' data-x type='button'>Close</button>" + (own ? "<button class='btn danger' id='tpDel' type='button'>Delete</button>" : ed.b || ed.i || ed.a || ed.q ? "<button class='btn' id='tpReset' type='button'>Use the library wording</button>" : "") + "<button class='btn' id='tpAdd' type='button'>Add to a course</button><button class='btn pri' id='tpEdit' type='button'>Edit for our program</button></div>", function (m) {
+      Lb.wire(m.querySelector("#tp"), W()); Lb.quiz(m.querySelector("#tpq"), r.q, W());
+      m.querySelector("#tpEdit").addEventListener("click", function () { editTopic(id) });
+      m.querySelector("#tpAdd").addEventListener("click", function () { addToCourse(id) });
+      var rs = m.querySelector("#tpReset"); if (rs) rs.addEventListener("click", function () { delete S.lib.edits[id]; put("/lib/edits/" + id, null); close(); drawLib(); toast("Back to the library wording") });
+      var dl = m.querySelector("#tpDel"); if (dl) dl.addEventListener("click", function () { if (!confirm("Delete this lesson from your library? It comes out of every course.")) return; delete S.lib.own[id]; put("/lib/own/" + id, null); close(); drawLib() });
+    });
+  }
+  function addToCourse(id) {
+    var ids = Object.keys(S.courses); if (!ids.length) { close(); newCourse(); var c = cur(); c.units[0].ls.push({ lid: rid("l"), k: "lib", id: id }); saveCur(); drawEdit(); return }
+    modal("<h2>Add to a course</h2><div class='pick'>" + ids.map(function (k) { var c = S.courses[k]; return (c.units || []).map(function (u, ui) { return "<button type='button' class='tile' data-c='" + k + "' data-u='" + ui + "'><b style='font-size:17px'>" + esc(c.t) + "</b><small>" + esc(u.t) + "</small></button>" }).join("") }).join("") + "</div><div class='mfoot'><button class='btn' data-x type='button'>Cancel</button></div>", function (m) {
+      m.querySelector(".pick").addEventListener("click", function (e) { var b = e.target.closest("[data-c]"); if (!b) return; var c = S.courses[b.dataset.c]; c.units[+b.dataset.u].ls.push({ lid: rid("l"), k: "lib", id: id }); put("/courses/" + c.id, c); close(); toast("Added to " + c.t) }) });
+  }
+  var CATSEL = function (v) { return "<select id='etCat'>" + Lb.CATS.map(function (k) { return "<option value='" + k.id + "'" + (k.id === v ? " selected" : "") + ">" + k.name + "</option>" }).join("") + "</select>" };
+  function editTopic(id) {
+    var own = id && S.lib.own && S.lib.own[id], t = id ? topic(id) : null, ed = id && !own ? ((S.lib.edits || {})[id] || {}) : {};
+    var base = own ? t : { title: t ? t.title : "", sum: t ? t.sum : "", cat: t ? t.cat : (LCAT || "tech"), sub: t ? t.sub : "", b: ed.b || (t && t.b) || [], i: ed.i || (t && t.i) || [], a: ed.a || (t && t.a) || [], q: ed.q || (t && t.q) || [] };
+    if (!t) base = { title: "", sum: "", cat: LCAT || "tech", sub: "", b: [], i: [], a: [], q: [] };
+    var isNew = !t;
+    modal("<h2>" + (isNew ? "Write a library lesson" : own ? "Edit our lesson" : "Edit for our program") + "</h2>" +
+      (isNew || own ? "<label class='f'>Title<input id='etT' maxlength='90' value='" + esc(base.title) + "'></label><div class='row' style='margin-top:8px'><label class='f' style='flex:1 1 160px'>Area" + CATSEL(base.cat) + "</label><label class='f' style='flex:1 1 160px'>Group (position, topic)<input id='etSub' maxlength='30' value='" + esc(base.sub || "") + "'></label></div><label class='f' style='margin-top:8px'>One-line summary<input id='etSum' maxlength='200' value='" + esc(base.sum || "") + "'></label>" : "<p class='sub'>Your version replaces the library's everywhere this lesson is used. Diagrams stay.</p>") +
+      ["b", "i", "a"].map(function (k) { return "<label class='f' style='margin-top:8px'>" + Lb.LV[k] + " part<textarea id='et" + k + "'>" + esc((base[k] || []).join("\n")) + "</textarea></label>" }).join("") +
+      "<p class='muted' style='font-size:14px'>One line per paragraph. \"- \" for a bullet, \"## \" for a heading, **bold**. Type {iz}, {power}, {f3x1}… to use your words.</p>" +
+      "<h3 style='margin:14px 0 4px;font:800 15px var(--fb);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)'>Check-yourself questions</h3>" + qEditor(base.q) +
+      "<div class='mfoot'><button class='btn' data-x type='button'>Cancel</button><button class='btn pri' id='etSave' type='button'>Save</button></div>", function (m) {
+      qWire(m);
+      m.querySelector("#etSave").addEventListener("click", function () {
+        var o = {}; ["b", "i", "a"].forEach(function (k) { o[k] = Lb.lines(m.querySelector("#et" + k).value).filter(function (s) { return s.trim() }) }); o.q = qRead(m);
+        if (isNew || own) { var nid = id || rid("my"); var T = { id: nid, cat: m.querySelector("#etCat").value, sub: m.querySelector("#etSub").value.trim(), title: m.querySelector("#etT").value.trim() || "Our lesson", sum: m.querySelector("#etSum").value.trim(), b: o.b, i: o.i, a: o.a, q: o.q, own: true };
+          S.lib.own = S.lib.own || {}; S.lib.own[nid] = T; put("/lib/own/" + nid, T) }
+        else { S.lib.edits = S.lib.edits || {}; S.lib.edits[id] = o; put("/lib/edits/" + id, o) }
+        close(); drawLib(); toast("Saved");
+      });
+    });
+  }
+  $("libOwn").addEventListener("click", function () { editTopic(null) });
+
+  // ======================= PLAYERS & CODES =======================
+  function byName(a, b) { var x = S.players[a], y = S.players[b]; return (x.pos || "").localeCompare(y.pos || "") || (x.name || "").localeCompare(y.name || "") }
+  function newCode() { var tries = 0; return (function next() { var c = rcode(); return pub("/pcodes/" + c).then(function (x) { if (x && ++tries < 8) return next(); return c }) })() }
+  function addPlayers(list) {
+    list = list.filter(function (p) { return p.name }); if (!list.length) return Promise.resolve(0);
+    var have = {}; Object.keys(S.players).forEach(function (k) { var p = S.players[k]; have[(p.name || "").toLowerCase()] = 1 });
+    list = list.filter(function (p) { var k = p.name.toLowerCase(); if (have[k]) return false; have[k] = 1; return true });
+    return ensureKey().then(function (key) { return list.reduce(function (pr, p) { return pr.then(function () { return newCode().then(function (code) {
+      var pid = rid("p"), rec = { pid: pid, name: p.name.slice(0, 60), num: p.num || "", pos: p.pos || "", grade: p.grade || "", code: code, on: true, at: Date.now() };
+      return db("/pcodes/" + code, "PUT", { s: A.school, pid: pid, name: rec.name, key: key, on: true }).then(function () { S.players[pid] = rec; return sch("/players/" + pid, "PUT", rec) }) }) }) }, Promise.resolve()) })
+      .then(function () { queuePub(); drawPlayers(); return list.length }, function () { toast("Couldn't add every player. Check the connection and try again."); drawPlayers(); return 0 });
+  }
+  var POSRE = /^(QB|RB|HB|TB|FB|WR|X|Y|Z|H|SB|TE|OL|OT|OG|C|T|G|DL|DE|DT|NT|N|LB|ILB|OLB|MLB|DB|CB|S|FS|SS|NB|K|P|LS|ATH)$/i;
+  var POSMAP = { HB: "RB", TB: "RB", FB: "RB", X: "WR", Z: "WR", H: "WR", SB: "WR", Y: "TE", OT: "OL", OG: "OL", C: "OL", T: "OL", G: "OL", DE: "DL", DT: "DL", NT: "DL", N: "DL", ILB: "LB", OLB: "LB", MLB: "LB", CB: "DB", S: "DB", FS: "DB", SS: "DB", NB: "DB", P: "K", LS: "K" };
+  function parseList(t) { return String(t || "").split(/\n/).map(function (l) {
+    var w = l.replace(/[,\t|]+/g, " ").replace(/\*/g, "").trim().split(/\s+/).filter(Boolean); if (!w.length) return null; var p = { num: "", pos: "", grade: "", name: "" }, rest = [];
+    w.forEach(function (x) { var m; if (!p.num && (m = /^#?(\d{1,2})$/.exec(x))) p.num = m[1]; else if (!p.pos && POSRE.test(x)) { var u = x.toUpperCase(); p.pos = POSMAP[u] || u } else if (!p.grade && /^(9|10|11|12|fr|so|jr|sr|7th|8th|9th|10th|11th|12th)$/i.test(x) && rest.length) p.grade = x; else rest.push(x) });
+    p.name = rest.join(" ").replace(/\s+/g, " ").trim(); return p.name ? p : null }).filter(Boolean) }
+  function chartRoster() { var out = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("cardinals-booth-roster-v1") === 0) out.push(localStorage.getItem(k) || "") } } catch (e) {} return out.join("\n") }
+  function importBox(title, text, note) {
+    modal("<h2>" + title + "</h2><p class='sub'>" + note + "</p><textarea id='imT' style='min-height:220px' placeholder='12 RB Marcus Smith 11&#10;7 QB Jaylen Brooks&#10;55 OL Tyler Reed 10'>" + esc(text) + "</textarea><div id='imN' class='muted' style='margin-top:6px'></div><div class='mfoot'><button class='btn' data-x type='button'>Cancel</button><button class='btn pri' id='imOk' type='button'>Add players</button></div>", function (m) {
+      var ta = m.querySelector("#imT"), n = function () { var l = parseList(ta.value); m.querySelector("#imN").textContent = l.length + " player" + (l.length === 1 ? "" : "s") + " found" + (l.length ? ": " + l.slice(0, 4).map(function (p) { return p.name + (p.pos ? " (" + p.pos + ")" : "") }).join(", ") + (l.length > 4 ? "…" : "") : "") };
+      ta.addEventListener("input", n); n();
+      m.querySelector("#imOk").addEventListener("click", function () { var l = parseList(ta.value); if (!l.length) return; this.disabled = true; this.textContent = "Adding…"; addPlayers(l).then(function (k) { close(); toast(k ? "Added " + k + " player" + (k === 1 ? "" : "s") + " with codes" : "Everyone on that list is already added") }) });
+    });
+  }
+  $("plRoster").addEventListener("click", function () { var t = chartRoster(); importBox("Add from our roster", t, t ? "This is the roster from your chart (offense). Add defensive players or fix anything, one per line: number, position, name, grade." : "No roster saved on this device yet. Paste one: one player per line, number, position, name, grade (optional).") });
+  $("plPaste").addEventListener("click", function () { importBox("Paste a list", "", "One player per line: number, position, name, and grade if you want it. Works with a list copied from a spreadsheet.") });
+  $("plOne").addEventListener("click", function () {
+    modal("<h2>Add one player</h2><div class='row'><label class='f' style='flex:2 1 200px'>Name<input id='p1N' maxlength='60'></label><label class='f' style='flex:0 1 90px'>Number<input id='p1Num' inputmode='numeric' maxlength='2'></label><label class='f' style='flex:1 1 120px'>Position<select id='p1P'>" + ["QB", "RB", "WR", "TE", "OL", "DL", "LB", "DB", "K", "ATH"].map(function (p) { return "<option>" + p + "</option>" }).join("") + "</select></label><label class='f' style='flex:0 1 90px'>Grade<input id='p1G' maxlength='4'></label></div><div class='mfoot'><button class='btn' data-x type='button'>Cancel</button><button class='btn pri' id='p1Ok' type='button'>Add</button></div>", function (m) {
+      m.querySelector("#p1Ok").addEventListener("click", function () { var n = m.querySelector("#p1N").value.trim(); if (!n) return; addPlayers([{ name: n, num: m.querySelector("#p1Num").value.trim(), pos: m.querySelector("#p1P").value, grade: m.querySelector("#p1G").value.trim() }]).then(function (k) { close(); toast(k ? "Added " + n : n + " is already added") }) }) });
+  });
+  function drawPlayers() {
+    var ids = Object.keys(S.players).sort(byName), f = $("plPos").value, pos = {}; ids.forEach(function (k) { if (S.players[k].pos) pos[S.players[k].pos] = 1 });
+    $("plPos").innerHTML = "<option value=''>All positions</option>" + Object.keys(pos).sort().map(function (p) { return "<option" + (p === f ? " selected" : "") + ">" + esc(p) + "</option>" }).join("");
+    $("plCount").textContent = ids.length + " player" + (ids.length === 1 ? "" : "s");
+    var list = ids.filter(function (k) { return !f || S.players[k].pos === f });
+    $("plList").innerHTML = list.length ? list.map(function (k) { var p = S.players[k];
+      return "<div class='item'" + (p.on === false ? " style='opacity:.55'" : "") + "><div class='t'><b>" + esc(p.name) + "</b><small>" + esc([p.num ? "#" + p.num : "", p.pos, p.grade ? "Gr " + p.grade : ""].filter(Boolean).join(" · ")) + (p.on === false ? " · turned off" : "") + "</small></div><span class='code'>" + esc(p.code) + "</span>" +
+        "<button class='btn sm' data-txt='" + k + "' type='button'>Send</button><button class='btn sm' data-edit='" + k + "' type='button'>Edit</button><button class='btn sm' data-reset='" + k + "' type='button'>New code</button><button class='btn sm' data-tog='" + k + "' type='button'>" + (p.on === false ? "Turn on" : "Turn off") + "</button><button class='btn sm danger' data-rm='" + k + "' type='button' aria-label='Remove " + esc(p.name) + "'>✕</button></div>" }).join("")
+      : "<p class='muted'>No players yet. Add them from your roster.</p>";
+  }
+  $("plPos").addEventListener("change", drawPlayers);
+  function msgFor(p) { return p.name.split(" ")[0] + ", your " + (((A.profile || {}).name) || "football") + " offseason code is " + p.code + ". Go to " + playerLink() + " and type it in to start your courses." }
+  $("plList").addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("button"); if (!b) return; var d = b.dataset, k = d.txt || d.edit || d.reset || d.tog || d.rm, p = S.players[k]; if (!p) return;
+    if (d.txt) { var t = msgFor(p); if (navigator.share) navigator.share({ text: t }).catch(function () {}); else copy(t, "Message copied: paste it in a text to " + p.name) }
+    if (d.edit) { modal("<h2>Edit player</h2><div class='row'><label class='f' style='flex:2 1 200px'>Name<input id='peN' maxlength='60' value='" + esc(p.name) + "'></label><label class='f' style='flex:0 1 90px'>Number<input id='peNum' maxlength='2' value='" + esc(p.num || "") + "'></label><label class='f' style='flex:1 1 100px'>Position<input id='peP' maxlength='5' value='" + esc(p.pos || "") + "'></label><label class='f' style='flex:0 1 90px'>Grade<input id='peG' maxlength='4' value='" + esc(p.grade || "") + "'></label></div><div class='mfoot'><button class='btn' data-x type='button'>Cancel</button><button class='btn pri' id='peOk' type='button'>Save</button></div>", function (m) {
+      m.querySelector("#peOk").addEventListener("click", function () { p.name = m.querySelector("#peN").value.trim() || p.name; p.num = m.querySelector("#peNum").value.trim(); p.pos = m.querySelector("#peP").value.trim().toUpperCase(); p.grade = m.querySelector("#peG").value.trim();
+        db("/pcodes/" + p.code, "PATCH", { name: p.name }).catch(function () {}); put("/players/" + k, p); close(); drawPlayers() }) }) }
+    if (d.reset) { if (!confirm("Give " + p.name + " a new code? The old one stops working. Progress stays.")) return;
+      var old = p.code; newCode().then(function (c) { return ensureKey().then(function (key) { return db("/pcodes/" + c, "PUT", { s: A.school, pid: k, name: p.name, key: key, on: p.on !== false }) }).then(function () {
+        // progress moves to the new code
+        var pr = {}; Object.keys(PROG[old] || {}).forEach(function (x) { pr[x] = PROG[old][x] }); var mvp = Object.keys(pr).length ? db("/cprog/" + encodeURIComponent(A.school) + "/" + c, "PUT", pr).then(function () { return db("/cprog/" + encodeURIComponent(A.school) + "/" + old, "DELETE") }) : Promise.resolve();
+        return mvp.then(function () { PROG[c] = pr; delete PROG[old]; return db("/pcodes/" + old, "DELETE") }) }).then(function () { p.code = c; put("/players/" + k, p); drawPlayers(); toast(p.name + "'s new code: " + c) }) }).catch(function () { toast("Couldn't change the code. Try again.") }) }
+    if (d.tog) { p.on = p.on === false; db("/pcodes/" + p.code, "PATCH", { on: p.on }).then(function () { put("/players/" + k, p); drawPlayers(); toast(p.on ? p.name + " can sign in again" : p.name + "'s code is turned off") }, function () { toast("Couldn't change it. Try again.") }) }
+    if (d.rm) { if (!confirm("Remove " + p.name + "? His code stops working and his progress is deleted.")) return;
+      db("/pcodes/" + p.code, "DELETE").then(function () { return db("/cprog/" + encodeURIComponent(A.school) + "/" + p.code, "DELETE").catch(function () {}) }).then(function () { delete PROG[p.code]; delete S.players[k]; put("/players/" + k, null); drawPlayers() }, function () { toast("Couldn't remove him. Try again.") }) }
+  });
+  $("plCopy").addEventListener("click", function () { var ids = Object.keys(S.players).sort(byName); if (!ids.length) return; copy(ids.map(function (k) { var p = S.players[k]; return p.name + (p.pos ? " (" + p.pos + ")" : "") + ": " + p.code }).join("\n") + "\n\nSign in at " + playerLink(), "All codes copied") });
+  $("plPrint").addEventListener("click", function () {
+    var ids = Object.keys(S.players).sort(byName).filter(function (k) { return S.players[k].on !== false }); if (!ids.length) { toast("Add players first"); return }
+    var w = window.open("", "_blank"); if (!w) { toast("Allow pop-ups to print the cards"); return } var nm = esc(((A.profile || {}).name) || "Football");
+    w.document.write("<!doctype html><title>Player codes</title><style>body{font-family:Arial,sans-serif;margin:16px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.c{border:2px dashed #999;border-radius:10px;padding:12px;break-inside:avoid}.c b{font-size:18px;display:block}.k{font:800 28px monospace;letter-spacing:4px;margin:6px 0}.u{font-size:12px;color:#444;word-break:break-all}</style><div class='g'>" +
+      ids.map(function (k) { var p = S.players[k]; return "<div class='c'><b>" + esc(p.name) + "</b>" + nm + " offseason<div class='k'>" + esc(p.code) + "</div><div class='u'>" + esc(playerLink()) + "</div></div>" }).join("") + "</div><script>setTimeout(function(){print()},300)<\/script>"); w.document.close();
+  });
+
+  // ======================= PROGRESS =======================
+  function assigned(c, pid) { var w = c.who || { all: true }, p = S.players[pid] || {}; return !!(w.all || (w.pos || []).indexOf(p.pos) >= 0 || (w.pids || []).indexOf(pid) >= 0) }
+  function cLessons(c) { var o = []; (c.units || []).forEach(function (u) { (u.ls || []).forEach(function (l) { if (l.k !== "lib" || (topic(l.id) && libOn(l.id))) o.push(c.id + "-" + (l.lid || l.id)) }) }); return o }
+  function lessonTitle(key) { var i = key.indexOf("-"), c = S.courses[key.slice(0, i)], lid = key.slice(i + 1), t = null; if (c) (c.units || []).forEach(function (u) { (u.ls || []).forEach(function (l) { if ((l.lid || l.id) === lid) t = l.t || (l.k === "lib" ? title(topic(l.id)) : "Lesson") }) }); return t || "A lesson" }
+  function loadProg() { return db("/cprog/" + encodeURIComponent(A.school)).then(function (p) { PROG = p || {} }, function () {}) }
+  function when(t) { if (!t) return ""; var d = new Date(t); return d.toLocaleDateString([], { month: "numeric", day: "numeric" }) }
+  function drawProg() {
+    var cs = Object.keys(S.courses).filter(function (k) { return S.courses[k].on }), sel = $("prCourse").value;
+    $("prCourse").innerHTML = "<option value=''>All courses</option>" + cs.map(function (k) { return "<option value='" + k + "'" + (k === sel ? " selected" : "") + ">" + esc(S.courses[k].t) + "</option>" }).join("");
+    var ids = Object.keys(S.players).sort(byName), miss = {};
+    $("prBody").innerHTML = ids.length ? ids.map(function (pid) {
+      var p = S.players[pid], pr = PROG[p.code] || {}, want = [];
+      cs.forEach(function (k) { if ((!sel || sel === k) && assigned(S.courses[k], pid)) want = want.concat(cLessons(S.courses[k])) });
+      var done = want.filter(function (k) { return pr[k] && pr[k].done }), sc = 0, tot = 0, last = 0;
+      want.forEach(function (k) { var x = pr[k]; if (!x) return; sc += x.sc || 0; tot += x.tot || 0; last = Math.max(last, x.at || 0); String(x.miss || "").split("\n").filter(Boolean).forEach(function (q) { miss[q] = miss[q] || { n: 0, who: [] }; miss[q].n++; miss[q].who.push(p.name.split(" ")[0]) }) });
+      var pct = want.length ? Math.round(done.length / want.length * 100) : 0;
+      return "<tr><td><b>" + esc(p.name) + "</b></td><td>" + esc(p.pos || "") + "</td><td>" + (want.length ? done.length + " / " + want.length : "<span class='muted'>none assigned</span>") + "</td><td style='width:30%'><div class='bar'><i style='width:" + pct + "%'></i></div></td><td class='num'>" + (tot ? Math.round(sc / tot * 100) + "%" : "–") + "</td><td>" + (last ? when(last) : "<span class='muted'>not yet</span>") + "</td></tr>" }).join("")
+      : "<tr><td colspan='6' class='muted'>Add players to see their progress.</td></tr>";
+    var mk = Object.keys(miss).sort(function (a, b) { return miss[b].n - miss[a].n }).slice(0, 12);
+    $("prMiss").innerHTML = mk.length ? mk.map(function (q) { return "<div class='item'><div class='t'><b>" + esc(q) + "</b><small>Missed by " + miss[q].n + ": " + esc(miss[q].who.slice(0, 8).join(", ")) + (miss[q].who.length > 8 ? "…" : "") + "</small></div></div>" }).join("") : "<p class='muted'>No misses yet.</p>";
+  }
+  $("prCourse").addEventListener("change", drawProg);
+  $("prRefresh").addEventListener("click", function () { loadProg().then(drawProg) });
+
+  // ======================= OUR WORDS =======================
+  function drawWords() {
+    var G = {}; Object.keys(Lb.WORDS).forEach(function (k) { var g = Lb.WORDS[k].g; (G[g] = G[g] || []).push(k) });
+    $("wTable").innerHTML = Object.keys(G).map(function (g) { return "<h3 style='margin:14px 0 6px;font:800 15px var(--fb);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)'>" + esc(g) + "</h3><div class='scroll'><table><thead><tr><th style='width:22%'>Library calls it</th><th style='width:26%'>We call it</th><th>What it means here (optional)</th></tr></thead><tbody>" +
+      G[g].map(function (k) { var v = S.words[k] || {}, D = Lb.WORDS[k]; return "<tr><td><b>" + esc(D.d) + "</b><br><small class='muted'>" + esc(D.w) + "</small></td><td><input data-wd='" + k + "' value='" + esc(v.d || "") + "' placeholder='" + esc(D.d) + "' maxlength='60'></td><td><input data-ww='" + k + "' value='" + esc(v.w || "") + "' placeholder='Same as the library' maxlength='300'></td></tr>" }).join("") + "</tbody></table></div>" }).join("");
+    var gl = Object.keys(S.gloss || {}).sort(function (a, b) { return (S.gloss[a].t || "").localeCompare(S.gloss[b].t || "") });
+    $("gList").innerHTML = gl.length ? gl.map(function (k) { var g = S.gloss[k]; return "<div class='item'><input data-gt='" + k + "' value='" + esc(g.t) + "' style='flex:1 1 160px;font-weight:800' maxlength='60' aria-label='Term'><input data-gw='" + k + "' value='" + esc(g.w || "") + "' placeholder='What it means' style='flex:3 1 260px' maxlength='400' aria-label='Meaning'><button class='btn sm danger' data-gdel='" + k + "' type='button' aria-label='Delete term'>✕</button></div>" }).join("") : "<p class='muted'>No terms yet. Add your own, or pull your play names from the playbook.</p>";
+  }
+  var wT = {};
+  $("wTable").addEventListener("input", function (e) { var k = e.target.dataset.wd || e.target.dataset.ww; if (!k) return; var v = S.words[k] = S.words[k] || {}; if (e.target.dataset.wd) v.d = e.target.value.trim(); else v.w = e.target.value.trim(); if (!v.d) delete v.d; if (!v.w) delete v.w;
+    clearTimeout(wT[k]); wT[k] = setTimeout(function () { put("/words/" + k, Object.keys(v).length ? v : null); if (!Object.keys(v).length) delete S.words[k] }, 500) });
+  $("gAdd").addEventListener("click", function () { var k = rid("g"); S.gloss[k] = { t: "New term", w: "" }; put("/gloss/" + k, S.gloss[k]); drawWords(); var i = document.querySelector("[data-gt='" + k + "']"); if (i) { i.focus(); i.select() } });
+  $("gList").addEventListener("input", function (e) { var k = e.target.dataset.gt || e.target.dataset.gw; if (!k || !S.gloss[k]) return; if (e.target.dataset.gt) S.gloss[k].t = e.target.value; else S.gloss[k].w = e.target.value; clearTimeout(wT[k]); wT[k] = setTimeout(function () { put("/gloss/" + k, S.gloss[k]) }, 500) });
+  $("gList").addEventListener("click", function (e) { var k = e.target.dataset && e.target.dataset.gdel; if (!k) return; delete S.gloss[k]; put("/gloss/" + k, null); drawWords() });
+  $("gBook").addEventListener("click", function () { loadBook().then(function () { var list = bookPlays(); if (!list.length) { toast("No playbook yet. Upload it on the Mock game page."); return }
+    var have = {}, n = 0, up = {}; Object.keys(S.gloss).forEach(function (k) { have[(S.gloss[k].t || "").toUpperCase()] = 1 });
+    list.forEach(function (p) { if (have[p.name.toUpperCase()]) return; var k = rid("g"); S.gloss[k] = { t: p.name, w: p.kind, play: 1 }; up[k] = S.gloss[k]; n++ });
+    if (!n) { toast("Every play is already in the glossary"); return } sch("/gloss", "PATCH", up).then(function () { queuePub(); drawWords(); toast("Added " + n + " plays. Write what each one means.") }, function () { toast("Couldn't save. Try again.") }) }) });
+
+  // ======================= start =======================
+  function fail(t) { $("msg").innerHTML = t; $("msg").hidden = false; document.querySelectorAll("main > section").forEach(function (s) { s.hidden = true }); document.querySelector(".tabs").hidden = true }
+  if (!A || !A.school) { fail("<b>Sign in to use the offseason pages.</b> <a href='index.html#login' style='color:var(--brand-txt)'>Coach log in</a> · Players: <a href='learn.html' style='color:var(--brand-txt)'>sign in with your code</a>"); return }
+  locked = false;
+  Promise.all([sch("").catch(function () { return null }), loadProg(), db("/schools/" + encodeURIComponent(A.school) + "/locks/" + A.uid).catch(function () { return null })]).then(function (r) {
+    var o = r[0] || {}; S.courses = o.courses || {}; S.players = o.players || {}; S.words = o.words || {}; S.gloss = o.gloss || {}; S.lib = o.lib || {}; S.lib.off = S.lib.off || {}; S.lib.edits = S.lib.edits || {}; S.lib.own = S.lib.own || {}; S.key = o.key || null;
+    Object.keys(S.courses).forEach(function (k) { var c = S.courses[k]; c.units = (c.units || []).map(function (u) { u.ls = u.ls || []; return u }) });
+    locked = r[2] === true; if (locked) { $("msg").innerHTML = "<b>View only.</b> This account can look around but not change anything."; $("msg").hidden = false }
+    var h = (location.hash || "").replace("#", ""); show(TABS.indexOf(h) >= 0 ? h : "home");
+    if (Object.keys(S.courses).length) queuePub();
+  });
+  window.__off = { S: S, publish: publish, bundle: bundle };
+})();
+</script>
+<script src="usage.js" defer></script><script src="activity.js?v=20261205a" defer></script><script src="tour.js?v=20261207o" defer></script>
+</body>
+</html>

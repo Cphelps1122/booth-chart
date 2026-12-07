@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="theme.js?v=20261205t"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>Player Courses · Solutions</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="offlib.css?v=20261207a">
+<style>
+/* Player courses: a player signs in with the 6-letter code from his coach and works through his courses. No email or password. */
+:root { --bg: #0b0f14; --panel: #10161e; --panel2: #141b24; --ink: #e8edf2; --muted: #93a1b1; --line: #24303d; --brand: #6EC926; --on-brand: #0c1117; --brand-txt: #6EC926; --good: #6fd38a;
+  --fd: "Barlow Condensed", "Arial Narrow", sans-serif; --fb: Barlow, Inter, system-ui, sans-serif; color-scheme: dark }
+* { box-sizing: border-box } [hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 500 17px/1.45 var(--fb); -webkit-text-size-adjust: 100% }
+.gut { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+header { position: sticky; top: 0; z-index: 10; background: #0b0f14ee; backdrop-filter: blur(6px); border-bottom: 3px solid var(--brand); padding-block: 10px }
+.hr { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 10px }
+.hr img { width: 34px; height: 34px; object-fit: contain; border-radius: 6px }
+.hr b { font: 800 21px var(--fd); letter-spacing: .04em; text-transform: uppercase; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.hb { font: 700 14px var(--fb); min-height: 38px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); cursor: pointer }
+main { max-width: 760px; margin: 0 auto; padding-block: 16px 70px }
+h1 { font: 800 32px/1.05 var(--fd); letter-spacing: .02em; text-transform: uppercase; margin: 6px 0 4px }
+h2 { font: 800 19px var(--fd); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 20px 0 8px }
+.sub { color: var(--muted); margin: 0 0 12px }
+.btn { font: 800 17px var(--fb); min-height: 52px; padding: 10px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none }
+.btn.pri { background: var(--brand); color: var(--on-brand); border-color: var(--brand) }
+.btn.wide { width: 100% }
+.card { display: block; width: 100%; text-align: left; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); margin-bottom: 10px; cursor: pointer; font: inherit; text-decoration: none }
+.card:hover { border-color: var(--brand) }
+.card b { display: block; font: 800 23px var(--fd); letter-spacing: .02em; text-transform: uppercase }
+.card small { color: var(--muted); display: block; margin-top: 2px }
+.bar { height: 9px; background: #1d2733; border-radius: 6px; overflow: hidden; margin-top: 10px }
+.bar i { display: block; height: 100%; background: var(--brand) }
+.ls { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); margin-bottom: 8px; cursor: pointer; font: 700 17px var(--fb); min-height: 56px }
+.ls .ck { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); flex: 0 0 auto; display: grid; place-items: center; font-size: 15px }
+.ls.done .ck { background: var(--good); border-color: var(--good); color: #0b0f14 }
+.ls.next { border-color: var(--brand) }
+.ls small { display: block; font-weight: 500; color: var(--muted); font-size: 14px }
+.code { display: flex; gap: 8px; justify-content: center; margin: 18px 0 }
+#codeIn { font: 800 34px ui-monospace, Menlo, monospace; letter-spacing: .35em; text-align: center; text-transform: uppercase; width: 100%; max-width: 330px; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel2); color: var(--ink) }
+#codeIn:focus { outline: none; border-color: var(--brand) }
+.msg { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); margin: 10px 0 }
+.msg.err { border-color: #ff8a80; color: #ffb3ad }
+.prev { background: #2a2310; border: 1px solid #ffd23f; color: #ffe58a; padding: 8px 12px; border-radius: 10px; margin-bottom: 12px; font-weight: 700 }
+.done { text-align: center; padding: 18px; border-radius: 14px; border: 1px solid var(--good); background: rgba(111,211,138,.08); margin-top: 16px }
+.done b { font: 800 26px var(--fd); display: block; color: var(--good) }
+.nav2 { display: flex; gap: 8px; margin-top: 14px } .nav2 .btn { flex: 1 }
+#gFind { width: 100%; font: 500 17px var(--fb); min-height: 48px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink) }
+.gi { padding: 10px 0; border-bottom: 1px solid var(--line) } .gi b { color: var(--brand-txt); font-size: 18px } .gi div { color: var(--ink) }
+.tabsb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #0b0f14f2; border-top: 1px solid var(--line); display: flex; padding-bottom: env(safe-area-inset-bottom, 0px) }
+.tabsb button { flex: 1; min-height: 56px; background: none; border: 0; color: var(--muted); font: 800 15px var(--fd); letter-spacing: .08em; text-transform: uppercase; cursor: pointer }
+.tabsb button[aria-current=page] { color: var(--brand-txt) }
+</style>
+</head>
+<body>
+<header class="gut"><div class="hr"><img id="logo" alt="" hidden><b id="hName">Player courses</b><button class="hb" id="outBtn" type="button" hidden>Sign out</button></div></header>
+<main class="gut">
+  <div class="prev" id="prevBar" hidden>Preview: this is what your players see. Nothing you do here is saved.</div>
+  <!-- sign in -->
+  <section id="v-in" hidden>
+    <h1>Sign in</h1>
+    <p class="sub">Type the 6-letter code your coach gave you.</p>
+    <form id="inForm" autocomplete="off"><div class="code"><input id="codeIn" maxlength="6" inputmode="text" autocapitalize="characters" spellcheck="false" aria-label="Your code" placeholder="••••••"></div>
+      <button class="btn pri wide" id="inGo" type="submit">Start</button></form>
+    <div class="msg" id="inMsg" hidden role="status"></div>
+    <p class="sub" style="margin-top:16px;font-size:15px">No code? Ask your coach. Coaches: <a href="index.html#login" style="color:var(--brand-txt)">log in here</a>.</p>
+  </section>
+  <section id="v-home" hidden><h1 id="hi">Hey</h1><p class="sub" id="hiSub"></p><div id="next"></div><h2>Your courses</h2><div id="courses"></div></section>
+  <section id="v-course" hidden><button class="hb" data-back="home" type="button">← Courses</button><h1 id="cT"></h1><p class="sub" id="cD"></p><div class="bar"><i id="cBar"></i></div><div id="cUnits"></div></section>
+  <section id="v-lesson" hidden><button class="hb" id="lBack" type="button">← Course</button><h1 id="lT"></h1><div id="lBody"></div><div id="lQuiz"></div><div id="lEnd"></div></section>
+  <section id="v-gloss" hidden><h1>Our words</h1><p class="sub">Every word we use, and what it means here.</p><input type="search" id="gFind" placeholder="Find a word"><div id="gList" style="margin-top:8px"></div></section>
+</main>
+<nav class="tabsb" id="tabsb" hidden><button type="button" data-t="home" aria-current="page">Courses</button><button type="button" data-t="gloss">Our words</button></nav>
+<script src="offlib.js?v=20261207a"></script>
+<script>
+window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-rtdb.firebaseio.com" };
+(function () {
+  "use strict";
+  var DB = window.SOL_CONFIG.db, Lb = window.SolLib, esc = Lb.esc, $ = function (id) { return document.getElementById(id) };
+  var KEY = "sol-player-v1", ME = null, B = null, PR = {}, PREVIEW = null, ONLY = null;
+  function get(p) { return fetch(DB + p + ".json").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json() }) }
+  function putP(p, v) { return fetch(DB + p + ".json", { method: "PUT", body: JSON.stringify(v) }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status) }) }
+  function saved() { try { return JSON.parse(localStorage.getItem(KEY) || "null") } catch (e) { return null } }
+  function W() { return (B && B.words) || {} }
+  var VIEWS = ["in", "home", "course", "lesson", "gloss"];
+  function view(k) { VIEWS.forEach(function (v) { $("v-" + v).hidden = v !== k }); $("tabsb").hidden = k === "in"; document.querySelectorAll("#tabsb button").forEach(function (b) { b.setAttribute("aria-current", (b.dataset.t === k || (b.dataset.t === "home" && (k === "course" || k === "lesson"))) ? "page" : "false") }); window.scrollTo(0, 0) }
+  function theme() { if (!B) return; $("hName").textContent = B.name || "Player courses"; if (B.logo) { $("logo").src = B.logo; $("logo").hidden = false }
+    if (window.SolSchoolTheme && /^#[0-9a-f]{6}$/i.test(B.color || "")) SolSchoolTheme.apply({ c1: B.color, c2: /^#[0-9a-f]{6}$/i.test(B.color2 || "") ? B.color2 : B.color }) }
+  // ---------- courses for this player ----------
+  function mine() { if (!B) return []; return (B.courses || []).filter(function (c) { if (ONLY) return c.id === ONLY; if (PREVIEW) return true; var w = c.who || { all: true }, pos = (B.pos || {})[ME.pid] || "";
+    return w.all || (w.pos || []).indexOf(pos) >= 0 || (w.pids || []).indexOf(ME.pid) >= 0 }).sort(function (a, b) { return (a.ord || 0) - (b.ord || 0) }) }
+  function lessons(c) { var o = []; (c.units || []).forEach(function (u) { (u.ls || []).forEach(function (l) { o.push(l) }) }); return o }
+  function isDone(k) { return !!(PR[k] && PR[k].done) }
+  function pct(c) { var L = lessons(c); return L.length ? Math.round(L.filter(function (l) { return isDone(l.key) }).length / L.length * 100) : 0 }
+  function findL(key) { var r = null; mine().forEach(function (c) { lessons(c).forEach(function (l, i, a) { if (l.key === key) r = { c: c, l: l, i: i, all: a } }) }); return r }
+  // ---------- screens ----------
+  function home() {
+    var cs = mine(); $("hi").textContent = PREVIEW ? "Player view" : "Hey " + (ME.name || "").split(" ")[0];
+    var tot = 0, dn = 0; cs.forEach(function (c) { lessons(c).forEach(function (l) { tot++; if (isDone(l.key)) dn++ }) });
+    $("hiSub").textContent = cs.length ? dn + " of " + tot + " lessons done" : "";
+    var nx = null; cs.some(function (c) { return lessons(c).some(function (l) { if (!isDone(l.key)) { nx = { c: c, l: l }; return true } return false }) });
+    $("next").innerHTML = nx ? "<button class='card' style='border-color:var(--brand)' data-l='" + esc(nx.l.key) + "'><small style='color:var(--brand-txt);font-weight:800;letter-spacing:.08em;text-transform:uppercase'>Up next</small><b>" + esc(nx.l.t) + "</b><small>" + esc(nx.c.t) + "</small></button>" : (cs.length ? "<div class='done'><b>All caught up</b>Every lesson is done. Nice work.</div>" : "");
+    $("courses").innerHTML = cs.length ? cs.map(function (c) { var p = pct(c), n = lessons(c).length; return "<button class='card' data-c='" + esc(c.id) + "'><b>" + esc(c.t) + "</b><small>" + esc(c.d || "") + (c.d ? " · " : "") + n + " lesson" + (n === 1 ? "" : "s") + " · " + p + "% done</small><div class='bar'><i style='width:" + p + "%'></i></div></button>" }).join("")
+      : "<div class='msg'>No courses for you yet. Your coach will add them soon.</div>";
+    view("home");
+  }
+  function course(id) {
+    var c = mine().filter(function (x) { return x.id === id })[0]; if (!c) return home();
+    $("cT").textContent = c.t; $("cD").textContent = c.d || ""; $("cBar").style.width = pct(c) + "%";
+    var nextKey = null; lessons(c).some(function (l) { if (!isDone(l.key)) { nextKey = l.key; return true } return false });
+    $("cUnits").innerHTML = (c.units || []).map(function (u) { return (u.t ? "<h2>" + esc(u.t) + "</h2>" : "") + (u.ls || []).map(function (l) { var d = isDone(l.key), s = PR[l.key];
+      return "<button class='ls" + (d ? " done" : "") + (l.key === nextKey ? " next" : "") + "' data-l='" + esc(l.key) + "'><span class='ck'>" + (d ? "✓" : "") + "</span><span>" + esc(Lb.plain(l.t, W())) + (s && s.tot ? "<small>Quiz " + s.sc + "/" + s.tot + "</small>" : l.key === nextKey ? "<small>Up next</small>" : "") + "</span></button>" }).join("") }).join("");
+    view("course"); CURC = c.id;
+  }
+  var CURC = null, CURL = null;
+  function lesson(key) {
+    var f = findL(key); if (!f) return home(); CURL = key; CURC = f.c.id; var l = f.l;
+    $("lT").textContent = Lb.plain(l.t, W());
+    $("lBody").innerHTML = Lb.view(l, W());
+    $("lEnd").innerHTML = ""; $("lQuiz").innerHTML = "";
+    var q = l.q || [];
+    if (q.length) { Lb.quiz($("lQuiz"), q, W(), function (sc, tot, miss) { finish(f, sc, tot, miss) }) ;
+      if (isDone(key)) $("lEnd").innerHTML = "<p class='sub' style='margin-top:12px'>You finished this one" + (PR[key].tot ? " (" + PR[key].sc + "/" + PR[key].tot + ")" : "") + ". Take the check again any time.</p>" + navBtns(f) }
+    else $("lEnd").innerHTML = "<div style='margin-top:18px'>" + (isDone(key) ? "<p class='sub'>You finished this one.</p>" + navBtns(f) : "<button class='btn pri wide' id='gotIt' type='button'>Got it: mark it done</button>") + "</div>";
+    var g = $("gotIt"); if (g) g.addEventListener("click", function () { finish(f, 0, 0, []) });
+    view("lesson");
+  }
+  function navBtns(f) { var nx = f.all[f.i + 1]; return "<div class='nav2'><button class='btn' data-c='" + esc(f.c.id) + "' type='button'>Course</button>" + (nx ? "<button class='btn pri' data-l='" + esc(nx.key) + "' type='button'>Next lesson →</button>" : "") + "</div>" }
+  function finish(f, sc, tot, miss) {
+    var rec = { done: true, sc: sc, tot: tot, at: Date.now() }; if (miss.length) rec.miss = miss.join("\n").slice(0, 3900);
+    var old = PR[f.l.key]; if (old && old.tot && tot && old.sc > sc) { rec.sc = old.sc; rec.best = true } PR[f.l.key] = rec;
+    var save = PREVIEW ? Promise.resolve() : putP("/cprog/" + encodeURIComponent(ME.s) + "/" + ME.code + "/" + f.l.key, rec);
+    save.then(function () {}, function () { $("lEnd").insertAdjacentHTML("afterbegin", "<div class='msg err'>Couldn't save. Check your connection; it'll save next time.</div>") });
+    var nx = f.all[f.i + 1];
+    $("lEnd").innerHTML = "<div class='done'><b>" + (tot ? (sc === tot ? "Perfect: " : "") + sc + " of " + tot : "Done") + "</b>" + (tot && sc < tot ? "Read the ones you missed again before you move on." : "Lesson finished.") + "</div>" + navBtns(f);
+    if (!nx) $("lEnd").insertAdjacentHTML("beforeend", "<p class='sub' style='text-align:center;margin-top:10px'>That's the last lesson in " + esc(f.c.t) + ".</p>");
+  }
+  function gloss() {
+    var items = []; Object.keys(Lb.WORDS).forEach(function (k) { items.push({ t: Lb.word(k, W()), w: Lb.wordWhat(k, W()) }) });
+    ((B && B.gloss) || []).forEach(function (g) { items.push({ t: g.t, w: g.w || "" }) });
+    items.sort(function (a, b) { return String(a.t).localeCompare(String(b.t)) });
+    var q = $("gFind").value.toLowerCase();
+    $("gList").innerHTML = items.filter(function (i) { return !q || (i.t + " " + i.w).toLowerCase().indexOf(q) >= 0 }).map(function (i) { return "<div class='gi'><b>" + esc(i.t) + "</b><div>" + esc(i.w) + "</div></div>" }).join("") || "<p class='sub'>Nothing matches.</p>";
+    view("gloss");
+  }
+  $("gFind").addEventListener("input", gloss);
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-c],[data-l],[data-back],[data-t]"); if (!b || b.closest(".lq")) return;
+    if (b.dataset.l) go("l=" + b.dataset.l); else if (b.dataset.c) go("c=" + b.dataset.c); else if (b.dataset.back || b.dataset.t === "home") go("home"); else if (b.dataset.t === "gloss") go("words") });
+  $("lBack").addEventListener("click", function () { go(CURC ? "c=" + CURC : "home") });
+  function go(h) { if (PREVIEW) { route(h); return } if (location.hash.slice(1) === h) route(h); else location.hash = h }
+  function route(h) { h = h || location.hash.slice(1); if (!B) return; var m;
+    if ((m = /^l=(.+)$/.exec(h))) lesson(decodeURIComponent(m[1])); else if ((m = /^c=(.+)$/.exec(h))) course(decodeURIComponent(m[1])); else if (h === "words") gloss(); else home() }
+  window.addEventListener("hashchange", function () { if (!PREVIEW) route() });
+  // ---------- sign in ----------
+  function signIn(code) {
+    code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    var m = $("inMsg"); m.hidden = false; m.className = "msg"; m.textContent = "Checking…";
+    if (!/^[A-Z2-9]{6}$/.test(code)) { m.className = "msg err"; m.textContent = "Codes are 6 letters and numbers. Check it and try again."; return Promise.resolve(false) }
+    return get("/pcodes/" + code).then(function (p) {
+      if (!p || !p.key) { m.className = "msg err"; m.textContent = "That code doesn't match a player. Check it with your coach."; return false }
+      if (p.on === false) { m.className = "msg err"; m.textContent = "Your code is turned off right now. Ask your coach."; return false }
+      ME = { code: code, s: p.s, pid: p.pid, name: p.name, key: p.key }; try { localStorage.setItem(KEY, JSON.stringify(ME)) } catch (e) {}
+      return load().then(function () { m.hidden = true; return true });
+    }, function () { m.className = "msg err"; m.textContent = "Couldn't reach Solutions. Check your connection and try again."; return false });
+  }
+  function load() { return Promise.all([get("/coursepub/" + ME.key), PREVIEW ? Promise.resolve({}) : get("/cprog/" + encodeURIComponent(ME.s) + "/" + ME.code).catch(function () { return {} })]).then(function (r) {
+    B = r[0] || { courses: [] }; PR = r[1] || {}; theme(); $("outBtn").hidden = !!PREVIEW; rewire(); route() }) }
+  function rewire() { var old = $("lBody"), n = old.cloneNode(false); old.parentNode.replaceChild(n, old); Lb.wire(n, W()) }
+  $("inForm").addEventListener("submit", function (e) { e.preventDefault(); $("inGo").disabled = true; signIn($("codeIn").value).then(function () { $("inGo").disabled = false }) });
+  $("codeIn").addEventListener("input", function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) });
+  $("outBtn").addEventListener("click", function () { if (!confirm("Sign out on this device? You'll need your code to sign back in.")) return; try { localStorage.removeItem(KEY) } catch (e) {} ME = null; B = null; PR = {}; $("codeIn").value = ""; $("outBtn").hidden = true; view("in"); try { history.replaceState(null, "", location.pathname) } catch (e) {} });
+  // ---------- start ----------
+  var pm = /preview=([a-z0-9]{20,40})/.exec(location.hash), cm = /course=([a-z0-9]+)/.exec(location.hash);
+  if (pm) { PREVIEW = pm[1]; ONLY = cm ? cm[1] : null; $("prevBar").hidden = false; ME = { code: "", s: "", pid: "", name: "Coach", key: PREVIEW }; load().catch(function () { $("v-in").hidden = false; $("inMsg").hidden = false; $("inMsg").textContent = "Couldn't load the preview." }); return }
+  var cm2 = /[?&]code=([A-Za-z0-9]{6})/.exec(location.search);
+  ME = saved();
+  if (ME && ME.code) { $("outBtn").hidden = false; get("/pcodes/" + ME.code).then(function (p) { if (!p || p.on === false || !p.key) { try { localStorage.removeItem(KEY) } catch (e) {} ME = null; view("in"); if (p && p.on === false) { $("inMsg").hidden = false; $("inMsg").className = "msg err"; $("inMsg").textContent = "Your code is turned off right now. Ask your coach." } return }
+      ME.key = p.key; ME.name = p.name; try { localStorage.setItem(KEY, JSON.stringify(ME)) } catch (e) {} return load() }, function () { load().catch(function () { view("in") }) }) }
+  else { view("in"); if (cm2) { $("codeIn").value = cm2[1].toUpperCase(); signIn(cm2[1]) } }
+})();
+</script>
+</body>
+</html>

@@ -28,9 +28,15 @@
       ["Tour this page", "a quick walk-through of where you are", "#tour"],
       ["How to chart a play", "hands-on, in a practice game", "#howto"]]],
     ["Players", "quizzes and film study", [
-      ["Player quizzes", "who took them, what they missed", "quizzes.html"]]]
+      ["Player quizzes", "who took them, what they missed", "quizzes.html"]]],
+    ["Offseason", "teach the game, review the season", [
+      ["Offseason home", "courses, players, season review", "offseason.html#home"],
+      ["Courses", "build and assign player courses", "offseason.html#courses"],
+      ["Football Library", "techniques, scheme, defenses, situational", "offseason.html#lib"],
+      ["Players & codes", "player sign-in codes", "offseason.html#players"],
+      ["Course progress", "who's finished, what they miss", "offseason.html#prog"]]]
   ];
-  var NAMES = { "app.html": (document.body && document.body.classList.contains("onhome")) ? "Home" : "Solutions Chart", "defense.html": "Defense chart", "hub.html": "Reports", "reports.html": "Report builder", "scout.html": "Scout PDFs", "stats.html": "Stats", "impact.html": "How did we do?", "mock.html": "Mock game", "track.html": "Tracking", "quizzes.html": "Player quizzes", "admin.html": "Admin" };
+  var NAMES = { "app.html": (document.body && document.body.classList.contains("onhome")) ? "Home" : "Solutions Chart", "defense.html": "Defense chart", "hub.html": "Reports", "reports.html": "Report builder", "scout.html": "Scout PDFs", "stats.html": "Stats", "impact.html": "How did we do?", "mock.html": "Mock game", "track.html": "Tracking", "quizzes.html": "Player quizzes", "admin.html": "Admin", "offseason.html": "Offseason" };
   // one or two sentences of help for whatever page or tab is showing (keyed by the name in the bar)
   var HELP = {
     "Home": "Your next game and what still needs doing before it. The big button changes with the week: get ready, start charting, then see how you did.",
@@ -49,7 +55,8 @@
     "Mock game": "Call a practice game off your real call sheet against this week's opponent. Run it again to practice tempo.",
     "Tracking": "Player and ball trails from game film: routes, QB release time, separation and O-line numbers.",
     "Player quizzes": "Who took this week's quizzes, their scores, and what they missed.",
-    "Admin": "Schools, accounts and locks. Only the owner account sees this page."
+    "Admin": "Schools, accounts and locks. Only the owner account sees this page.",
+    "Offseason": "Build courses from the Football Library or write your own, give each player a code, and see who's finished and what they miss. Our words puts your program's names in every lesson."
   };
   var here = (location.pathname.split("/").pop() || "app.html").toLowerCase();
   function loggedIn() { try { var a = JSON.parse(localStorage.getItem("solutions-auth-v1") || "null"); return !!(a && a.school) } catch (e) { return false } }
@@ -89,7 +96,7 @@
       "<div class='snh' id='snbHelpBox' role='note' hidden></div>" +
       "<nav class='snp' id='snbPanel' aria-label='All of Solutions' hidden>" +
       (demo() ? G.map(function (g) { return [g[0], g[1], g[2].filter(function (x) { return x[2].indexOf("app.html") === 0 })] }).filter(function (g) { return g[2].length }) : G).map(function (g) { return "<div><h4>" + g[0] + "<small>" + g[1] + "</small></h4>" + g[2].map(link).join("") + "</div>" }).join("") +
-      "<div class='snp-foot'><a href='app.html#go=home'>Home</a>" + (demo() ? "<a href='demo.html'>Demo roles</a>" : "") + "<a href='app.html#go=settings'>Settings</a>" + (admin() ? "<a href='admin.html'" + (here === "admin.html" ? " class='cur'" : "") + ">Admin</a>" : "") + "</div></nav>";
+      "<div class='snp-foot'><a href='app.html#go=home'>Home</a>" + (demo() ? "" : here === "offseason.html" ? "<a href='app.html#go=home' data-mode='season'>Switch to In season</a>" : "<a href='offseason.html' data-mode='off'>Switch to Offseason</a>") + (demo() ? "<a href='demo.html'>Demo roles</a>" : "") + "<a href='app.html#go=settings'>Settings</a>" + (admin() ? "<a href='admin.html'" + (here === "admin.html" ? " class='cur'" : "") + ">Admin</a>" : "") + "</div></nav>";
     // the light/dark button lives in this bar, never floating over the page
     function pullTheme() { var t = document.getElementById("solTheme"), h = document.getElementById("snbHelp"); if (t && h && t.parentNode !== bar) { bar.insertBefore(t, h); t.classList.remove("float"); t.classList.add("inline") } }
     pullTheme(); document.addEventListener("DOMContentLoaded", pullTheme); window.addEventListener("load", pullTheme);
@@ -103,7 +110,7 @@
     var bug = document.getElementById("snbBug"); if (bug) bug.addEventListener("click", function (e) { e.stopPropagation(); if (window.SolReport) window.SolReport() });
     function set(o) { p.hidden = !o; bar.classList.toggle("open", !!o); b.setAttribute("aria-expanded", o ? "true" : "false") }
     b.addEventListener("click", function (e) { e.stopPropagation(); set(p.hidden) });
-    p.addEventListener("click", function (e) { var a = e.target.closest("a"); if (a) set(false); e.stopPropagation() });
+    p.addEventListener("click", function (e) { var a = e.target.closest("a"); if (a) { set(false); if (a.dataset.mode) try { localStorage.setItem("solutions-mode", a.dataset.mode) } catch (x) {} } e.stopPropagation() });
     if (!window.__snbDoc) { window.__snbDoc = 1; document.addEventListener("click", function () { var q = document.getElementById("snbPanel"); var hq = document.getElementById("snbHelpBox"); if (hq && !hq.hidden) { hq.hidden = true; document.getElementById("snbHelp").setAttribute("aria-expanded", "false"); document.getElementById("solnav").classList.remove("open") } if (q && !q.hidden) { q.hidden = true; document.getElementById("solnav").classList.remove("open"); document.getElementById("snbBtn").setAttribute("aria-expanded", "false") } });
       document.addEventListener("keydown", function (e) { var q = document.getElementById("snbPanel"); if (e.key === "Escape" && q) { q.hidden = true; document.getElementById("solnav").classList.remove("open"); document.getElementById("snbBtn").setAttribute("aria-expanded", "false") } }) }
   }

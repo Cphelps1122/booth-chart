@@ -127,6 +127,14 @@
       T("#weekPanel", "This week's plays", "Pick what the quiz covers this week."),
       T("#fqPanel", "Film quiz", "Players name the look on real Hudl clips."),
       T("#readyPanel", "Who's ready", "Who took it, their scores, and what they missed.") ] },
+    offseason: { name: "Offseason", steps: [
+      C("Offseason", "Teach your players football in your own words, and look back at the season. Here's a quick look around."),
+      T("#modeSw", "In season or offseason", "Flip between the game-week app and the offseason app any time. Your data is the same in both."),
+      T("#t-courses", "Courses", "Build courses from the Football Library or start from a ready-made one (Football 101, RB room, Know the defense…). Turn on Players see it when it's ready."),
+      T("#t-lib", "Football Library", "Techniques, scheme, defenses, offenses and situational football, with beginner to advanced parts, diagrams and quizzes. Turn off what doesn't fit, or edit it for your program."),
+      T("#t-players", "Players and codes", "Add players from your roster. Each one gets a 6-letter code: no email, no password."),
+      T("#t-prog", "Progress", "Who's finished, quiz scores, and the questions players miss most."),
+      T("#t-words", "Our words", "Type your names for plays, formations and positions. Every lesson uses them.") ] },
     impact: { name: "How did we do?", steps: [
       C("How did we do?", "Every game graded: the score against the prediction, the scout against what really happened, and every call."),
       T("#gameSeg", "Pick a game", "Look at one game or the whole season."),

@@ -142,6 +142,35 @@ const E={snaps:[],score:0,drives:[]};{let st=null,dr=null;
  await p.click('#t-setup');await p.selectOption('#wpMarks','0');await p.click('#t-report');await p.waitForTimeout(400);
  ok(await p.evaluate(()=>document.getElementById('wpSwings').hidden&&!document.querySelectorAll('#wpChart .wpm').length),'Settings: Off hides them');
  await p.click('#t-setup');await p.selectOption('#wpMarks','5');
+ // ---- game replay ----
+ await p.click('#t-report');await p.waitForTimeout(400);await p.evaluate(()=>window.scrollTo(0,0));
+ await p.click('#rpOpenBtn');await p.waitForTimeout(1200);
+ ok(await p.evaluate(()=>!document.getElementById('rpModal').hidden),'replay opens');
+ const n0=await p.evaluate(()=>+document.getElementById('rpSeek').max+1), nreal=await p.evaluate(()=>window.__sol.S.snaps.filter(x=>x.kind!=='try').length);
+ ok(n0===nreal,'replay has every play ('+n0+'/'+nreal+')');
+ await p.waitForTimeout(2500);
+ ok(await p.evaluate(()=>+document.getElementById('rpSeek').value)>=1,'it plays on its own');
+ await p.screenshot({path:sd+'7_replay_playing.png'});
+ // jump to the first TD and check the score after it
+ const td=await p.evaluate(()=>{const S=window.__sol.S,L=S.snaps.map((x,i)=>i).filter(i=>S.snaps[i].kind!=='try');return L.findIndex(i=>S.snaps[i].td)});
+ await p.click('#rpPlay');await p.evaluate(k=>{const r=document.getElementById('rpSeek');r.value=k;r.dispatchEvent(new Event('input'))},td);await p.waitForTimeout(300);
+ const card=await p.evaluate(()=>document.getElementById('rpCard').innerText), us=await p.evaluate(()=>+document.getElementById('rpUs').textContent);
+ ok(/TOUCHDOWN/i.test(card)&&/EPA/.test(card)&&/Win chance/i.test(card),'TD card shows result, EPA and win chance');
+ ok(us>=6,'scoreboard counts the TD ('+us+')');
+ await p.screenshot({path:sd+'8_replay_td.png'});
+ const sw1=await p.evaluate(()=>{const b=document.querySelector('#rpSwings [data-si]');b.click();return +b.dataset.si});await p.waitForTimeout(300);
+ await p.click('#rpPlay');
+ ok(await p.evaluate(si=>{const S=window.__sol.S;return document.getElementById('rpN').textContent.startsWith('Play '+(S.snaps.map((x,i)=>i).filter(i=>S.snaps[i].kind!=='try').indexOf(si)+1)+' ')},sw1),'swing chip jumps to that play');
+ await p.selectOption('#rpDrive',{index:2});await p.waitForTimeout(200);await p.click('#rpPlay');
+ ok(await p.evaluate(()=>{const S=window.__sol.S,L=S.snaps.map((x,i)=>i).filter(i=>S.snaps[i].kind!=='try'),k=+document.getElementById('rpSeek').value;return String(S.snaps[L[k]].series)===document.getElementById('rpDrive').value}),'jump to a drive');
+ await p.click('#rpNext');const a1=+await p.evaluate(()=>document.getElementById('rpSeek').value);await p.click('#rpNext');
+ ok(+await p.evaluate(()=>document.getElementById('rpSeek').value)===a1+1,'next play steps one play');
+ await p.click('#rpPrev');ok(+await p.evaluate(()=>document.getElementById('rpSeek').value)===a1,'previous play steps back');
+ await p.click('#rpClose');ok(await p.evaluate(()=>document.getElementById('rpModal').hidden),'replay closes');
+ await p.click('#t-setup');await p.selectOption('#rpCardPref','none');await p.click('#t-report');await p.evaluate(()=>window.scrollTo(0,0));await p.click('#rpOpenBtn');await p.click('#rpPlay');
+ await p.evaluate(k=>{const r=document.getElementById('rpSeek');r.value=k;r.dispatchEvent(new Event('input'))},td);
+ ok(!/EPA|Win chance/i.test(await p.evaluate(()=>document.getElementById('rpCard').innerText)),'Settings: card can hide EPA and win chance');
+ await p.click('#rpClose');await p.click('#t-setup');await p.selectOption('#rpCardPref','both');
  // stats page
  await p.waitForTimeout(1500);
  await p.goto('http://localhost:8794/stats.html');await p.waitForTimeout(2500);

@@ -565,7 +565,7 @@ textarea { min-height: 64px }
 .school-empty{display:none}#v-setup[data-grp="school"] .school-empty{display:block}
 body:has(#v-games:not([hidden])) .hrow.homebrand,body:has(#v-setup:not([hidden])) .hrow.homebrand{display:flex;flex-wrap:nowrap}
 body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidden])) header .hrow.gamebar,body:has(#v-setup:not([hidden])) header .hrow.gamebar{display:none}
-.epa-tag { font-size: 12px; font-weight: 700; padding: 1px 5px; border-radius: 6px; white-space: nowrap } .epa-tag.up, .epa-up { color: var(--go) } .epa-tag.dn, .epa-dn { color: var(--red) } .epa-tag.up { background: color-mix(in srgb, var(--go) 14%, transparent) } .epa-tag.dn { background: color-mix(in srgb, var(--red) 14%, transparent) } td.epa-good { color: var(--go); font-weight: 700 } td.epa-bad { color: var(--red); font-weight: 700 } .epa-best { margin: 6px 0 14px } .pbp .epa-tag.up { color: #6fe39a } .pbp .epa-tag.dn { color: #ff7a7a } .wpswings h4 { margin: 10px 0 6px; font-family: var(--f-display); letter-spacing: .08em; text-transform: uppercase; font-size: 13px } .wpn { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 12px } .wpn.up { background: var(--go) } .wpn.dn { background: var(--red) }
+.epa-tag { font-size: 12px; font-weight: 700; padding: 1px 5px; border-radius: 6px; white-space: nowrap } .epa-tag.up, .epa-up { color: var(--go) } .epa-tag.dn, .epa-dn { color: var(--red) } .epa-tag.up { background: color-mix(in srgb, var(--go) 14%, transparent) } .epa-tag.dn { background: color-mix(in srgb, var(--red) 14%, transparent) } td.epa-good { color: var(--go); font-weight: 700 } td.epa-bad { color: var(--red); font-weight: 700 } .epa-best { margin: 6px 0 14px } .pbp .epa-tag.up { color: #6fe39a } .pbp .epa-tag.dn { color: #ff7a7a } .wpswings h4 { margin: 10px 0 6px; font-family: var(--f-display); letter-spacing: .08em; text-transform: uppercase; font-size: 13px } .wpn { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 12px } .wpn.up { background: var(--go) } .wpn.dn { background: var(--red) } .rpmodal { align-items: center; background: rgba(0,0,0,.8) } .rpbox { background: #0b0f14; color: #e8edf2; border-radius: 14px; padding: 12px; width: 100%; max-width: 1200px; border-top: 5px solid var(--red) } .rptop { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 8px } .rpsb { display: flex; align-items: center; gap: 10px; font-family: var(--f-display); font-size: 30px } .rpsb b { min-width: 34px; text-align: center } .rpt { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: #b9c2cc } .rpdash { color: #55606e } .rpmeta { flex: 1; font-size: 16px } .rpmeta b { font-family: var(--f-display); font-size: 18px; margin-right: 6px } .rpmeta .note { color: #8a949f; margin-left: 8px } .rpfield { display: block; width: 100%; height: auto } .rpcard { min-height: 52px; margin: 8px 0; padding: 8px 12px; background: #141b24; border-radius: 10px } .rpc1 { font-weight: 800; font-size: 17px; text-transform: uppercase; letter-spacing: .03em } .rpc2 { font-size: 15px; margin-top: 2px } .rpc2 .note { color: #8a949f } .rpstrip { display: block; width: 100%; height: auto; cursor: pointer } #rpSeek { width: 100%; margin: 6px 0 } .rpctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center } .rpctl label { display: flex; gap: 6px; align-items: center; color: #b9c2cc } .rpctl select { min-width: 70px } #rpDrive { min-width: 210px } .rpsws { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center } .rpsws .note { color: #8a949f } .chip.rpsw.up { border-color: #16a34a } .chip.rpsw.dn { border-color: #dc2626 } .rpopen { float: right; font-size: 14px; padding: 6px 12px } #rpClose { margin-left: auto } .rpbox { position: relative } @media (max-width: 640px) { .rpbox { padding: 10px 8px } .rptop { gap: 4px 10px; padding-right: 52px } #rpClose { position: absolute; top: 10px; right: 8px } .rpsb { font-size: 24px; gap: 6px } .rpt { font-size: 12px } .rpmeta { flex: 1 1 100%; font-size: 14px } .rpctl { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 6px } .rpctl .btn { padding: 10px 6px; font-size: 16px } .rpctl label { grid-column: span 3; justify-content: space-between } .rpctl label select { flex: 1; min-width: 0 } .rpsws .chip { padding: 4px 10px; min-height: 36px } .rpc1 { font-size: 15px } }
 </style>
 
 <header>
@@ -908,7 +908,7 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
     <div class="oc" id="ocCard"></div>
     <div class="qscore" id="qScoreR"></div>
     <p class="note ncres" id="ncResRep" hidden></p>
-    <div class="wpcard" id="wpCard"><h3 style="margin:0 0 6px;font-family:var(--f-display);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase">Win probability <small id="wpNow" style="font-family:var(--f-body);text-transform:none;letter-spacing:0;color:var(--muted);font-weight:500"></small></h3><svg id="wpChart" role="img" aria-label="Win probability over the game"></svg><p class="note" id="wpWhy"></p><div class="wpswings" id="wpSwings" hidden></div></div>
+    <div class="wpcard" id="wpCard"><button class="btn primary rpopen" id="rpOpenBtn" type="button">▶ Replay game</button><h3 style="margin:0 0 6px;font-family:var(--f-display);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase">Win probability <small id="wpNow" style="font-family:var(--f-body);text-transform:none;letter-spacing:0;color:var(--muted);font-weight:500"></small></h3><svg id="wpChart" role="img" aria-label="Win probability over the game"></svg><p class="note" id="wpWhy"></p><div class="wpswings" id="wpSwings" hidden></div></div>
     <div class="grid2 wide" style="margin-top:14px">
       <div class="panel">
         <h3>Their defense by down &amp; distance <small>gray = under 5 snaps</small></h3>
@@ -1155,6 +1155,14 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
         </div>
         <p class="note" style="margin:6px 0 0">Numbered dots on the chart and a list under it: the plays that moved our win chance the most. Tap one to watch it. This device only.</p>
       </div>
+      <div class="panel" style="grid-column:1/-1">
+        <h3>Game replay <small>OC Report: ▶ Replay game</small></h3>
+        <div class="custom" style="align-items:center">
+          <label for="rpSpeedPref">Starting speed<select id="rpSpeedPref" style="min-width:120px"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+          <label for="rpCardPref">Play card shows<select id="rpCardPref" style="min-width:240px"><option value="both">EPA and win chance</option><option value="epa">EPA only</option><option value="wp">Win chance only</option><option value="none">Neither</option></select></label>
+        </div>
+        <p class="note" style="margin:6px 0 0">Plays the game back from your charted plays: the ball moves down a drawn field, with the scoreboard, each call and its result. This device only.</p>
+      </div>
       <div class="panel" id="cePanel" style="grid-column:1/-1">
         <h3>Call sheet <small id="ceState"></small></h3>
         <div class="custom" style="align-items:center"><button class="btn primary" id="csUp" style="font-size:17px;padding:10px 16px">Upload this week's call sheet</button><button class="btn" id="csBack" hidden style="font-size:15px;padding:8px 12px">Back to previous sheet</button><input type="file" id="csFile" accept=".xlsx" hidden><span class="note" style="flex:1 1 260px">Google Sheets → File → Download → Microsoft Excel (.xlsx). Red = run, blue = pass, black = screen.</span></div>
@@ -1309,6 +1317,27 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
     <div class="actions" style="margin-top:12px"><button class="btn" id="roleClose" type="button">Skip, show everything</button></div>
   </div>
 </div>
+<div class="modal rpmodal" id="rpModal" hidden role="dialog" aria-modal="true" aria-label="Game replay">
+  <div class="rpbox">
+    <div class="rptop">
+      <div class="rpsb"><span class="rpt us" id="rpUsName"></span><b id="rpUs">0</b><span class="rpdash">–</span><b id="rpThem">0</b><span class="rpt" id="rpThemName"></span></div>
+      <div class="rpmeta"><b id="rpQ">Q1</b> <span id="rpDD"></span> <span class="note" id="rpN"></span></div>
+      <button class="btn" id="rpClose" aria-label="Close replay">✕</button>
+    </div>
+    <svg class="rpfield" viewBox="0 0 1200 520" role="img" aria-label="Field"><g id="rpField"></g><g id="rpLive"></g></svg>
+    <div class="rpcard" id="rpCard"></div>
+    <svg class="rpstrip" id="rpStrip" viewBox="0 0 1200 90" role="img" aria-label="Win chance through the game, tap to jump"></svg>
+    <input type="range" id="rpSeek" min="0" max="0" value="0" aria-label="Scrub through the game">
+    <div class="rpctl">
+      <button class="btn" id="rpPrev" aria-label="Previous play">◀ Back</button>
+      <button class="btn primary" id="rpPlay">▶ Play</button>
+      <button class="btn" id="rpNext" aria-label="Next play">Next ▶</button>
+      <label>Speed <select id="rpSpeed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      <label>Jump to <select id="rpDrive"></select></label>
+    </div>
+    <div class="rpsws" id="rpSwings"></div>
+  </div>
+</div>
 <div class="modal" id="plModal" hidden role="dialog" aria-modal="true" aria-labelledby="plTitle">
   <div class="mbox">
     <h3 id="plTitle" style="margin:0 0 8px"></h3>
@@ -1382,7 +1411,7 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
 <div class="toast" id="toast" hidden></div>
 
 <script>window.SOL_CONFIG = window.SOL_CONFIG || {"db": "https://cardinal-booth-default-rtdb.firebaseio.com", "apiKey": "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME", "bucket": "cardinal-booth.firebasestorage.app"};</script>
-<script src="app.js?v=20261207wp"></script>
+<script src="app.js?v=20261207rp"></script>
 <script>
 (function () {
   var a; try { a = JSON.parse(localStorage.getItem("solutions-auth-v1") || "null") } catch (e) {}

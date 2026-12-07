@@ -4017,6 +4017,24 @@
     if (q >= 5 && wp === .5) wp = .5;
     return { wp: Math.max(.005, Math.min(.995, wp)), mu: mu, mins: mins, ppdUs: ppdUs, ppdThem: ppdThem, dd: dd, offPts: sc.offPts, them: sc.them, ours: ours };
   }
+  // win chance before every play, plus right after any play that ended our drive (their ball next)
+  function wpHistory(now) {
+    var hist = [], hIdx = [], swAt = {}, real = [];
+    S.snaps.forEach(function (x, i) { if (x.kind !== "try") real.push(i) });
+    real.forEach(function (i, r) {
+      var x = S.snaps[i], nx = S.snaps[real[r + 1]], before = wpAt(i, false).wp; hist.push(before); hIdx.push(i);
+      var ended = x.td || x.res === "Interception" || x.res === "Fumble" || (nx ? nx.series !== x.series : x.series !== S.cur.series);
+      if (ended) {
+        var j = i + 1; while (S.snaps[j] && S.snaps[j].kind === "try") j++;
+        var sc = { us: 0, them: 0, offPts: 0 };
+        for (var a = 0; a < j; a++) { var y = S.snaps[a]; if (y.td) { sc.us += 6; sc.offPts += 6 } if (y.kind === "try" && y.good) { var v = y.res === "PAT" ? 1 : 2; sc.us += v; sc.offPts += v } }
+        (S.scoreLog || []).forEach(function (e) { if (e.side === "them" ? e.after < j : e.after <= j) { if (e.side === "them") sc.them += e.pts; else { sc.us += e.pts; if (e.label === "FG") sc.offPts += e.pts } } });
+        var after = wpAt(j, false, { snap: x, sc: sc }).wp; hist.push(after); hIdx.push(i); swAt[i] = { k: hist.length - 1, b: before, a: after, sc: sc };
+      } else swAt[i] = { k: hist.length, b: before, a: null };
+    });
+    hist.push(now.wp); hIdx.push(S.snaps.length - 1);
+    return { hist: hist, hIdx: hIdx, swAt: swAt, real: real };
+  }
   var wpPrev = null;
   function wpMarkN() { try { var v = localStorage.getItem("solutions-wp-marks" + NS); return v == null ? "5" : v } catch (e) { return "5" } }
   function renderWP() {
@@ -4024,21 +4042,7 @@
     var now = wpAt(S.snaps.length, true), pct = Math.round(now.wp * 100);
     if (!S.example) {
       $("wpPct").textContent = pct + "%";
-      // a point before every play, plus one right after any play that ended our drive (their ball next)
-      var hist = [], hIdx = [], swAt = {}, real = [];
-      S.snaps.forEach(function (x, i) { if (x.kind !== "try") real.push(i) });
-      real.forEach(function (i, r) {
-        var x = S.snaps[i], nx = S.snaps[real[r + 1]], before = wpAt(i, false).wp; hist.push(before); hIdx.push(i);
-        var ended = x.td || x.res === "Interception" || x.res === "Fumble" || (nx ? nx.series !== x.series : x.series !== S.cur.series);
-        if (ended) {
-          var j = i + 1; while (S.snaps[j] && S.snaps[j].kind === "try") j++;
-          var sc = { us: 0, them: 0, offPts: 0 };
-          for (var a = 0; a < j; a++) { var y = S.snaps[a]; if (y.td) { sc.us += 6; sc.offPts += 6 } if (y.kind === "try" && y.good) { var v = y.res === "PAT" ? 1 : 2; sc.us += v; sc.offPts += v } }
-          (S.scoreLog || []).forEach(function (e) { if (e.side === "them" ? e.after < j : e.after <= j) { if (e.side === "them") sc.them += e.pts; else { sc.us += e.pts; if (e.label === "FG") sc.offPts += e.pts } } });
-          var after = wpAt(j, false, { snap: x, sc: sc }).wp; hist.push(after); hIdx.push(i); swAt[i] = { k: hist.length - 1, b: before, a: after };
-        } else swAt[i] = { k: hist.length, b: before, a: null };
-      });
-      hist.push(now.wp); hIdx.push(S.snaps.length - 1);
+      var WH = wpHistory(now), hist = WH.hist, hIdx = WH.hIdx, swAt = WH.swAt, real = WH.real;
       if (wpPrev != null && pct !== wpPrev) { var d = pct - wpPrev; $("wpDelta").textContent = (d > 0 ? "▲" : "▼") + Math.abs(d) }
       wpPrev = pct;
       var b = $("wpBadge"); b.classList.toggle("low", pct < 40); b.classList.toggle("mid", pct >= 40 && pct < 60);
@@ -4079,6 +4083,144 @@
         (now.ours ? "Our ball. " : "Their ball. ") + "Our offense: " + now.ppdUs.toFixed(1) + " points per drive expected (pregame " + (st.us / DRIVES_PER_GAME).toFixed(1) + ", tonight " + now.offPts + " pts on " + now.dd + " finished drives). Theirs: " + now.ppdThem.toFixed(1) + " (pregame " + (st.them / DRIVES_PER_GAME).toFixed(1) + ", " + now.them + " pts so far). An estimate, not a sure thing.";
     } else { $("wpChart").innerHTML = ""; $("wpNow").textContent = ""; $("wpWhy").textContent = "Shows once a real game starts."; if ($("wpSwings")) $("wpSwings").hidden = true }
   }
+
+  // ---------- game replay: plays the charted game back on a drawn field ----------
+  var RP = { i: 0, t: 0, playing: false, raf: 0, last: 0, list: [], WH: null, sw: [] };
+  function rpPref(k, d) { try { var v = localStorage.getItem("solutions-rp-" + k + NS); return v == null ? d : v } catch (e) { return d } }
+  var RPX = function (y) { return 100 + y * 10 }, RPY = function (w) { return 20 + w * 9 }; // yards from our goal / yards from the top sideline
+  function rpField() {
+    var g = "", us = ($("tmUs") && $("tmUs").textContent) || "Us", them = ($("tmThem") && $("tmThem").textContent) || "Opponent";
+    g += "<rect x='0' y='0' width='1200' height='520' rx='14' fill='#0f1a12'/>";
+    for (var y = 0; y < 100; y += 5) g += "<rect x='" + RPX(y) + "' y='20' width='50' height='480' fill='" + (y / 5 % 2 ? "#2f7a3c" : "#2c7338") + "'/>";
+    g += "<rect x='0' y='20' width='100' height='480' fill='" + schoolColor() + "'/><rect x='1100' y='20' width='100' height='480' fill='#3b4350'/>";
+    g += "<text x='50' y='260' fill='#fff' font-size='34' font-weight='800' text-anchor='middle' transform='rotate(-90 50 260)' letter-spacing='4'>" + esc(us.toUpperCase()) + "</text>";
+    g += "<text x='1150' y='260' fill='#fff' font-size='34' font-weight='800' text-anchor='middle' transform='rotate(90 1150 260)' letter-spacing='4'>" + esc(them.toUpperCase()) + "</text>";
+    for (var y2 = 5; y2 < 100; y2 += 5) g += "<line x1='" + RPX(y2) + "' x2='" + RPX(y2) + "' y1='20' y2='500' stroke='#fff' stroke-opacity='.55' stroke-width='2'/>";
+    for (var y3 = 1; y3 < 100; y3++) if (y3 % 5) [20, 177, 337, 494].forEach(function (yy) { g += "<line x1='" + RPX(y3) + "' x2='" + RPX(y3) + "' y1='" + yy + "' y2='" + (yy + 6) + "' stroke='#fff' stroke-opacity='.5' stroke-width='2'/>" });
+    for (var y4 = 10; y4 < 100; y4 += 10) { var nb = y4 <= 50 ? y4 : 100 - y4; g += "<text x='" + RPX(y4) + "' y='82' fill='#fff' fill-opacity='.7' font-size='30' font-weight='800' text-anchor='middle'>" + nb + "</text><text x='" + RPX(y4) + "' y='462' fill='#fff' fill-opacity='.7' font-size='30' font-weight='800' text-anchor='middle'>" + nb + "</text>" }
+    g += "<line x1='100' x2='100' y1='20' y2='500' stroke='#fff' stroke-width='4'/><line x1='1100' x2='1100' y1='20' y2='500' stroke='#fff' stroke-width='4'/>";
+    g += "<rect x='1' y='20' width='1198' height='480' fill='none' stroke='#fff' stroke-width='4'/>";
+    return g;
+  }
+  function rpH(s) { var h = 0, k = String(s.id || s.n || ""); for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 997; return h / 997 }
+  function rpPath(s) {
+    var y0 = toY(s.yl), w0 = s.hash === "L" ? 17.8 : s.hash === "R" ? 35.5 : 26.7, g = s.gain == null ? 0 : s.gain, y1 = Math.max(-5, Math.min(105, s.td ? 100 - y0 + 3 + y0 : y0 + g));
+    var pass = s.pt === "Pass" || /Complete|Incomplete|Interception|Sack|Scramble/.test(s.res || ""), m = (s.call || "").match(/\d+/), hole = m ? +m[0] : null;
+    var side = hole != null ? (hole % 2 ? -1 : 1) : (rpH(s) > .5 ? 1 : -1), w1 = Math.max(4, Math.min(49, w0 + side * (pass ? 6 + rpH(s) * 10 : 2 + rpH(s) * 5)));
+    if (s.res === "Incomplete") { y1 = y0 + Math.max(6, 8 + rpH(s) * 14); }
+    var x0 = RPX(y0), x1 = RPX(y1), a = RPY(w0), b = RPY(w1);
+    var arc = pass && s.res !== "Sack" && s.res !== "Scramble";
+    return { x0: x0, y0: a, x1: x1, y1: b, cx: (x0 + x1) / 2, cy: arc ? Math.min(a, b) - 22 - Math.abs(x1 - x0) * .12 : (a + b) / 2, arc: arc, pass: pass };
+  }
+  function rpPt(P, t) { var u = 1 - t; return [u * u * P.x0 + 2 * u * t * P.cx + t * t * P.x1, u * u * P.y0 + 2 * u * t * P.cy + t * t * P.y1] }
+  function rpCol(s) { return s.td ? "#facc15" : (s.res === "Interception" || s.res === "Fumble") ? "#f87171" : eff(s) ? "#4ade80" : "#fb923c" }
+  function rpResult(s) {
+    if (s.res === "Penalty") return s.pen ? s.pen.n : "Penalty";
+    if (s.td) return "TOUCHDOWN";
+    if (s.res === "Interception") return "INTERCEPTION"; if (s.res === "Fumble") return "FUMBLE";
+    if (s.res === "Incomplete") return "Incomplete";
+    return (s.res || "") + (s.gain != null ? " " + (s.gain >= 0 ? "+" : "") + s.gain : "");
+  }
+  function rpScore(k) {
+    var si = RP.list[k], sc = scoreAt(si);
+    var lastIdx = RP.list[RP.list.length - 1], end = k >= RP.list.length;
+    if (end) { var e2 = lastIdx + 1; while (S.snaps[e2] && S.snaps[e2].kind === "try") e2++; return scoreAt(Math.max(e2, S.snaps.length)) }
+    return sc;
+  }
+  function rpAfterScore(k) { var si = RP.list[k], o = RP.WH.swAt[si]; if (o && o.sc) return o.sc; return k + 1 < RP.list.length ? scoreAt(RP.list[k + 1]) : rpScore(RP.list.length) }
+  function rpDraw() {
+    var k = Math.min(RP.i, RP.list.length - 1), s = S.snaps[RP.list[k]], t = RP.i >= RP.list.length ? 1 : RP.t;
+    if (!s) return;
+    var P = rpPath(s), tr = Math.max(0, Math.min(1, (t - .2) / .5)), done = t >= .7;
+    var g = "";
+    // this drive so far, faded
+    for (var j = k - 1; j >= 0; j--) { var q = S.snaps[RP.list[j]]; if (q.series !== s.series) break; var Q = rpPath(q);
+      g += "<path d='M" + Q.x0 + " " + Q.y0 + " Q" + Q.cx + " " + Q.cy + " " + Q.x1 + " " + Q.y1 + "' fill='none' stroke='" + rpCol(q) + "' stroke-opacity='.35' stroke-width='5' stroke-linecap='round'/>" }
+    var y0 = toY(s.yl);
+    g += "<line x1='" + RPX(y0) + "' x2='" + RPX(y0) + "' y1='20' y2='500' stroke='#38bdf8' stroke-width='5'/>";
+    if (s.dn && y0 + s.dist < 100 && s.res !== "Penalty") g += "<line x1='" + RPX(y0 + s.dist) + "' x2='" + RPX(y0 + s.dist) + "' y1='20' y2='500' stroke='#facc15' stroke-width='5'/>";
+    var col = rpCol(s);
+    if (tr > 0 && s.res !== "Penalty") g += "<path d='M" + P.x0 + " " + P.y0 + " Q" + P.cx + " " + P.cy + " " + P.x1 + " " + P.y1 + "' fill='none' stroke='" + col + "' stroke-width='8' stroke-linecap='round' pathLength='1' stroke-dasharray='1' stroke-dashoffset='" + (1 - tr).toFixed(3) + "'" + "/>";
+    var bp = s.res === "Penalty" ? [P.x0, P.y0] : rpPt(P, tr);
+    if (s.res === "Incomplete" && done) bp = [P.x0, P.y0];
+    g += "<ellipse cx='" + bp[0].toFixed(1) + "' cy='" + (bp[1] + 6).toFixed(1) + "' rx='14' ry='5' fill='#000' opacity='.3'/><ellipse cx='" + bp[0].toFixed(1) + "' cy='" + bp[1].toFixed(1) + "' rx='13' ry='8' fill='#8b4513' stroke='#fff' stroke-width='2'/>";
+    if (done) { var lab = rpResult(s), lx = Math.max(140, Math.min(1060, P.x1)), ly = Math.max(60, Math.min(470, P.y1 - 34));
+      if (s.td || s.res === "Interception" || s.res === "Fumble") g += "<rect x='100' y='20' width='1000' height='480' fill='" + col + "' opacity='" + (.18 * (1 - (t - .7) / .3)).toFixed(2) + "'/>";
+      var tw = lab.length * 13 + 30; g += "<rect x='" + (lx - tw / 2) + "' y='" + (ly - 24) + "' width='" + tw + "' height='38' rx='10' fill='#0b0f14' fill-opacity='.88' stroke='" + col + "' stroke-width='2'/><text x='" + lx + "' y='" + (ly + 3) + "' fill='#fff' font-size='22' font-weight='800' text-anchor='middle'>" + esc(lab) + "</text>" }
+    $("rpLive").innerHTML = g;
+    // scoreboard
+    var sc = done ? rpAfterScore(k) : rpScore(k);
+    $("rpUs").textContent = sc.us; $("rpThem").textContent = sc.them;
+    $("rpQ").textContent = s.qtr >= 5 ? "OT" : "Q" + s.qtr; $("rpDD").textContent = ddText(s) + " · " + ballText(s.yl);
+    $("rpN").textContent = "Play " + (k + 1) + " of " + RP.list.length;
+    // play card
+    var shw = rpPref("card", "both"), o = RP.WH.swAt[RP.list[k]], wa = o ? (o.a != null ? o.a : RP.WH.hist[o.k]) : null, e = epa(s);
+    var bits = [];
+    if (done && e != null && (shw === "both" || shw === "epa")) bits.push("<span class='" + (e >= 0 ? "epa-up" : "epa-dn") + "'>" + epaTxt(e) + " EPA</span>");
+    if (done && o && (shw === "both" || shw === "wp")) { var d = Math.round((wa - o.b) * 100); bits.push("Win chance " + Math.round(o.b * 100) + "% → <b class='" + (d >= 0 ? "epa-up" : "epa-dn") + "'>" + Math.round(wa * 100) + "%</b>") }
+    $("rpCard").innerHTML = "<div class='rpc1'>" + esc(((s.form ? s.form + " " : "") + (s.call || s.pt || "")).trim() || "—") + "</div><div class='rpc2'>" + (done ? "<b style='color:" + col + "'>" + esc(rpResult(s)) + "</b>" : "<span class='note'>pre-snap</span>") + (bits.length ? " · " + bits.join(" · ") : "") + "</div>";
+    // win chance strip cursor + seek
+    var cx = RP.wx && o ? RP.wx(done ? o.k : o.k - 1) : 10;
+    var cur = $("rpCursor"); if (cur) { cur.setAttribute("x1", cx); cur.setAttribute("x2", cx) }
+    $("rpSeek").value = k; $("rpPlay").textContent = RP.playing ? "❚❚ Pause" : "▶ Play";
+    var dsel = $("rpDrive"); if (dsel && String(dsel.value) !== String(s.series)) dsel.value = String(s.series);
+  }
+  function rpStrip() {
+    var H = RP.WH.hist, n = H.length, W = 1200, Hh = 90, X = function (i) { return 10 + (W - 20) * (n <= 1 ? 0 : i / (n - 1)) }, Y = function (v) { return 6 + (Hh - 12) * (1 - v) };
+    RP.wx = X;
+    var pts = H.map(function (v, i) { return X(i).toFixed(1) + "," + Y(v).toFixed(1) }).join(" ");
+    var g = "<rect x='0' y='0' width='" + W + "' height='" + Hh + "' rx='10' fill='#0f141b'/><line x1='10' x2='" + (W - 10) + "' y1='" + Y(.5) + "' y2='" + Y(.5) + "' stroke='#55606e' stroke-dasharray='4 5'/>";
+    g += "<polyline points='" + pts + "' fill='none' stroke='#4ade80' stroke-width='3' stroke-linejoin='round'/>";
+    RP.sw.forEach(function (w, j) { var o = RP.WH.swAt[w.si]; g += "<circle cx='" + X(o.k) + "' cy='" + Y(w.a) + "' r='9' fill='" + (w.d >= 0 ? "#16a34a" : "#dc2626") + "'/><text x='" + X(o.k) + "' y='" + (Y(w.a) + 4) + "' fill='#fff' font-size='11' font-weight='800' text-anchor='middle'>" + (j + 1) + "</text>" });
+    g += "<line id='rpCursor' x1='10' x2='10' y1='0' y2='" + Hh + "' stroke='#fff' stroke-width='2'/><text x='12' y='" + (Hh - 6) + "' fill='#9aa3ad' font-size='12'>Win chance</text>";
+    $("rpStrip").innerHTML = g;
+  }
+  function rpOpen() {
+    RP.list = []; S.snaps.forEach(function (x, i) { if (x.kind !== "try" && x.yl != null) RP.list.push(i) });
+    if (!RP.list.length) { toast("Chart a few plays first"); return }
+    RP.WH = wpHistory(wpAt(S.snaps.length, true));
+    RP.sw = RP.list.map(function (si) { var o = RP.WH.swAt[si]; if (!o) return null; var a = o.a != null ? o.a : RP.WH.hist[o.k]; return { si: si, a: a, d: a - o.b } }).filter(function (o) { return o && Math.abs(o.d) >= .005 }).sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d) }).slice(0, 5);
+    $("rpUsName").textContent = ($("tmUs") && $("tmUs").textContent) || "Us"; $("rpThemName").textContent = ($("tmThem") && $("tmThem").textContent) || "Them";
+    $("rpField").innerHTML = rpField(); rpStrip();
+    $("rpSeek").max = RP.list.length - 1;
+    var dr = {}, opts = ""; RP.list.forEach(function (si) { var x = S.snaps[si]; if (!dr[x.series]) { dr[x.series] = 1; opts += "<option value='" + x.series + "'>Drive " + Object.keys(dr).length + " · Q" + x.qtr + " · " + esc(ballText(x.yl)) + "</option>" } });
+    $("rpDrive").innerHTML = opts;
+    $("rpSwings").innerHTML = RP.sw.length ? "<span class='note'>Biggest swings:</span> " + RP.sw.map(function (w, j) { return "<button class='chip rpsw " + (w.d >= 0 ? "up" : "dn") + "' data-si='" + w.si + "'>" + (j + 1) + " · " + (w.d >= 0 ? "+" : "−") + Math.round(Math.abs(w.d) * 100) + "%</button>" }).join("") : "";
+    $("rpSwings").querySelectorAll("[data-si]").forEach(function (b) { b.onclick = function () { rpGo(RP.list.indexOf(+b.dataset.si), true) } });
+    $("rpSpeed").value = rpPref("speed", "1");
+    RP.i = 0; RP.t = 0; $("rpModal").hidden = false; rpDraw(); rpPlay(true);
+  }
+  function rpGo(k, play) { RP.i = Math.max(0, Math.min(RP.list.length - 1, k)); RP.t = 0; rpDraw(); if (play) rpPlay(true) }
+  function rpPlay(on) {
+    RP.playing = on; cancelAnimationFrame(RP.raf);
+    if (on) { if (RP.i >= RP.list.length - 1 && RP.t >= 1) { RP.i = 0; RP.t = 0 } RP.last = performance.now(); RP.raf = requestAnimationFrame(rpTick) }
+    rpDraw();
+  }
+  function rpTick(now) {
+    if (!RP.playing || $("rpModal").hidden) return;
+    var dt = Math.min(100, now - RP.last); RP.last = now;
+    var s = S.snaps[RP.list[RP.i]], ms = (s && (s.td || s.res === "Interception" || s.res === "Fumble") ? 3200 : 2200) / (+$("rpSpeed").value || 1);
+    RP.t += dt / ms;
+    if (RP.t >= 1) { if (RP.i >= RP.list.length - 1) { RP.t = 1; RP.playing = false; rpDraw(); return } RP.i++; RP.t = 0 }
+    rpDraw(); RP.raf = requestAnimationFrame(rpTick);
+  }
+  function rpClose() { RP.playing = false; cancelAnimationFrame(RP.raf); $("rpModal").hidden = true }
+  (function () {
+    if (!$("rpModal")) return;
+    $("rpOpenBtn").onclick = rpOpen; $("rpClose").onclick = rpClose;
+    $("rpPlay").onclick = function () { rpPlay(!RP.playing) };
+    $("rpPrev").onclick = function () { rpPlay(false); RP.i = Math.max(0, RP.i - 1); RP.t = .99; rpDraw() };
+    $("rpNext").onclick = function () { rpPlay(false); RP.i = Math.min(RP.list.length - 1, RP.i + (RP.t >= .99 ? 1 : 0)); RP.t = .99; rpDraw() };
+    $("rpSeek").oninput = function () { var v = +$("rpSeek").value; RP.playing = false; cancelAnimationFrame(RP.raf); RP.i = v; RP.t = .99; rpDraw() };
+    $("rpDrive").onchange = function () { var v = $("rpDrive").value; for (var k = 0; k < RP.list.length; k++) if (String(S.snaps[RP.list[k]].series) === v) { rpGo(k, true); break } };
+    $("rpSpeed").onchange = function () { try { localStorage.setItem("solutions-rp-speed" + NS, $("rpSpeed").value) } catch (e) {} };
+    $("rpStrip").onclick = function (ev) { var r = $("rpStrip").getBoundingClientRect(), f = (ev.clientX - r.left) / r.width, H = RP.WH.hist.length, kk = Math.round(f * (H - 1)), best = 0, bd = 1e9;
+      RP.list.forEach(function (si, k) { var o = RP.WH.swAt[si]; if (o && Math.abs(o.k - kk) < bd) { bd = Math.abs(o.k - kk); best = k } }); rpPlay(false); RP.i = best; RP.t = .99; rpDraw() };
+    document.addEventListener("keydown", function (e) { if ($("rpModal").hidden) return; if (e.key === "Escape") rpClose(); else if (e.key === " ") { e.preventDefault(); rpPlay(!RP.playing) } else if (e.key === "ArrowRight") $("rpNext").click(); else if (e.key === "ArrowLeft") $("rpPrev").click() });
+    var sp = $("rpSpeedPref"), cp = $("rpCardPref");
+    if (sp) { sp.value = rpPref("speed", "1"); sp.onchange = function () { try { localStorage.setItem("solutions-rp-speed" + NS, sp.value) } catch (e) {} } }
+    if (cp) { cp.value = rpPref("card", "both"); cp.onchange = function () { try { localStorage.setItem("solutions-rp-card" + NS, cp.value) } catch (e) {} } }
+  })();
 
   // ---------- scoreboard ----------
   var PHOTO_KEY = "cardinals-booth-stadium-v1" + NS, FIELD_KEY = "cardinals-booth-fieldview-v1" + NS;

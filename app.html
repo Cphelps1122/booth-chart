@@ -565,6 +565,7 @@ textarea { min-height: 64px }
 .school-empty{display:none}#v-setup[data-grp="school"] .school-empty{display:block}
 body:has(#v-games:not([hidden])) .hrow.homebrand,body:has(#v-setup:not([hidden])) .hrow.homebrand{display:flex;flex-wrap:nowrap}
 body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidden])) header .hrow.gamebar,body:has(#v-setup:not([hidden])) header .hrow.gamebar{display:none}
+.epa-tag { font-size: 12px; font-weight: 700; padding: 1px 5px; border-radius: 6px; white-space: nowrap } .epa-tag.up, .epa-up { color: var(--go) } .epa-tag.dn, .epa-dn { color: var(--red) } .epa-tag.up { background: color-mix(in srgb, var(--go) 14%, transparent) } .epa-tag.dn { background: color-mix(in srgb, var(--red) 14%, transparent) } td.epa-good { color: var(--go); font-weight: 700 } td.epa-bad { color: var(--red); font-weight: 700 } .epa-best { margin: 6px 0 14px } .pbp .epa-tag.up { color: #6fe39a } .pbp .epa-tag.dn { color: #ff7a7a }
 </style>
 
 <header>
@@ -931,6 +932,7 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
       <div class="panel">
         <h3>Our calls: what's working</h3>
         <div class="tbl"><table id="tCall"></table></div>
+        <p class="note epa-best" id="epaBest" hidden></p>
         <h3 style="margin-top:14px">By concept <small>both sides added up (2 AB + 3 AB = AB)</small></h3>
         <div class="tbl"><table id="tConcept"></table></div>
         <h3 style="margin-top:14px">Full calls<span id="fcQ" style="color:var(--red)"></span> <small>formation + motion + play + RPO</small></h3>
@@ -1138,6 +1140,13 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
           <label>Style<select id="ncBold"><option value="safe">Safe: favor plays that stay on schedule</option><option value="bold">Aggressive: favor explosive plays</option></select></label>
           <label style="flex:1 1 260px">Never suggest (comma-separated)<input id="ncHide" type="text" style="width:100%" placeholder="e.g. trick plays, a play you're saving"></label>
         </div>
+      </div>
+      <div class="panel" style="grid-column:1/-1">
+        <h3>Expected points <small>EPA: points each play added or cost, from down, distance and field position</small></h3>
+        <div class="custom" style="align-items:center">
+          <label>Show in reports<select id="epShowSel" style="min-width:300px"><option value="both">Both success rate and EPA</option><option value="sr">Success rate only</option><option value="epa">EPA only</option></select></label>
+        </div>
+        <p class="note" style="margin:6px 0 0">Starts from a standard expected-points table and moves toward how your own drives actually finish, a little more each game. This device only.</p>
       </div>
       <div class="panel" id="cePanel" style="grid-column:1/-1">
         <h3>Call sheet <small id="ceState"></small></h3>
@@ -1366,7 +1375,7 @@ body:has(#v-home:not([hidden])) header .hrow.gamebar,body:has(#v-games:not([hidd
 <div class="toast" id="toast" hidden></div>
 
 <script>window.SOL_CONFIG = window.SOL_CONFIG || {"db": "https://cardinal-booth-default-rtdb.firebaseio.com", "apiKey": "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME", "bucket": "cardinal-booth.firebasestorage.app"};</script>
-<script src="app.js?v=20261203e"></script>
+<script src="app.js?v=20261207ep"></script>
 <script>
 (function () {
   var a; try { a = JSON.parse(localStorage.getItem("solutions-auth-v1") || "null") } catch (e) {}

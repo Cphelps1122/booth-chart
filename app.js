@@ -1136,12 +1136,12 @@
     var L = (typeof HOME !== "undefined" && HOME.list) || gamesCache() || {}, codes = Object.keys(L).filter(function (k) { return k !== SY.cfg.code && (L[k] || {}).plays });
     var out = [], left = codes.length; if (!left) return;
     codes.slice(0, 20).forEach(function (code) {
-      var ck = "solutions-ncg-" + code + NS, c = null; try { c = JSON.parse(localStorage.getItem(ck) || "null") } catch (e) {}
+      var ck = "solutions-ncg2-" + code + NS, c = null; try { c = JSON.parse(localStorage.getItem(ck) || "null") } catch (e) {}
       var live = (L[code] || {}).updated && Date.now() - L[code].updated < 6 * 3600e3;
       var done = function (arr) { (arr || []).forEach(function (x) { x._past = 1; out.push(x) }); if (--left <= 0 || out.length) { NC.season = out; NC.key = null; try { renderNC() } catch (e) {} } };
       if (c && !live) { done(c); return }
       fetch(dbBase() + "/games/" + encodeURIComponent(code) + "/snaps.json" + solAuthQ()).then(function (r) { return r.ok ? r.json() : null }).then(function (d) {
-        var arr = d ? Object.keys(d).map(function (k) { return d[k] }).filter(function (x) { return x && x.call && x.callType !== "freeze" && x.kind !== "try" && x.res !== "Penalty" && !x.vic && x.gain != null }).map(function (x) { return { form: x.form, call: x.call, dn: x.dn, dist: x.dist, yl: x.yl, gain: x.gain, td: x.td, res: x.res, pt: x.pt, shell: x.shell, box: x.box, blitz: x.blitz, cov: x.cov } }) : [];
+        var arr = d ? Object.keys(d).map(function (k) { return d[k] }).filter(function (x) { return x && x.call && x.callType !== "freeze" && x.kind !== "try" && x.res !== "Penalty" && !x.vic && x.gain != null }).map(function (x) { return { form: x.form, call: x.call, dn: x.dn, dist: x.dist, yl: x.yl, gain: x.gain, td: x.td, res: x.res, pt: x.pt, shell: x.shell, box: x.box, blitz: x.blitz, series: x.series, game: code, cov: x.cov } }) : [];
         try { localStorage.setItem(ck, JSON.stringify(arr)) } catch (e) {} done(arr);
       }, function () { done([]) });
     });
@@ -1309,7 +1309,7 @@
   // ---------- one-tap halftime report ----------
   function htBuild() {
     var P = S.snaps.filter(function (s) { return s.kind !== "try" && s.res !== "Penalty" && !s.vic && s.gain != null }), us = SCHOOL_NAME_H || "Us", them = S.opp || "Opponent";
-    var sum = function (A) { var n = A.length, y = A.reduce(function (t, s) { return t + (s.gain || 0) }, 0), ef = A.filter(eff).length, ex = A.filter(function (s) { return (s.pt === "Run" && s.gain >= 10) || (s.pt === "Pass" && s.gain >= 15) || s.td }).length; return { n: n, ypp: n ? y / n : 0, sr: n ? Math.round(100 * ef / n) : 0, ex: ex, yds: y } };
+    var sum = function (A) { var n = A.length, y = A.reduce(function (t, s) { return t + (s.gain || 0) }, 0), ef = A.filter(eff).length, ex = A.filter(function (s) { return (s.pt === "Run" && s.gain >= 10) || (s.pt === "Pass" && s.gain >= 15) || s.td }).length; return { n: n, ypp: n ? y / n : 0, sr: n ? Math.round(100 * ef / n) : 0, ex: ex, yds: y, epa: epaPer(A), ept: epaSum(A) } };
     var all = sum(P), run = sum(P.filter(function (s) { return s.pt === "Run" })), pass = sum(P.filter(function (s) { return s.pt === "Pass" }));
     var D = typeof driveList === "function" ? driveList() : [], pts = D.reduce(function (t, d) { return t + (d.pts || 0) }, 0);
     var sc = typeof scoreAt === "function" ? scoreAt(S.snaps.length) : { us: 0, them: S.oppScore || 0 };
@@ -1350,12 +1350,16 @@
     if (!adj.length) adj.push("No big red flags yet. Stay on schedule and keep charting their looks.");
     // second-half openers
     var open = []; try { open = ncScore({ dn: 1, dist: 10, yl: -25, hash: "M", qtr: 3 }).list } catch (e) {}
-    return { us: us, them: them, sc: sc, all: all, run: run, pass: pass, D: D, rz: rz, rzD: rzD.length, rzTD: rzTD, third: third.length, thirdC: thirdC, good: good, bad: bad, looks: looks, vB: vB, vN: vN, v1: v1, v2: v2, adj: adj.slice(0, 3), open: open };
+    var EP_ = P.map(function (s) { return { s: s, v: epa(s) } }).filter(function (x) { return x.v != null }).sort(function (a, b) { return b.v - a.v });
+    var epTop = EP_.slice(0, 3), epLow = EP_.slice(-3).reverse().filter(function (x) { return x.v < 0 });
+    return { epTop: epTop, epLow: epLow, us: us, them: them, sc: sc, all: all, run: run, pass: pass, D: D, rz: rz, rzD: rzD.length, rzTD: rzTD, third: third.length, thirdC: thirdC, good: good, bad: bad, looks: looks, vB: vB, vN: vN, v1: v1, v2: v2, adj: adj.slice(0, 3), open: open };
   }
   function htHTML(R) {
-    var st = function (x) { return x ? x.sr + "% · " + x.ypp.toFixed(1) + "/play (" + x.n + ")" : "—" };
+    var st = function (x) { return x ? [showSr() ? x.sr + "%" : "", showEpa() ? epaTxt(x.epa) + " EPA" : "", x.ypp.toFixed(1) + "/play (" + x.n + ")"].filter(Boolean).join(" · ") : "—" };
+    var epRow = function (x) { var s = x.s; return "<tr><td>Q" + s.qtr + " · " + esc(ddText(s)) + "</td><td>" + esc(s.call || s.pt || "") + "<br><span class='note'>" + esc(s.res === "Interception" ? "INT" : s.res) + (s.td ? ", TD" : "") + (s.res === "Interception" || s.res === "Incomplete" ? "" : " " + s.gain) + "</span></td><td><b class='" + (x.v >= 0 ? "epa-up" : "epa-dn") + "'>" + epaTxt(x.v) + "</b></td></tr>" };
     var h = "<div class='ht'><div class='ht-top'><div><div class='ht-k'>Halftime report · " + esc(ddText ? "" : "") + "through Q" + Math.min(4, S.cur.qtr || 2) + "</div><h2>" + esc(R.us) + " " + R.sc.us + " · " + esc(R.them) + " " + R.sc.them + "</h2></div></div>";
-    h += "<div class='ht-kpis'>" + [["Plays", R.all.n], ["Yds/play", R.all.ypp.toFixed(1)], ["Success", R.all.sr + "%"], ["Explosives", R.all.ex], ["3rd down", R.thirdC + "/" + R.third], ["Red zone TDs", R.rzTD + "/" + R.rzD]].map(function (k) { return "<div><b>" + k[1] + "</b><span>" + k[0] + "</span></div>" }).join("") + "</div>";
+    h += "<div class='ht-kpis'>" + [["Plays", R.all.n], ["Yds/play", R.all.ypp.toFixed(1)]].concat(showSr() ? [["Success", R.all.sr + "%"]] : [], showEpa() ? [["EPA", epaTxt(R.all.ept).replace(/(\.\d)\d$/, "$1")], ["EPA/play", epaTxt(R.all.epa)]] : [], [["Explosives", R.all.ex], ["3rd down", R.thirdC + "/" + R.third], ["Red zone TDs", R.rzTD + "/" + R.rzD]]).map(function (k) { return "<div><b>" + k[1] + "</b><span>" + k[0] + "</span></div>" }).join("") + "</div>";
+    if (showEpa() && (R.epTop.length || R.epLow.length)) h += "<div class='ht-2'><div><h3>Biggest plays (EPA)</h3>" + (R.epTop.length ? "<table>" + R.epTop.map(epRow).join("") + "</table>" : "<p class='note'>None yet.</p>") + "</div><div><h3>Costliest plays (EPA)</h3>" + (R.epLow.length ? "<table>" + R.epLow.map(epRow).join("") + "</table>" : "<p class='note'>No play cost us points yet.</p>") + "</div></div>";
     h += "<h3>3 adjustments</h3><ol class='ht-adj'>" + R.adj.map(function (a) { return "<li>" + esc(a) + "</li>" }).join("") + "</ol>";
     h += "<div class='ht-2'><div><h3>What's working</h3>" + (R.good.length ? "<table>" + R.good.map(function (g) { return "<tr><td>" + esc(g.k) + "</td><td>" + g.sr + "%</td><td>" + g.ypp.toFixed(1) + "/play</td><td>" + g.n + "</td></tr>" }).join("") + "</table>" : "<p class='note'>Need 2+ plays of a call.</p>") + "</div>";
     h += "<div><h3>What isn't</h3>" + (R.bad.length ? "<table>" + R.bad.map(function (g) { return "<tr><td>" + esc(g.k) + "</td><td>" + g.sr + "%</td><td>" + g.ypp.toFixed(1) + "/play</td><td>" + g.n + "</td></tr>" }).join("") + "</table>" : "<p class='note'>Nothing below 40% success on 2+ plays.</p>") + "</div></div>";
@@ -1366,7 +1370,7 @@
     return h;
   }
   function htText(R) {
-    var L = [R.us + " " + R.sc.us + " - " + R.them + " " + R.sc.them + " · HALFTIME", R.all.n + " plays · " + R.all.ypp.toFixed(1) + "/play · " + R.all.sr + "% success · 3rd " + R.thirdC + "/" + R.third + " · RZ TD " + R.rzTD + "/" + R.rzD, "", "ADJUSTMENTS:"];
+    var L = [R.us + " " + R.sc.us + " - " + R.them + " " + R.sc.them + " · HALFTIME", R.all.n + " plays · " + R.all.ypp.toFixed(1) + "/play · " + R.all.sr + "% success" + (showEpa() ? " · EPA " + epaTxt(R.all.ept).replace(/(\.\d)\d$/, "$1") + " (" + epaTxt(R.all.epa) + "/play)" : "") + " · 3rd " + R.thirdC + "/" + R.third + " · RZ TD " + R.rzTD + "/" + R.rzD, "", "ADJUSTMENTS:"];
     R.adj.forEach(function (a, i) { L.push((i + 1) + ". " + a) });
     if (R.good.length) { L.push("", "WORKING: " + R.good.map(function (g) { return g.k + " " + g.sr + "%" }).join(", ")) }
     if (R.bad.length) L.push("NOT: " + R.bad.map(function (g) { return g.k + " " + g.sr + "%" }).join(", "));
@@ -1572,6 +1576,7 @@
     var on = $("ncOn"), bo = $("ncBold"), hi = $("ncHide"); if (!on) return;
     var al = $("ncAl"); al.checked = ncPref("alerts", "1") === "1"; al.onchange = function () { ncSet("alerts", al.checked ? "1" : "0"); NC.key = null; renderNC() };
     on.checked = ncPref("on", "1") === "1"; bo.value = ncPref("bold", "safe"); hi.value = ncPref("hide", "");
+    var es = $("epShowSel"); if (es) { es.value = epShow(); es.onchange = function () { try { localStorage.setItem("solutions-ep-show" + NS, es.value) } catch (e) {} try { renderAll() } catch (e) {} } }
     on.onchange = function () { ncSet("on", on.checked ? "1" : "0"); renderNC() }; bo.onchange = function () { ncSet("bold", bo.value); renderNC() }; hi.onchange = function () { ncSet("hide", hi.value); renderNC() };
   }
   function ncMatch(snap) { var i = -1; NC.list.forEach(function (r, k) { if (i < 0 && r.cd.call === snap.call && (!r.cd.form || r.cd.form === snap.form)) i = k }); return i >= 0 ? i + 1 : 0 }
@@ -2689,6 +2694,48 @@
     var need = s.dn <= 1 ? 0.4 : s.dn === 2 ? 0.5 : 1;
     return s.td || s.gain >= Math.ceil(need * s.dist);
   }
+  // ---------- expected points (EPA) ----------
+  // Starting table: points a 1st & 10 is worth from each spot (yards from our goal line), then down and distance.
+  // It moves toward how this school's drives really finish (tonight + past games), a little more each game.
+  var EP1 = [[0, -1.6], [1, -1.2], [10, -.5], [20, .4], [30, 1], [40, 1.5], [50, 2.1], [60, 2.7], [70, 3.3], [80, 4], [90, 4.8], [95, 5.4], [99, 6.1], [100, 6.2]];
+  var EP_DN = [0, 0, -.45, -1.1], EP_K = [.04, .04, .07, .12], EP_ZONES = [10, 30, 50, 70, 90];
+  function epLerp(T, y) { for (var i = 1; i < T.length; i++) if (y <= T[i][0]) { var a = T[i - 1], b = T[i]; return a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]) } return T[T.length - 1][1] }
+  function epTable(dn, dist, y) {
+    y = Math.max(1, Math.min(99, y)); if (!dn) { dn = 1; dist = 10 }
+    var d = Math.min(Math.max(1, dist || 10), 100 - y, 25);
+    if (dn < 4) return epLerp(EP1, y) + EP_DN[dn] - EP_K[dn] * (d - 10);
+    // 4th down: the better of going for it (odds of converting fall with the distance) and punting
+    var p = Math.max(.15, Math.min(.7, .65 - .06 * (d - 1))), made = y + d >= 100 ? 7 : epTable(1, 10, y + d), go = p * made - (1 - p) * epTable(1, 10, 100 - y);
+    return Math.max(go, -epLerp(EP1, Math.max(20, Math.min(99, 100 - y - 35))));
+  }
+  var epL = { key: "", adj: [0, 0, 0, 0, 0], n: [0, 0, 0, 0, 0] };
+  function epLearn() {
+    var key = S.snaps.length + "|" + (NC.season || []).length; if (epL.key === key) return epL;
+    var sum = [0, 0, 0, 0, 0], n = [0, 0, 0, 0, 0];
+    var add = function (y, pts, dn, dist) { var b = Math.max(0, Math.min(4, Math.floor(y / 20))); sum[b] += pts - epTable(dn, dist, y); n[b]++ };
+    try { driveList().forEach(function (d) { if (d.result === "In progress") return; d.snaps.forEach(function (x) { if (x.res === "Penalty" || x.vic || x.gain == null || x.dn > 1) return; add(toY(x.yl), d.pts || 0, x.dn, x.dist) }) }) } catch (e) {}
+    var by = {}; (NC.season || []).forEach(function (x) { if (x.series == null || !x.game) return; (by[x.game + "|" + x.series] = by[x.game + "|" + x.series] || []).push(x) });
+    Object.keys(by).forEach(function (k) { var A = by[k], pts = A.some(function (x) { return x.td }) ? 7 : 0; A.forEach(function (x) { if (x.dn <= 1) add(toY(x.yl), pts, x.dn, x.dist) }) });
+    epL = { key: key, n: n, adj: sum.map(function (t, i) { return Math.max(-1.5, Math.min(1.5, t / (n[i] + 40))) }) };
+    return epL;
+  }
+  function ep(dn, dist, y) { var L = epLearn(), T = [[0, L.adj[0]]].concat(EP_ZONES.map(function (z, i) { return [z, L.adj[i]] }), [[100, L.adj[4]]]); return epTable(dn, dist, y) + epLerp(T, Math.max(1, Math.min(99, y))) }
+  function epa(s) {
+    if (!s || s.kind === "try" || s.res === "Penalty" || s.vic || s.gain == null || s.yl == null) return null;
+    var dn = s.dn || 1, dist = s.dn ? s.dist : 10, y = toY(s.yl), b = ep(dn, dist, y), ny = y + s.gain;
+    if (s.td || ny >= 100) return 7 - b;
+    if (s.res === "Interception" || s.res === "Fumble") return -ep(1, 10, 100 - Math.max(1, Math.min(99, ny))) - b;
+    if (ny <= 0) return -2 - b;
+    if (s.gain >= dist) return ep(1, Math.min(10, 100 - ny), ny) - b;
+    if (dn === 4) return -ep(1, 10, 100 - ny) - b;
+    return ep(dn + 1, dist - s.gain, ny) - b;
+  }
+  function epaSum(A) { return A.reduce(function (t, s) { var v = epa(s); return t + (v == null ? 0 : v) }, 0) }
+  function epaPer(A) { var B = A.filter(function (s) { return epa(s) != null }); return B.length ? epaSum(B) / B.length : null }
+  function epaTxt(v) { return v == null ? "–" : (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2) }
+  function epShow() { try { return localStorage.getItem("solutions-ep-show" + NS) || "both" } catch (e) { return "both" } }
+  function showEpa() { return epShow() !== "sr" }
+  function showSr() { return epShow() !== "epa" }
   function band(d) { return d <= 3 ? "short" : d <= 6 ? "med" : "long" }
   function dd_(dn, lo, hi) { return function (s) { return s.dn === dn && s.dist >= lo && s.dist <= hi } }
   var DD_SITS = [
@@ -2773,11 +2820,11 @@
 
     // formation table
     var forms = tally(P, "form");
-    h = "<tr><th>Our form</th><th>Snaps</th>" + LC.map(function (c) { return "<th>" + c[1] + "</th>" }).join("") + "<th>Blitz</th><th>Yds/play</th><th>Eff</th><th>Scout</th></tr>";
+    h = "<tr><th>Our form</th><th>Snaps</th>" + LC.map(function (c) { return "<th>" + c[1] + "</th>" }).join("") + "<th>Blitz</th><th>Yds/play</th>" + (showSr() ? "<th>Eff</th>" : "") + (showEpa() ? "<th>EPA/play</th>" : "") + "<th>Scout</th></tr>";
     forms.top.forEach(function (fm) {
       var a = P.filter(function (s) { return s.form === fm }), bl = blitzRate(a);
       var ypp = (a.reduce(function (t, s) { return t + s.gain }, 0) / a.length).toFixed(1);
-      h += "<tr class='" + (a.length < 5 ? "small" : "") + "'><td>" + esc(fm) + "</td><td>" + a.length + "</td>" + LC.map(function (c) { var t = tally(a, c[0]); return "<td class='" + (a.length >= 5 && hotCov(t) ? "hot" : "") + "'>" + esc(mix(t, c[2])) + "</td>" }).join("") + "<td class='" + (a.length >= 7 && bl.p >= 45 ? "hot" : "") + "'>" + bl.p + "%</td><td>" + ypp + "</td><td>" + pct(a.filter(eff).length, a.length) + "%</td><td>" + esc(scoutTxt(SCOUT.forms[fm], SCOUT_SHELL.forms[fm])) + "</td></tr>";
+      h += "<tr class='" + (a.length < 5 ? "small" : "") + "'><td>" + esc(fm) + "</td><td>" + a.length + "</td>" + LC.map(function (c) { var t = tally(a, c[0]); return "<td class='" + (a.length >= 5 && hotCov(t) ? "hot" : "") + "'>" + esc(mix(t, c[2])) + "</td>" }).join("") + "<td class='" + (a.length >= 7 && bl.p >= 45 ? "hot" : "") + "'>" + bl.p + "%</td><td>" + ypp + "</td>" + (showSr() ? "<td>" + pct(a.filter(eff).length, a.length) + "%</td>" : "") + (showEpa() ? "<td>" + epaTxt(epaPer(a)) + "</td>" : "") + "<td>" + esc(scoutTxt(SCOUT.forms[fm], SCOUT_SHELL.forms[fm])) + "</td></tr>";
     });
     $("tForm").innerHTML = forms.n ? h : "<tr><td>Tag our formation to fill this in.</td></tr>";
 
@@ -2815,7 +2862,7 @@
       hc += "<tr class='" + (o.tgt < 3 ? "small" : "") + "'><td>" + esc(who(o.n)) + "</td><td>" + o.tgt + "</td><td>" + o.rec + "</td><td>" + o.yd + "</td><td>" + avg(o.yd, o.rec) + "</td><td>" + (o.lg == null ? "–" : o.lg) + "</td><td>" + o.td + "</td><td>" + o.ex + "</td><td>" + pct(o.ef, o.tgt) + "%</td></tr>";
     });
     // offense totals
-    var T = { pl: P.length, yd: 0, ra: 0, ry: 0, pa: 0, pc: 0, py: 0, sk: 0, sky: 0, fd: 0, td: 0, to: 0, ex: 0, ef: 0 };
+    var TE = P, T = { pl: P.length, yd: 0, ra: 0, ry: 0, pa: 0, pc: 0, py: 0, sk: 0, sky: 0, fd: 0, td: 0, to: 0, ex: 0, ef: 0 };
     P.forEach(function (s) {
       T.yd += s.gain; if (eff(s)) T.ef++;
       if (s.td) T.td++; else if (s.gain >= s.dist && s.res !== "Interception" && s.res !== "Fumble") T.fd++;
@@ -2824,15 +2871,16 @@
       else if (s.res === "Sack") { T.sk++; T.sky += s.gain }
       else if (s.pt === "Pass") { T.pa++; if (s.res === "Complete") { T.pc++; T.py += s.gain; if (s.gain >= 15) T.ex++ } }
     });
-    var tot = "<tr><th>Offense</th><th>Plays</th><th>Total yds</th><th>Yds/play</th><th>Rushing</th><th>Avg/rush</th><th>Passing</th><th>1st downs</th><th>Eff</th><th>Explosive</th><th>TD</th><th>TO</th></tr>" +
-      "<tr><td>Totals</td><td>" + T.pl + "</td><td>" + T.yd + "</td><td>" + (T.pl ? (T.yd / T.pl).toFixed(1) : "–") + "</td><td>" + T.ra + " for " + T.ry + "</td><td>" + (T.ra ? (T.ry / T.ra).toFixed(1) : "–") + "</td><td>" + T.pc + "/" + T.pa + ", " + T.py + " yds" + (T.sk ? " (" + T.sk + " sack" + (T.sk > 1 ? "s" : "") + ", " + T.sky + ")" : "") + "</td><td>" + T.fd + "</td><td>" + pct(T.ef, T.pl) + "%</td><td>" + T.ex + "</td><td>" + T.td + "</td><td>" + T.to + "</td></tr>";
+    var tot = "<tr><th>Offense</th><th>Plays</th><th>Total yds</th><th>Yds/play</th><th>Rushing</th><th>Avg/rush</th><th>Passing</th><th>1st downs</th>" + (showSr() ? "<th>Eff</th>" : "") + (showEpa() ? "<th>EPA</th><th>EPA/play</th>" : "") + "<th>Explosive</th><th>TD</th><th>TO</th></tr>" +
+      "<tr><td>Totals</td><td>" + T.pl + "</td><td>" + T.yd + "</td><td>" + (T.pl ? (T.yd / T.pl).toFixed(1) : "–") + "</td><td>" + T.ra + " for " + T.ry + "</td><td>" + (T.ra ? (T.ry / T.ra).toFixed(1) : "–") + "</td><td>" + T.pc + "/" + T.pa + ", " + T.py + " yds" + (T.sk ? " (" + T.sk + " sack" + (T.sk > 1 ? "s" : "") + ", " + T.sky + ")" : "") + "</td><td>" + T.fd + "</td>" + (showSr() ? "<td>" + pct(T.ef, T.pl) + "%</td>" : "") + (showEpa() ? "<td>" + epaTxt(TE.length ? epaSum(TE) : null).replace(/(\.\d)\d$/, "$1") + "</td><td>" + epaTxt(epaPer(TE)) + "</td>" : "") + "<td>" + T.ex + "</td><td>" + T.td + "</td><td>" + T.to + "</td></tr>";
+    var TC = 11 + (showSr() ? 0 : -1) + (showEpa() ? 2 : 0);
     var PO = S.snaps.filter(function (s) { return s.pen && s.pen.side === "O" }), PD = S.snaps.filter(function (s) { return s.pen && s.pen.side === "D" });
     var pydO = PO.reduce(function (t, s) { return t + (s.pen.y || 0) }, 0), pydD = PD.reduce(function (t, s) { return t + (s.pen.y || 0) }, 0);
     var TR = S.snaps.filter(function (x) { return x.kind === "try" }), pat = TR.filter(function (x) { return x.res === "PAT" }), two = TR.filter(function (x) { return x.res !== "PAT" });
     var touchdowns = S.snaps.filter(function (x) { return x.td }).length;
-    if (TR.length || touchdowns) tot += "<tr><td>Scoring</td><td colspan='11'>" + touchdowns + " TD · PAT " + pat.filter(function (x) { return x.good }).length + "/" + pat.length + " · 2-pt " + two.filter(function (x) { return x.good }).length + "/" + two.length + " · " + (touchdowns * 6 + pat.filter(function (x) { return x.good }).length + two.filter(function (x) { return x.good }).length * 2) + " points from the offense</td></tr>";
-    var TP = topNow(); if (S.snaps.length) tot += "<tr><td>Time of poss.</td><td colspan='11'>Us " + fmtClock(TP.us) + " · Them " + fmtClock(TP.them) + " (est" + (TP.elapsed ? ", " + Math.round(100 * TP.us / TP.elapsed) + "% ours" : "") + ") · set the clock at the start of each drive to sharpen it</td></tr>";
-    tot += "<tr><td>Penalties</td><td colspan='11'>On us " + PO.length + " for " + pydO + " yds · On them " + PD.length + " for " + pydD + " yds" + (PD.filter(function (s) { return s.pen.afd }).length ? " (" + PD.filter(function (s) { return s.pen.afd }).length + " gave us a 1st down)" : "") + "</td></tr>";
+    if (TR.length || touchdowns) tot += "<tr><td>Scoring</td><td colspan='" + TC + "'>" + touchdowns + " TD · PAT " + pat.filter(function (x) { return x.good }).length + "/" + pat.length + " · 2-pt " + two.filter(function (x) { return x.good }).length + "/" + two.length + " · " + (touchdowns * 6 + pat.filter(function (x) { return x.good }).length + two.filter(function (x) { return x.good }).length * 2) + " points from the offense</td></tr>";
+    var TP = topNow(); if (S.snaps.length) tot += "<tr><td>Time of poss.</td><td colspan='" + TC + "'>Us " + fmtClock(TP.us) + " · Them " + fmtClock(TP.them) + " (est" + (TP.elapsed ? ", " + Math.round(100 * TP.us / TP.elapsed) + "% ours" : "") + ") · set the clock at the start of each drive to sharpen it</td></tr>";
+    tot += "<tr><td>Penalties</td><td colspan='" + TC + "'>On us " + PO.length + " for " + pydO + " yds · On them " + PD.length + " for " + pydD + " yds" + (PD.filter(function (s) { return s.pen.afd }).length ? " (" + PD.filter(function (s) { return s.pen.afd }).length + " gave us a 1st down)" : "") + "</td></tr>";
     $("tTotals").innerHTML = (P.length || PO.length || PD.length) ? tot : "<tr><td>No plays yet.</td></tr>";
     $("tPass").innerHTML = vals(QB).length ? hp : "<tr><td>No passes yet.</td></tr>";
     $("tRush").innerHTML = vals(RU).length ? hr : "<tr><td>No runs yet. Tap the ball carrier after the result.</td></tr>";
@@ -2840,15 +2888,20 @@
 
     // calls table
     var calls = callStats(P);
-    h = "<tr><th>Call</th><th>Type</th><th>Snaps</th><th>Yds/play</th><th>Eff</th><th>Explosive</th><th>Scrambles</th></tr>";
+    var EA = showEpa(), SR = showSr(), epCell = function (A) { var v = epaPer(A); return EA ? "<td class='" + (A.length >= 3 && v != null ? (v >= .15 ? "epa-good" : v <= -.15 ? "epa-bad" : "") : "") + "'>" + epaTxt(v) + "</td>" : "" };
+    var byCall = function (k) { return P.filter(function (s) { return s.call === k }) };
+    h = "<tr><th>Call</th><th>Type</th><th>Snaps</th><th>Yds/play</th>" + (SR ? "<th>Eff</th>" : "") + (EA ? "<th>EPA/play</th>" : "") + "<th>Explosive</th><th>Scrambles</th></tr>";
     calls.forEach(function (c) {
-      h += "<tr class='" + (c.n < 3 ? "small" : "") + "'><td>" + esc(c.call) + "</td><td>" + c.type + "</td><td>" + c.n + "</td><td>" + c.ypp.toFixed(1) + "</td><td>" + c.eff + "%</td><td>" + c.exp + "</td><td>" + (c.p ? c.scr : "–") + "</td></tr>";
+      h += "<tr class='" + (c.n < 3 ? "small" : "") + "'><td>" + esc(c.call) + "</td><td>" + c.type + "</td><td>" + c.n + "</td><td>" + c.ypp.toFixed(1) + "</td>" + (SR ? "<td>" + c.eff + "%</td>" : "") + epCell(byCall(c.call)) + "<td>" + c.exp + "</td><td>" + (c.p ? c.scr : "–") + "</td></tr>";
     });
+    var ranked = EA ? calls.map(function (c) { return { k: c.call, n: c.n, v: epaPer(byCall(c.call)) } }).filter(function (r) { return r.n >= 3 && r.v != null }).sort(function (a, b) { return b.v - a.v }) : [];
+    var eb = $("epaBest"); if (eb) { eb.hidden = ranked.length < 2; var up = ranked.filter(function (r) { return r.v > 0 }).slice(0, 3), dn = ranked.filter(function (r) { return r.v < 0 }).reverse().slice(0, 3), li = function (A) { return A.map(function (r) { return esc(r.k) + " " + epaTxt(r.v) }).join(", ") };
+      eb.innerHTML = ranked.length < 2 ? "" : "<b>By EPA (3+ snaps):</b> adding points: " + (up.length ? li(up) : "none yet") + " · costing points: " + (dn.length ? li(dn) : "none") + ".<br><span class='note'>EPA = points a play added or cost, from down, distance and field position before and after it.</span>" }
     $("tCall").innerHTML = calls.length ? h : "<tr><td>Tag our call to fill this in.</td></tr>";
     var cons = conceptStats(P);
-    h = "<tr><th>Concept</th><th>Calls used</th><th>Snaps</th><th>Yds/play</th><th>Eff</th><th>Explosive</th></tr>";
+    h = "<tr><th>Concept</th><th>Calls used</th><th>Snaps</th><th>Yds/play</th>" + (SR ? "<th>Eff</th>" : "") + (EA ? "<th>EPA/play</th>" : "") + "<th>Explosive</th></tr>";
     cons.forEach(function (c) {
-      h += "<tr class='" + (c.n < 3 ? "small" : "") + "'><td>" + esc(c.call) + "</td><td>" + esc(c.parts.join(", ")) + "</td><td>" + c.n + "</td><td>" + c.ypp.toFixed(1) + "</td><td>" + c.eff + "%</td><td>" + c.exp + "</td></tr>";
+      h += "<tr class='" + (c.n < 3 ? "small" : "") + "'><td>" + esc(c.call) + "</td><td>" + esc(c.parts.join(", ")) + "</td><td>" + c.n + "</td><td>" + c.ypp.toFixed(1) + "</td>" + (SR ? "<td>" + c.eff + "%</td>" : "") + epCell(P.filter(function (s) { return s.call && conceptOf(s.call) === c.call })) + "<td>" + c.exp + "</td></tr>";
     });
     $("tConcept").innerHTML = cons.length ? h : "<tr><td>Concept totals show once plays are charted.</td></tr>";
     var fm = {};
@@ -3413,7 +3466,7 @@
           tc("call", (esc(s.call || "") + (s.rpo ? " <b>+ " + esc(s.rpo) + "</b>" : "") + (s.res === "Scramble" ? " <span class='tag hot'>scramble</span>" : "") + (s.mulligan ? " <span class='tag mul'>↻</span>" : "") + (s.callType === "freeze" ? " <span class='tag frz'>❄</span>" : "") + (s.vic ? " <span class='tag vic'>🏁 no stats</span>" : "")) || "<span class='note'>+ call</span>") +
           (isT ? "<td></td><td></td>" : tc("look", esc([s.shell ? s.shell.toLowerCase() : "", s.box ? s.box + " box" : "", s.front || "", s.cov ? covName(s.cov) : ""].filter(Boolean).join(" · ")) || "<span class='note'>+ look</span>") + tc("look", esc(s.blitz))) +
           (isT ? "<td>" + esc(s.res) + "</td><td>" + esc(playerText(s)) + "</td><td>" + outcomeTags(s) + "</td>" : s.res === "Penalty" ? tc("res", esc(s.pen ? s.pen.n : "Penalty")) + "<td></td>" + tc("res", outcomeTags(s))
-            : tc("res", esc(s.res) + (s.td ? ", TD" : "") + (s.gain == null ? " · spot pending" : " " + s.gain)) + tc("pl", esc(playerText(s)) || "<span class='note'>+ player</span>") + tc("res", outcomeTags(s))) +
+            : tc("res", esc(s.res) + (s.td ? ", TD" : "") + (s.gain == null ? " · spot pending" : " " + s.gain) + (showEpa() && epa(s) != null ? " <span class='epa-tag " + (epa(s) >= 0 ? "up" : "dn") + "'>" + epaTxt(epa(s)) + "</span>" : "")) + tc("pl", esc(playerText(s)) || "<span class='note'>+ player</span>") + tc("res", outcomeTags(s))) +
           "<td style='white-space:nowrap'>" + (hasClip(s.id) ? "<button class='clipbtn' data-i='" + p[1] + "' aria-label='Watch play'>▶</button>" : "") + "<button class='edit' data-i='" + p[1] + "'>Edit</button><button class='del' data-i='" + p[1] + "'>Delete</button></td></tr>";
       });
       h += "</table></div></div>";
@@ -4464,7 +4517,7 @@
       var call = ((x.form ? x.form + " " : "") + (x.call || "") + (x.motion ? " · " + x.motion : "") + (x.rpo ? " + " + x.rpo : "")).trim();
       var out = x.res === "Penalty" ? (x.pen ? x.pen.n : "Penalty") : isT ? (x.res + (x.good ? " good" : " no good")) : (x.res || "") + (x.res === "Incomplete" || x.res === "Interception" ? "" : x.gain != null ? " " + (x.gain >= 0 ? "+" : "") + x.gain : " · spot pending") + (playerText(x) ? " · " + playerText(x) : "");
       var look = [x.shell, x.front, x.cov ? covName(x.cov) : "", x.blitz && x.blitz !== "No" ? "blitz " + x.blitz : ""].filter(Boolean).join(" · ");
-      h += "<div class='it " + typ + "' data-i='" + i + "'><div><div class='sit'>" + esc(sit) + badges + "</div><div class='tt'>" + esc(call || out) + "</div><div class='sub'>" + esc(call ? out : "") + (look ? " · vs " + esc(look) : "") + (x.mulligan ? " · ↻" : "") + (x.callType === "freeze" ? " · ❄ freeze" : "") + (x.vic ? " · not in stats" : "") + "</div></div><div class='rt'>Q" + (x.qtr || "") + " · #" + x.n + "<br>" + (hasClip(x.id) ? "<button class='clipbtn' data-i='" + i + "' aria-label='Watch play'>▶</button>" : "") + "</div></div>";
+      h += "<div class='it " + typ + "' data-i='" + i + "'><div><div class='sit'>" + esc(sit) + badges + "</div><div class='tt'>" + esc(call || out) + "</div><div class='sub'>" + esc(call ? out : "") + (look ? " · vs " + esc(look) : "") + (x.mulligan ? " · ↻" : "") + (x.callType === "freeze" ? " · ❄ freeze" : "") + (x.vic ? " · not in stats" : "") + (function () { var v = showEpa() ? epa(x) : null; return v == null ? "" : " <span class='epa-tag " + (v >= 0 ? "up" : "dn") + "'>" + epaTxt(v) + " EPA</span>" })() + "</div></div><div class='rt'>Q" + (x.qtr || "") + " · #" + x.n + "<br>" + (hasClip(x.id) ? "<button class='clipbtn' data-i='" + i + "' aria-label='Watch play'>▶</button>" : "") + "</div></div>";
     });
     el.innerHTML = "<div class='pbp'>" + (h || "<p class='note'>No snaps logged yet.</p>") + "</div>";
     el.querySelectorAll(".it").forEach(function (d) { d.addEventListener("click", function (e) { if (e.target.closest(".clipbtn")) { openClip(+d.dataset.i); return } openEdit(+d.dataset.i) }) });

@@ -2,6 +2,8 @@
 (function () {
   var L = window.SolLib, F = L.FORM, T = L.T, C = L.C, mc = L.mc, tf = L.tf, ord = L.ord, mt = L.mt, tap = L.tap;
   function f(name, cap) { return { o: F[name](), cap: cap, vy: [-9, 4] } }
+  function hl(name, labs, cap, more) { var s = f(name, cap); s.hl = labs; if (more) for (var k in more) s[k] = more[k]; return s }
+  var MOT = { o: F["2x2"](), vy: [-9, 4], L: [{ p: [[-13, -1.2], [-2, -2.2], [8, -2.2]], k: "m" }], hl: ["H"], cap: "Motion: the H moves across the formation before the snap, never toward the line." };
   function blank(name) { return { o: F[name]().map(function (p) { return [p[0], p[1], ""] }), vy: [-9, 4] } }
   function spots(name, labs) { var a = F[name](); return labs.map(function (l) { var p = a.filter(function (q) { return q[2] === l })[0]; return [p[0], p[1]] }) }
   L.add([
@@ -26,9 +28,9 @@
       C("{f3x1}", "Three receivers to one side, one to the other. The three-receiver side is the strong side.",
         tap("{f3x1}: tap the single receiver on the weak side.", blank("3x1"), spots("3x1", ["X", "Y", "H", "Z"]), 0, "The X is alone on the weak side."), { dia: f("3x1", "{f3x1}") }),
       C("Strength", "The **strength** is usually the side with more receivers or the tight end. Defenses set their front and coverage to the strength.",
-        mc("In {f3x1}, which side is the strength?", "The three-receiver side", "The single-receiver side", "The boundary always", "There isn't one")),
+        mc("In {f3x1}, which side is the strength?", "The three-receiver side", "The single-receiver side", "The boundary always", "There isn't one"), { dia: hl("3x1", ["Y", "H", "Z"], "{f3x1}: the three-receiver side (ringed) is the strength.") }),
       C("Spread and tight", "Spread formations pull defenders out of the box. Tight formations add blockers, and the defense adds defenders to match.",
-        tf("Spread formations pull defenders out of the box.", true), { lv: "i" })
+        tf("Spread formations pull defenders out of the box.", true), { lv: "i", dia: L.defense("425", "c3", { form: "empty", cap: "Spread ({fempty}): defenders have to leave the box to cover receivers." }) })
     ], [
       tap("{f2x2}: tap the slot receiver on the right.", blank("2x2"), spots("2x2", ["X", "H", "Y", "Z"]), 2),
       tf("{fempty} has no back in the backfield.", true)
@@ -36,11 +38,11 @@
 
     T("o-motion", "off", "Structure", "Motions and shifts", "I can run our motions legally and explain why we use them.", [
       C("Motion and shift", "**Motion:** one player moves sideways or backward before the snap, never toward the line. **Shift:** two or more players move, then everyone is set for a full second.",
-        mt("Match the move.", [["Motion", "One player moving at the snap"], ["Shift", "Players change spots, then all set a full second"]])),
+        mt("Match the move.", [["Motion", "One player moving at the snap"], ["Shift", "Players change spots, then all set a full second"]]), { dia: MOT }),
       C("Why motion", "- See if it's man or zone.\n- Change the strength and the defense's alignment.\n- Get a running start or a better blocking angle.\n- Add a blocker to one side.",
-        mc("A defender follows the motion man across the formation. What did we learn?", "It's probably man coverage", "It's Cover 3", "It's a run blitz", "Nothing")),
+        mc("A defender follows the motion man across the formation. What did we learn?", "It's probably man coverage", "It's Cover 3", "It's a run blitz", "Nothing"), { dia: L.defense("425", "c1", { cap: "Watch the defender over the motion man: if he runs with him, it's man.", L: [{ p: [[-13, -1.2], [-2, -2.2], [8, -2.2]], k: "m" }, { p: [[-13, 5], [-2, 4], [8, 4]], k: "d" }] }) }),
       C("Timing", "Motion is timed to the snap. Start on the QB's signal, keep the same speed, and be where you need to be when the ball is snapped.",
-        tf("A motion man can change speed however he wants.", false, "Same speed every time so the timing works."), { lv: "i" })
+        tf("A motion man can change speed however he wants.", false, "Same speed every time so the timing works."), { lv: "i", dia: MOT })
     ], [
       tf("A player in motion can be moving toward the line at the snap.", false),
       mc("How long must everyone be set after a shift?", "A full second", "Three seconds", "No time", "Until the QB says go")

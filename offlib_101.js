@@ -4,6 +4,7 @@
   // a formation with no letters, and the spots of the players named
   function blank(name, more) { var s = { o: F[name]().map(function (p) { return [p[0], p[1], ""] }), vy: [-9, 4] }; if (more) for (var k in more) s[k] = more[k]; return s }
   function spots(name, labs) { var f = F[name](); return labs.map(function (l) { var p = f.filter(function (q) { return q[2] === l })[0]; return [p[0], p[1]] }) }
+  function ring(name, labs, cap) { var s = { o: F[name](), vy: [-9, 4], hl: labs, cap: cap }; return s }
   var FIELD = { o: [], vx: [-27, 27], vy: [-6, 24], t: [[-24, 2, "Sideline"], [0, 22, "Downfield"]], L: [{ p: [[-5.5, -4], [-5.5, 22]], k: "d" }, { p: [[5.5, -4], [5.5, 22]], k: "d" }], cap: "The dashed lines are the hashes. Every play starts on or between them." };
   var DEF = L.defense("43", "c2", { cap: "" });
   function defBlank() { var d = L.defense("43", "c2", {}); d.d = d.d.map(function (p) { return [p[0], p[1], "•"] }); d.z = []; return d }
@@ -76,7 +77,7 @@
       C("The offensive line", "Five linemen: the **center** in the middle, a **guard** on each side of him, and a **tackle** outside each guard. The center snaps the ball.\nThey block on runs and protect the quarterback on passes. Linemen can't catch a forward pass.",
         tap("Tap the center.", blank("2x2"), spots("2x2", ["Q", "C", "R", "H"]), 1, "The center is in the middle of the line and snaps the ball."), { dia: L.dia ? { o: F["2x2"]().slice(0, 5), vy: [-3, 3], vx: [-8, 8], cap: "Left tackle, left guard, center, right guard, right tackle." } : null }),
       C("Quarterback and running back", "The **{qb}** takes the snap. He hands off, runs, or throws. He's the one who gets the call to everyone.\nThe **{rb}** lines up in the backfield. He carries the ball, blocks, and catches passes.",
-        mc("Who takes the snap?", "{qb}", "{rb}", "The tight end", "A guard")),
+        mc("Who takes the snap?", "{qb}", "{rb}", "The tight end", "A guard"), { dia: ring("2x2", ["Q", "R"], "{qb} (Q) and {rb} (R) in the gun.") }),
       C("Receivers and tight end", "**Wide receivers** split out away from the line to catch passes and block downfield. A **slot** receiver lines up inside another receiver.\nThe **{te}** lines up next to a tackle. He blocks like a lineman and catches like a receiver.",
         tap("Tap the slot receiver on the left.", blank("2x2"), spots("2x2", ["X", "H", "Q", "Y"]), 1, "The slot lines up inside the outside receiver.")),
       C("Our letters", "We give each spot a letter so the call tells everyone where to go: {x}, {z}, {h}, {y} and the back. Learn your letter and every spot you might play.",
@@ -132,13 +133,13 @@
 
     T("f-lineup", "basics", "Playing a snap", "Lining up legally", "I can line up legally: on or off the line, in the right spot, set before the snap.", [
       C("Seven on the line", "The offense must have at least **7 players on the line of scrimmage** at the snap. The other 4 are in the backfield (at least 1 yard behind the line).\nIf you're a receiver, know whether you're **on** the line or **off** it. Ask if you're not sure.",
-        mc("How many offensive players must be on the line of scrimmage?", "At least 7", "Exactly 5", "At least 9", "Any number")),
+        mc("How many offensive players must be on the line of scrimmage?", "At least 7", "Exactly 5", "At least 9", "Any number"), { dia: { o: F["gun1"](), vy: [-9, 4], hl: [0, 1, 2, 3, 4, "Y", "X"], cap: "Seven on the line (ringed): five linemen, the Y and the X." } }),
       C("Who can catch a pass", "Only the two players on the **ends** of the line and the players in the **backfield** can catch a forward pass.\nIf a receiver lines up on the line outside the tight end, the tight end is covered up and can't catch a pass.",
-        tf("The player on the end of the line can catch a forward pass.", true)),
+        tf("The player on the end of the line can catch a forward pass.", true), { dia: { o: F["gun1"](), vy: [-9, 4], hl: ["X", "Y", "Q", "R", "H", "Z"], cap: "Eligible (ringed): the two ends of the line and everyone in the backfield." } }),
       C("Numbers matter", "Linemen wear numbers 50-79. Players wearing 50-79 can't catch a forward pass unless they report to the official first.\nIf you play more than one spot, know your number rules.",
-        mc("A player wearing 64 lines up on the end of the line. What does he have to do to be eligible?", "Report to the official first", "Nothing", "Put his hand up", "Line up off the line")),
+        mc("A player wearing 64 lines up on the end of the line. What does he have to do to be eligible?", "Report to the official first", "Nothing", "Put his hand up", "Line up off the line"), { dia: { o: F["gun1"](), vy: [-9, 4], hl: [0, 1, 2, 3, 4], cap: "Linemen (ringed) wear 50-79 and can't catch a forward pass." } }),
       C("Be set", "Everyone has to be **set** (not moving) for a full second before the snap, except one player in motion. Linemen can't move once they've put a hand down.",
-        tf("A lineman can adjust his stance after he puts his hand down as long as he's quick.", false, "Moving after you're set is a false start."))
+        tf("A lineman can adjust his stance after he puts his hand down as long as he's quick.", false, "Moving after you're set is a false start."), { dia: { o: F["gun1"](), vy: [-9, 4], cap: "Everyone set for a full second before the snap." } })
     ], [
       mc("Which players can catch a forward pass?", "The ends of the line and the backs", "Anyone on offense", "Only wide receivers", "Only players off the line"),
       tf("Backfield players must be at least 1 yard behind the line of scrimmage.", true),

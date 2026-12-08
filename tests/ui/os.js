@@ -111,6 +111,11 @@ async function runLesson(P, {wrongFirst=false, exitRight=true}={}){
   await C.click('#sysBook'); ok(await wait(()=>Object.values(R.getAt('/schools/melissa/off/sys')||{}).some(e=>e.name==='SPOT'&&e.dia)), 'Bring in plays from our playbook adds them to Our System (drawn plays keep the drawing)');
   const sl=await C.evaluate(()=>{ const e=Object.values(window.__off.S.sys).find(x=>x.name==='TRIPS RT'); const L=window.__off.sysLesson(e); return {parts:L.ch.length, types:SolLib.pool(L).map(p=>p.q.t)} });
   ok(sl.parts>=3 && sl.types.includes('tap') && sl.types.includes('mc'), 'An Our System entry becomes a lesson with tap-the-field and job questions ('+sl.types.join(',')+')');
+  const vis=await C.evaluate(()=>{ const e=Object.values(window.__off.S.sys).find(x=>x.name==='TRIPS RT'); const L=window.__off.sysLesson(e); const wr=L.ch.find(c=>/^WR on/.test(c.h)); return {all:L.ch.every(c=>c.dia||c.img), hl:wr&&wr.dia&&wr.dia.hl&&wr.dia.hl.length, qspec:!!(wr&&wr.q&&wr.q.spec)} });
+  ok(vis.all && vis.hl>=3 && vis.qspec, 'Every part of a formation lesson shows the diagram; the WR part rings the receivers and its question carries the diagram ('+vis.hl+' ringed)');
+  await C.click('#sysAdd'); await C.selectOption('#seCat','form'); await C.fill('#seName','NO PICTURE'); await C.click('#seSave');
+  ok(await wait(async()=>/need a diagram/.test(await C.textContent('#toast'))) && await C.isVisible('#seName'), 'A formation can\'t be saved without a diagram or picture');
+  await C.click('.mbox [data-x]');
   await C.screenshot({path:OUT+'os-system.png',fullPage:true});
 
   // course: ready-made RB room + our own lesson + an Our System entry

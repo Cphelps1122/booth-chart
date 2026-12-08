@@ -157,6 +157,7 @@
       if (l.k === "b" && l.p.length > 1) { var a = l.p[l.p.length - 2], e = l.p[l.p.length - 1], dx = e[0] - a[0], dy = e[1] - a[1], n = Math.hypot(dx, dy) || 1, px = -dy / n * 0.9, py = dx / n * 0.9;
         s += "<line x1='" + X(e[0] + px) + "' y1='" + Y(e[1] + py) + "' x2='" + X(e[0] - px) + "' y2='" + Y(e[1] - py) + "' stroke='" + c + "' stroke-width='3'/>" }
     });
+    (spec.o || []).forEach(function (p, i) { if ((spec.hl || []).some(function (h) { return h === i || (p[2] && h === p[2]) })) s += "<circle cx='" + X(p[0]) + "' cy='" + Y(p[1]) + "' r='" + (S * 1.35) + "' fill='rgba(255,210,63,.3)' stroke='#ffd23f' stroke-width='3'/>" });
     (spec.o || []).forEach(function (p) { s += "<circle cx='" + X(p[0]) + "' cy='" + Y(p[1]) + "' r='" + (S * .8) + "' fill='#fff' stroke='#0b0f14' stroke-width='1.5'/>" + (p[2] ? "<text x='" + X(p[0]) + "' y='" + Y(p[1]) + "' fill='#0b0f14' font-size='" + (p[2].length > 1 ? 10 : 12) + "' font-weight='800' text-anchor='middle' dominant-baseline='central' font-family='Barlow,sans-serif'>" + esc(p[2]) + "</text>" : "") });
     (spec.d || []).forEach(function (p) { s += "<text x='" + X(p[0]) + "' y='" + Y(p[1]) + "' fill='#ff8a80' font-size='16' font-weight='800' text-anchor='middle' dominant-baseline='central' font-family='Barlow Condensed,Barlow,sans-serif'>" + esc(p[2]) + "</text>" });
     (spec.t || []).forEach(function (p) { s += "<text x='" + X(p[0]) + "' y='" + Y(p[1]) + "' fill='#fff' font-size='13' font-weight='700' text-anchor='middle' font-family='Barlow,sans-serif'>" + esc(p[2]) + "</text>" });
@@ -208,7 +209,7 @@
 
   // one question on screen. mode "learn": wrong answers can be tried again; "test": one try, then the right answer shows.
   // done({ right: first-try right, tries })
-  function askQ(box, q, W, mode, done) {
+  function askQ(box, q, W, mode, done, o) {
     q = normQ(q); var seed = hash(q.q + "|" + (q.a ? JSON.stringify(q.a) : "")), tries = 0, fin = false;
     var h = "<div class='lq'><div class='qq'>" + inline(q.q, W) + "</div>", body = "";
     if (q.t === "mc") { var o = order(q.a.length, seed); body = o.map(function (i) { return "<button type='button' class='ans' data-k='" + i + "'>" + esc(plain(q.a[i], W)) + "</button>" }).join("") }
@@ -216,7 +217,8 @@
     else if (q.t === "tap") body = "<div class='ltap'>" + dia(q.spec, { W: W, tg: q.tg }) + "</div><div class='qhint'>Tap a circle.</div>";
     else if (q.t === "ord") { var o2 = order(q.a.length, seed); if (o2.every(function (v, i) { return v === i }) && o2.length > 1) o2.reverse(); body = "<ol class='lord'>" + o2.map(function (i) { return "<li data-k='" + i + "'><span>" + esc(plain(q.a[i], W)) + "</span><button type='button' class='mv' data-d='-1' aria-label='Move up'>▲</button><button type='button' class='mv' data-d='1' aria-label='Move down'>▼</button></li>" }).join("") + "</ol><button type='button' class='chk'>Check</button>" }
     else if (q.t === "mt") { var o3 = order(q.a.length, seed + 7); body = "<div class='lmt'>" + q.a.map(function (p, i) { return "<label><b>" + esc(plain(p[0], W)) + "</b><select data-k='" + i + "'><option value=''>Pick one…</option>" + o3.map(function (j) { return "<option value='" + j + "'>" + esc(plain(q.a[j][1], W)) + "</option>" }).join("") + "</select></label>" }).join("") + "</div><button type='button' class='chk'>Check</button>" }
-    box.innerHTML = h + body + "<div class='why' role='status' hidden></div></div>";
+    var vis = ""; if (!(o && o.noVis) && q.t !== "tap") { if (q.spec) vis = dia(q.spec, { W: W }); else if (q.img && /^data:image\/(jpeg|png|webp);base64,/.test(q.img)) vis = "<div class='limg'><img src='" + q.img + "' alt=''></div>" }
+    box.innerHTML = h + vis + body + "<div class='why' role='status' hidden></div></div>";
     var card = box.firstChild, why = card.querySelector(".why"); card.__q = q;
     function say(ok, extra) { why.hidden = false; why.className = "why " + (ok ? "ok" : "no"); why.innerHTML = "<b>" + (ok ? "Right." : mode === "learn" ? "Not quite. Try again." : "Not quite.") + "</b> " + (extra || "") + (ok || mode !== "learn" ? " " + esc(plain(q.why || "", W)) : "") }
     function end(ok) { fin = true; card.classList.add("fin"); if (done) done({ right: ok && tries === 1, tries: tries }) }
@@ -274,7 +276,7 @@
       askQ(b.querySelector(".lqbox"), W8[i], W, "learn", function () { n.disabled = false; n.focus() }) }
     function chunk(i) { if (i >= chs.length) return exitIntro(); step = 1 + i; var c = chs[i], b = shell("Learn it · part " + (i + 1) + " of " + chs.length, progress() + chunkHtml(c, W) + (qOk(c.q) ? "<div class='lcheck'><div class='lkick2'>Check for understanding</div><div class='lqbox'></div></div>" : ""));
       wire(b, W); var n = nextBtn(i + 1 < chs.length ? "Next part" : "On to the exit ticket", function () { chunk(i + 1) }, !qOk(c.q));
-      if (qOk(c.q)) askQ(b.querySelector(".lqbox"), c.q, W, "learn", function () { n.disabled = false; n.focus() }) }
+      if (qOk(c.q)) askQ(b.querySelector(".lqbox"), c.q, W, "learn", function () { n.disabled = false; n.focus() }, { noVis: !!(c.dia || c.img) }) }
     function exitIntro() { step = chs.length + 1; if (!exitN) return finish(0, 0, []);
       shell("Exit ticket", progress() + "<h2 class='lt'>Exit ticket</h2><p>" + exitN + " question" + (exitN === 1 ? "" : "s") + ". One try each. Get " + passPct + "% to pass this lesson.</p>"); nextBtn("Start the exit ticket", function () { exam(sample(P, exitN, hash(L.key || L.t || "") + tries * 7919)) }) }
     function exam(qs) { var i = 0, sc = 0, miss = [];

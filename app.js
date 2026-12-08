@@ -5561,6 +5561,9 @@
       else { var k = seasonKey(true); return fetch(solSchoolBase() + "/season.json?auth=" + t, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(k) }) }
     });
   }).then(function () { if (!$("v-home").hidden) loadHome() }, function () {});
+  (function () { var hm = $("hMode"); if (!hm) return; var dm = false; try { dm = sessionStorage.getItem("solutions-demo") === "1" } catch (e) {}
+    if (dm || !ONLINE) { hm.hidden = true; return } try { localStorage.setItem("solutions-mode", "season") } catch (e) {}
+    $("hModeOff").addEventListener("click", function () { try { localStorage.setItem("solutions-mode", "off") } catch (e) {} }) })();
   if (ONLINE) { $("navOut").hidden = false; $("navOut").addEventListener("click", function () { solLogout(); location.href = "index.html" });
     solToken().then(function (t) { return fetch(SOL_DB + "/admins/" + ACC.uid + ".json?auth=" + t).then(function (r) { return r.json() }) }).then(function (ok) { if (ok === true) { $("navAdm").hidden = false; try { localStorage.setItem("solutions-is-admin", "1"); if (window.SolNav) SolNav.draw() } catch (e) {} if ($("homeAdm")) $("homeAdm").hidden = false; if ($("allAdm")) $("allAdm").hidden = false; $("navOut").style.marginLeft = "12px" } }, function () {}) }
   $("schoolName").textContent = SCHOOL.name.toUpperCase(); document.documentElement.style.setProperty("--school", SCHOOL.color);

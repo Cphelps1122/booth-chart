@@ -36,6 +36,9 @@ h2 { font: 800 19px var(--fd); letter-spacing: .07em; text-transform: uppercase;
 .ls .ck { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); flex: 0 0 auto; display: grid; place-items: center; font-size: 15px }
 .ls.done .ck { background: var(--good); border-color: var(--good); color: #0b0f14 }
 .ls.next { border-color: var(--brand) }
+.ls.lock { opacity: .5; cursor: default } .ls.lock .ck { border-style: dashed }
+.ls.test { border-style: dashed } .ls.test.done { border-style: solid }
+.due { font: 800 12px Barlow, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #ffd23f } .due.late { color: #ff8a80 }
 .ls small { display: block; font-weight: 500; color: var(--muted); font-size: 14px }
 .code { display: flex; gap: 8px; justify-content: center; margin: 18px 0 }
 #codeIn { font: 800 34px ui-monospace, Menlo, monospace; letter-spacing: .35em; text-align: center; text-transform: uppercase; width: 100%; max-width: 330px; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel2); color: var(--ink) }
@@ -68,11 +71,11 @@ h2 { font: 800 19px var(--fd); letter-spacing: .07em; text-transform: uppercase;
   </section>
   <section id="v-home" hidden><h1 id="hi">Hey</h1><p class="sub" id="hiSub"></p><div id="next"></div><h2>Your courses</h2><div id="courses"></div></section>
   <section id="v-course" hidden><button class="hb" data-back="home" type="button">← Courses</button><h1 id="cT"></h1><p class="sub" id="cD"></p><div class="bar"><i id="cBar"></i></div><div id="cUnits"></div></section>
-  <section id="v-lesson" hidden><button class="hb" id="lBack" type="button">← Course</button><h1 id="lT"></h1><div id="lBody"></div><div id="lQuiz"></div><div id="lEnd"></div></section>
+  <section id="v-lesson" hidden><button class="hb" id="lBack" type="button">← Course</button><div id="lRun" style="margin-top:12px"></div></section>
   <section id="v-gloss" hidden><h1>Our words</h1><p class="sub">Every word we use, and what it means here.</p><input type="search" id="gFind" placeholder="Find a word"><div id="gList" style="margin-top:8px"></div></section>
 </main>
 <nav class="tabsb" id="tabsb" hidden><button type="button" data-t="home" aria-current="page">Courses</button><button type="button" data-t="gloss">Our words</button></nav>
-<script src="offlib.js?v=20261207a"></script>
+<script src="offlib.js?v=20261208a"></script>
 <script>
 window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-rtdb.firebaseio.com" };
 (function () {
@@ -84,73 +87,87 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   function saved() { try { return JSON.parse(localStorage.getItem(KEY) || "null") } catch (e) { return null } }
   function W() { return (B && B.words) || {} }
   var VIEWS = ["in", "home", "course", "lesson", "gloss"];
-  function view(k) { VIEWS.forEach(function (v) { $("v-" + v).hidden = v !== k }); $("tabsb").hidden = k === "in"; document.querySelectorAll("#tabsb button").forEach(function (b) { b.setAttribute("aria-current", (b.dataset.t === k || (b.dataset.t === "home" && (k === "course" || k === "lesson"))) ? "page" : "false") }); window.scrollTo(0, 0) }
+  function view(k) { VIEWS.forEach(function (v) { $("v-" + v).hidden = v !== k }); $("tabsb").hidden = k === "in" || k === "lesson"; document.querySelectorAll("#tabsb button").forEach(function (b) { b.setAttribute("aria-current", (b.dataset.t === k || (b.dataset.t === "home" && k === "course")) ? "page" : "false") }); window.scrollTo(0, 0) }
   function theme() { if (!B) return; $("hName").textContent = B.name || "Player courses"; if (B.logo) { $("logo").src = B.logo; $("logo").hidden = false }
     if (window.SolSchoolTheme && /^#[0-9a-f]{6}$/i.test(B.color || "")) SolSchoolTheme.apply({ c1: B.color, c2: /^#[0-9a-f]{6}$/i.test(B.color2 || "") ? B.color2 : B.color }) }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") }
+  function dueTxt(d) { if (!d) return ""; var late = d < today(), p = d.split("-"); return "<span class='due" + (late ? " late" : "") + "'>" + (late ? "Past due " : "Due ") + (+p[1]) + "/" + (+p[2]) + "</span>" }
   // ---------- courses for this player ----------
   function mine() { if (!B) return []; return (B.courses || []).filter(function (c) { if (ONLY) return c.id === ONLY; if (PREVIEW) return true; var w = c.who || { all: true }, pos = (B.pos || {})[ME.pid] || "";
     return w.all || (w.pos || []).indexOf(pos) >= 0 || (w.pids || []).indexOf(ME.pid) >= 0 }).sort(function (a, b) { return (a.ord || 0) - (b.ord || 0) }) }
-  function lessons(c) { var o = []; (c.units || []).forEach(function (u) { (u.ls || []).forEach(function (l) { o.push(l) }) }); return o }
+  // every item in a course, in order: lessons, then a unit test after each unit, then the final
+  function items(c) { var o = []; (c.units || []).forEach(function (u, ui) { (u.ls || []).forEach(function (l) { o.push({ kind: "lesson", key: l.key, t: l.t, l: l, ui: ui, due: u.due || c.due }) });
+      if (c.ut !== false && (u.ls || []).length) o.push({ kind: "test", key: c.id + "-ut" + ui, t: "Unit test: " + (u.t || "Unit " + (ui + 1)), ui: ui, n: 10, ls: u.ls, due: u.due || c.due }) });
+    var all = []; (c.units || []).forEach(function (u) { all = all.concat(u.ls || []) }); if (c.fin !== false && all.length) o.push({ kind: "test", key: c.id + "-final", t: "Course final", n: 20, ls: all, due: c.due });
+    o.forEach(function (it, i) { it.i = i; it.c = c }); return o }
   function isDone(k) { return !!(PR[k] && PR[k].done) }
-  function pct(c) { var L = lessons(c); return L.length ? Math.round(L.filter(function (l) { return isDone(l.key) }).length / L.length * 100) : 0 }
-  function findL(key) { var r = null; mine().forEach(function (c) { lessons(c).forEach(function (l, i, a) { if (l.key === key) r = { c: c, l: l, i: i, all: a } }) }); return r }
+  function unlocked(it, list) { if (PREVIEW || it.c.lock === false || it.i === 0) return true; return isDone(list[it.i - 1].key) }
+  function pct(c) { var L = items(c); return L.length ? Math.round(L.filter(function (x) { return isDone(x.key) }).length / L.length * 100) : 0 }
+  function find(key) { var r = null; mine().forEach(function (c) { var L = items(c); L.forEach(function (it) { if (it.key === key) r = { it: it, all: L } }) }); return r }
+  function nextOpen(c) { var L = items(c); for (var i = 0; i < L.length; i++) if (!isDone(L[i].key)) return unlocked(L[i], L) ? L[i] : null; return null }
   // ---------- screens ----------
   function home() {
     var cs = mine(); $("hi").textContent = PREVIEW ? "Player view" : "Hey " + (ME.name || "").split(" ")[0];
-    var tot = 0, dn = 0; cs.forEach(function (c) { lessons(c).forEach(function (l) { tot++; if (isDone(l.key)) dn++ }) });
-    $("hiSub").textContent = cs.length ? dn + " of " + tot + " lessons done" : "";
-    var nx = null; cs.some(function (c) { return lessons(c).some(function (l) { if (!isDone(l.key)) { nx = { c: c, l: l }; return true } return false }) });
-    $("next").innerHTML = nx ? "<button class='card' style='border-color:var(--brand)' data-l='" + esc(nx.l.key) + "'><small style='color:var(--brand-txt);font-weight:800;letter-spacing:.08em;text-transform:uppercase'>Up next</small><b>" + esc(nx.l.t) + "</b><small>" + esc(nx.c.t) + "</small></button>" : (cs.length ? "<div class='done'><b>All caught up</b>Every lesson is done. Nice work.</div>" : "");
-    $("courses").innerHTML = cs.length ? cs.map(function (c) { var p = pct(c), n = lessons(c).length; return "<button class='card' data-c='" + esc(c.id) + "'><b>" + esc(c.t) + "</b><small>" + esc(c.d || "") + (c.d ? " · " : "") + n + " lesson" + (n === 1 ? "" : "s") + " · " + p + "% done</small><div class='bar'><i style='width:" + p + "%'></i></div></button>" }).join("")
+    var tot = 0, dn = 0; cs.forEach(function (c) { items(c).forEach(function (it) { tot++; if (isDone(it.key)) dn++ }) });
+    $("hiSub").textContent = cs.length ? dn + " of " + tot + " done" : "";
+    var nx = null; cs.some(function (c) { nx = nextOpen(c); return !!nx });
+    $("next").innerHTML = nx ? "<button class='card' style='border-color:var(--brand)' data-l='" + esc(nx.key) + "'><small style='color:var(--brand-txt);font-weight:800;letter-spacing:.08em;text-transform:uppercase'>Up next</small><b>" + esc(Lb.plain(nx.t, W())) + "</b><small>" + esc(nx.c.t) + " " + dueTxt(nx.due) + "</small></button>" : (cs.length && dn === tot ? "<div class='done'><b>All caught up</b>Every lesson and test is done. Nice work.</div>" : "");
+    $("courses").innerHTML = cs.length ? cs.map(function (c) { var p = pct(c), n = items(c).filter(function (x) { return x.kind === "lesson" }).length; return "<button class='card' data-c='" + esc(c.id) + "'><b>" + esc(c.t) + "</b><small>" + esc(c.d || "") + (c.d ? " · " : "") + n + " lesson" + (n === 1 ? "" : "s") + " · " + p + "% done " + dueTxt(c.due) + "</small><div class='bar'><i style='width:" + p + "%'></i></div></button>" }).join("")
       : "<div class='msg'>No courses for you yet. Your coach will add them soon.</div>";
     view("home");
   }
   function course(id) {
-    var c = mine().filter(function (x) { return x.id === id })[0]; if (!c) return home();
-    $("cT").textContent = c.t; $("cD").textContent = c.d || ""; $("cBar").style.width = pct(c) + "%";
-    var nextKey = null; lessons(c).some(function (l) { if (!isDone(l.key)) { nextKey = l.key; return true } return false });
-    $("cUnits").innerHTML = (c.units || []).map(function (u) { return (u.t ? "<h2>" + esc(u.t) + "</h2>" : "") + (u.ls || []).map(function (l) { var d = isDone(l.key), s = PR[l.key];
-      return "<button class='ls" + (d ? " done" : "") + (l.key === nextKey ? " next" : "") + "' data-l='" + esc(l.key) + "'><span class='ck'>" + (d ? "✓" : "") + "</span><span>" + esc(Lb.plain(l.t, W())) + (s && s.tot ? "<small>Quiz " + s.sc + "/" + s.tot + "</small>" : l.key === nextKey ? "<small>Up next</small>" : "") + "</span></button>" }).join("") }).join("");
-    view("course"); CURC = c.id;
+    var c = mine().filter(function (x) { return x.id === id })[0]; if (!c) return home(); CURC = c.id;
+    $("cT").textContent = c.t; $("cD").innerHTML = esc(c.d || "") + " " + dueTxt(c.due); $("cBar").style.width = pct(c) + "%";
+    var L = items(c), nx = nextOpen(c), h = "", lastU = -1;
+    L.forEach(function (it) {
+      if (it.kind === "lesson" && it.ui !== lastU) { lastU = it.ui; var u = c.units[it.ui]; h += "<h2>" + esc(u.t || "Unit " + (it.ui + 1)) + " " + dueTxt(u.due) + "</h2>" }
+      if (it.key === c.id + "-final") h += "<h2>Final</h2>";
+      var d = isDone(it.key), s = PR[it.key], open = unlocked(it, L), tag = s && s.tot ? (it.kind === "test" ? "Test " : "Exit ticket ") + s.sc + "/" + s.tot + (d ? "" : " · not passed yet") : it === nx ? "Up next" : !open ? "Pass the one before to unlock" : it.kind === "test" ? it.n + " questions" : "";
+      h += "<button class='ls" + (d ? " done" : "") + (it === nx ? " next" : "") + (open ? "" : " lock") + (it.kind === "test" ? " test" : "") + "' data-l='" + esc(it.key) + "'" + (open ? "" : " aria-disabled='true'") + "><span class='ck'>" + (d ? "✓" : open ? "" : "🔒") + "</span><span>" + esc(Lb.plain(it.t, W())) + (tag ? "<small>" + esc(tag) + "</small>" : "") + "</span></button>";
+    });
+    $("cUnits").innerHTML = h; view("course");
   }
-  var CURC = null, CURL = null;
-  function lesson(key) {
-    var f = findL(key); if (!f) return home(); CURL = key; CURC = f.c.id; var l = f.l;
-    $("lT").textContent = Lb.plain(l.t, W());
-    $("lBody").innerHTML = Lb.view(l, W());
-    $("lEnd").innerHTML = ""; $("lQuiz").innerHTML = "";
-    var q = l.q || [];
-    if (q.length) { Lb.quiz($("lQuiz"), q, W(), function (sc, tot, miss) { finish(f, sc, tot, miss) }) ;
-      if (isDone(key)) $("lEnd").innerHTML = "<p class='sub' style='margin-top:12px'>You finished this one" + (PR[key].tot ? " (" + PR[key].sc + "/" + PR[key].tot + ")" : "") + ". Take the check again any time.</p>" + navBtns(f) }
-    else $("lEnd").innerHTML = "<div style='margin-top:18px'>" + (isDone(key) ? "<p class='sub'>You finished this one.</p>" + navBtns(f) : "<button class='btn pri wide' id='gotIt' type='button'>Got it: mark it done</button>") + "</div>";
-    var g = $("gotIt"); if (g) g.addEventListener("click", function () { finish(f, 0, 0, []) });
+  var CURC = null;
+  function openItem(key) {
+    var f = find(key); if (!f) return home(); var it = f.it; CURC = it.c.id;
+    if (!unlocked(it, f.all)) { course(it.c.id); return }
+    var box = $("lRun"), old = box.cloneNode(false); box.parentNode.replaceChild(old, box); box = old; // a fresh box: no leftover handlers from the last lesson
+    var pass = it.c.pass || 80, prev = PR[key] || {};
+    function save(rec) { var o = PR[key]; if (o && o.done && !rec.done) rec.done = true; if (o && o.done && o.sc > rec.sc && o.tot === rec.tot) { rec.sc = o.sc; rec.pct = o.pct } PR[key] = rec;
+      if (!PREVIEW) putP("/cprog/" + encodeURIComponent(ME.s) + "/" + ME.code + "/" + key, rec).catch(function () { box.insertAdjacentHTML("afterbegin", "<div class='msg err'>Couldn't save. Check your connection; it'll save next time.</div>") }) }
+    function after(foot, ok) { var nx = f.all[it.i + 1], h = "";
+      if (ok && nx) h += "<button type='button' class='lnext' data-l='" + esc(nx.key) + "'>Next: " + esc(Lb.plain(nx.t, W())) + " →</button>";
+      h += "<button type='button' class='lnext' data-c='" + esc(it.c.id) + "' style='margin-top:8px;background:var(--panel2);color:var(--ink);border-color:var(--line)'>Back to the course</button>";
+      foot.insertAdjacentHTML("beforeend", h) }
+    if (it.kind === "lesson") {
+      // warm-up: two questions from the lesson before
+      var warm = [], pv = f.all.slice(0, it.i).filter(function (x) { return x.kind === "lesson" }).pop(); if (pv) warm = Lb.sample(Lb.pool(Lb.toV2(pv.l)).map(function (p) { return p.q }), 2, Lb.hash(key + (prev.tries || 0)));
+      Lb.run(box, Object.assign({}, it.l, { key: key }), W(), { warm: warm, pass: pass, try: prev.tries || 0, onDone: save, after: after });
+    } else {
+      var pool = []; it.ls.forEach(function (l) { pool = pool.concat(Lb.pool(Lb.toV2(l)).map(function (p) { return p.q })) });
+      var qs = Lb.sample(pool, Math.min(it.n, pool.length), Lb.hash(key) + (prev.tries || 0) * 7919);
+      box.innerHTML = "<div class='lstep'><div class='lkick'>" + esc(it.kind === "test" && /final$/.test(key) ? "Course final" : "Unit test") + "</div><h2 class='lt'>" + esc(Lb.plain(it.t, W())) + "</h2><p>" + qs.length + " questions from " + (/final$/.test(key) ? "the whole course" : "this unit") + ". One try each. " + pass + "% to pass.</p>" + (prev.tot ? "<p class='lsm'>Last time: " + prev.sc + " of " + prev.tot + ".</p>" : "") + "<div class='lfoot'><button type='button' class='lnext' id='tGo'>Start</button></div></div>";
+      box.querySelector("#tGo").addEventListener("click", function () { Lb.test(box, qs, W(), { name: it.t, pass: pass, try: prev.tries || 0, onDone: save, after: after }) });
+    }
     view("lesson");
   }
-  function navBtns(f) { var nx = f.all[f.i + 1]; return "<div class='nav2'><button class='btn' data-c='" + esc(f.c.id) + "' type='button'>Course</button>" + (nx ? "<button class='btn pri' data-l='" + esc(nx.key) + "' type='button'>Next lesson →</button>" : "") + "</div>" }
-  function finish(f, sc, tot, miss) {
-    var rec = { done: true, sc: sc, tot: tot, at: Date.now() }; if (miss.length) rec.miss = miss.join("\n").slice(0, 3900);
-    var old = PR[f.l.key]; if (old && old.tot && tot && old.sc > sc) { rec.sc = old.sc; rec.best = true } PR[f.l.key] = rec;
-    var save = PREVIEW ? Promise.resolve() : putP("/cprog/" + encodeURIComponent(ME.s) + "/" + ME.code + "/" + f.l.key, rec);
-    save.then(function () {}, function () { $("lEnd").insertAdjacentHTML("afterbegin", "<div class='msg err'>Couldn't save. Check your connection; it'll save next time.</div>") });
-    var nx = f.all[f.i + 1];
-    $("lEnd").innerHTML = "<div class='done'><b>" + (tot ? (sc === tot ? "Perfect: " : "") + sc + " of " + tot : "Done") + "</b>" + (tot && sc < tot ? "Read the ones you missed again before you move on." : "Lesson finished.") + "</div>" + navBtns(f);
-    if (!nx) $("lEnd").insertAdjacentHTML("beforeend", "<p class='sub' style='text-align:center;margin-top:10px'>That's the last lesson in " + esc(f.c.t) + ".</p>");
-  }
   function gloss() {
-    var items = []; Object.keys(Lb.WORDS).forEach(function (k) { items.push({ t: Lb.word(k, W()), w: Lb.wordWhat(k, W()) }) });
-    ((B && B.gloss) || []).forEach(function (g) { items.push({ t: g.t, w: g.w || "" }) });
-    items.sort(function (a, b) { return String(a.t).localeCompare(String(b.t)) });
+    var itemsG = []; Object.keys(Lb.WORDS).forEach(function (k) { itemsG.push({ t: Lb.word(k, W()), w: Lb.wordWhat(k, W()) }) });
+    ((B && B.gloss) || []).forEach(function (g) { itemsG.push({ t: g.t, w: g.w || "" }) });
+    itemsG.sort(function (a, b) { return String(a.t).localeCompare(String(b.t)) });
     var q = $("gFind").value.toLowerCase();
-    $("gList").innerHTML = items.filter(function (i) { return !q || (i.t + " " + i.w).toLowerCase().indexOf(q) >= 0 }).map(function (i) { return "<div class='gi'><b>" + esc(i.t) + "</b><div>" + esc(i.w) + "</div></div>" }).join("") || "<p class='sub'>Nothing matches.</p>";
+    $("gList").innerHTML = itemsG.filter(function (i) { return !q || (i.t + " " + i.w).toLowerCase().indexOf(q) >= 0 }).map(function (i) { return "<div class='gi'><b>" + esc(i.t) + "</b><div>" + esc(i.w) + "</div></div>" }).join("") || "<p class='sub'>Nothing matches.</p>";
     view("gloss");
   }
   $("gFind").addEventListener("input", gloss);
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-c],[data-l],[data-back],[data-t]"); if (!b || b.closest(".lq")) return;
+    if (b.getAttribute("aria-disabled") === "true") return;
     if (b.dataset.l) go("l=" + b.dataset.l); else if (b.dataset.c) go("c=" + b.dataset.c); else if (b.dataset.back || b.dataset.t === "home") go("home"); else if (b.dataset.t === "gloss") go("words") });
   $("lBack").addEventListener("click", function () { go(CURC ? "c=" + CURC : "home") });
   function go(h) { if (PREVIEW) { route(h); return } if (location.hash.slice(1) === h) route(h); else location.hash = h }
   function route(h) { h = h || location.hash.slice(1); if (!B) return; var m;
-    if ((m = /^l=(.+)$/.exec(h))) lesson(decodeURIComponent(m[1])); else if ((m = /^c=(.+)$/.exec(h))) course(decodeURIComponent(m[1])); else if (h === "words") gloss(); else home() }
+    if ((m = /^l=(.+)$/.exec(h))) openItem(decodeURIComponent(m[1])); else if ((m = /^c=(.+)$/.exec(h))) course(decodeURIComponent(m[1])); else if (h === "words") gloss(); else home() }
   window.addEventListener("hashchange", function () { if (!PREVIEW) route() });
   // ---------- sign in ----------
   function signIn(code) {
@@ -161,12 +178,11 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
       if (!p || !p.key) { m.className = "msg err"; m.textContent = "That code doesn't match a player. Check it with your coach."; return false }
       if (p.on === false) { m.className = "msg err"; m.textContent = "Your code is turned off right now. Ask your coach."; return false }
       ME = { code: code, s: p.s, pid: p.pid, name: p.name, key: p.key }; try { localStorage.setItem(KEY, JSON.stringify(ME)) } catch (e) {}
-      return load().then(function () { m.hidden = true; return true });
+      return load().then(function () { m.hidden = true; $("outBtn").hidden = false; return true });
     }, function () { m.className = "msg err"; m.textContent = "Couldn't reach Solutions. Check your connection and try again."; return false });
   }
   function load() { return Promise.all([get("/coursepub/" + ME.key), PREVIEW ? Promise.resolve({}) : get("/cprog/" + encodeURIComponent(ME.s) + "/" + ME.code).catch(function () { return {} })]).then(function (r) {
-    B = r[0] || { courses: [] }; PR = r[1] || {}; theme(); $("outBtn").hidden = !!PREVIEW; rewire(); route() }) }
-  function rewire() { var old = $("lBody"), n = old.cloneNode(false); old.parentNode.replaceChild(n, old); Lb.wire(n, W()) }
+    B = r[0] || { courses: [] }; PR = r[1] || {}; theme(); $("outBtn").hidden = !!PREVIEW; route() }) }
   $("inForm").addEventListener("submit", function (e) { e.preventDefault(); $("inGo").disabled = true; signIn($("codeIn").value).then(function () { $("inGo").disabled = false }) });
   $("codeIn").addEventListener("input", function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) });
   $("outBtn").addEventListener("click", function () { if (!confirm("Sign out on this device? You'll need your code to sign back in.")) return; try { localStorage.removeItem(KEY) } catch (e) {} ME = null; B = null; PR = {}; $("codeIn").value = ""; $("outBtn").hidden = true; view("in"); try { history.replaceState(null, "", location.pathname) } catch (e) {} });

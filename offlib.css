@@ -22,3 +22,35 @@
 .lq .why { font-size: 15px; color: var(--muted, #93a1b1); margin-top: 6px }
 .lclip video, .limg img { width: 100%; max-width: 620px; border-radius: 10px; display: block; margin: 10px 0 }
 .lclip a { color: var(--brand-txt, #6EC926); font-weight: 700 }
+/* the lesson, run like a class period */
+.lstep { display: flex; flex-direction: column; gap: 12px }
+.lkick { font: 800 13px Barlow, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--brand-txt, #6EC926) }
+.lkick2 { font: 800 12px Barlow, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--muted, #93a1b1); margin-bottom: 6px }
+.lt { font: 800 28px/1.1 'Barlow Condensed', Barlow, sans-serif; text-transform: uppercase; margin: 0 }
+.lobj { border: 1px solid var(--brand, #6EC926); border-radius: 12px; padding: 10px 12px; background: color-mix(in srgb, var(--brand, #6EC926) 10%, transparent); font-weight: 600 }
+.lobj span { display: block; font: 800 12px Barlow, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-txt, #6EC926); margin-bottom: 2px }
+.lplan { margin: 0; padding-left: 22px; color: var(--muted, #93a1b1); line-height: 1.8 }
+.lsm { color: var(--muted, #93a1b1); margin: 0 }
+.lprog { height: 6px; background: #1d2733; border-radius: 4px; overflow: hidden } .lprog i { display: block; height: 100%; background: var(--brand, #6EC926) }
+.lcheck { border-top: 1px dashed var(--line, #2a3442); padding-top: 12px; margin-top: 4px }
+.lfoot { position: sticky; bottom: 0; padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, var(--bg, #0b0f14) 30%) ; z-index: 2 }
+.lnext { width: 100%; min-height: 54px; border-radius: 12px; border: 1px solid var(--brand, #6EC926); background: var(--brand, #6EC926); color: var(--on-brand, #0c1117); font: 800 18px Barlow, sans-serif; cursor: pointer }
+.lnext:disabled { background: var(--panel2, #141b24); color: var(--muted, #93a1b1); border-color: var(--line, #2a3442); cursor: default }
+.lq .tfrow { display: flex; gap: 8px } .lq .tfrow .ans { flex: 1; text-align: center }
+.lq .ans[disabled] { cursor: default } .lq .ans.wrong[disabled] { opacity: .75 }
+.lq .why.ok { color: #9fe3b1 } .lq .why.no { color: #ffb3ad } .lq .why b { color: inherit }
+.lq .qhint { font-size: 14px; color: var(--muted, #93a1b1) }
+.ltap .ldf { margin: 6px 0 } .ltg { cursor: pointer } .ltg:hover circle, .ltg:focus circle { fill: rgba(110,201,38,.45) } .ltg.right circle { fill: rgba(111,211,138,.6); stroke: #6fd38a; stroke-dasharray: none } .ltg.wrong circle { fill: rgba(255,138,128,.45); stroke: #ff8a80 } .ltg[disabled] { pointer-events: none }
+.lord { list-style: none; margin: 0 0 8px; padding: 0; counter-reset: o }
+.lord li { display: flex; align-items: center; gap: 6px; padding: 8px 10px; margin: 6px 0; border-radius: 10px; border: 1px solid var(--line, #2a3442); background: var(--panel, #10161e); font-weight: 600; counter-increment: o }
+.lord li::before { content: counter(o); font-weight: 800; color: var(--muted, #93a1b1); width: 18px }
+.lord li span { flex: 1 } .lord li.right { border-color: #6fd38a } .lord li.wrong { border-color: #ff8a80 }
+.lord .mv { min-width: 44px; min-height: 40px; border-radius: 8px; border: 1px solid var(--line, #2a3442); background: var(--panel2, #141b24); color: inherit; cursor: pointer }
+.lmt label { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; padding: 8px; border-radius: 10px; border: 1px solid var(--line, #2a3442) } .lmt label.right { border-color: #6fd38a } .lmt label.wrong { border-color: #ff8a80 }
+.lmt select { font: 600 16px Barlow, sans-serif; min-height: 44px; border-radius: 8px; border: 1px solid var(--line, #2a3442); background: var(--panel, #10161e); color: inherit; padding: 6px }
+.lq .chk { min-height: 46px; padding: 8px 18px; border-radius: 10px; border: 1px solid var(--brand, #6EC926); background: none; color: var(--brand-txt, #6EC926); font: 800 16px Barlow, sans-serif; cursor: pointer }
+.lres { text-align: center; padding: 16px; border-radius: 14px; border: 1px solid var(--line, #2a3442) } .lres b { display: block; font: 800 30px 'Barlow Condensed', sans-serif }
+.lres.ok { border-color: #6fd38a; background: rgba(111,211,138,.08) } .lres.ok b { color: #6fd38a } .lres.no { border-color: #ff8a80; background: rgba(255,138,128,.07) } .lres.no b { color: #ff8a80 }
+.lrd { border: 1px solid var(--line, #2a3442); border-radius: 10px; padding: 8px 12px; margin: 8px 0 } .lrd summary { font-weight: 800; cursor: pointer; min-height: 32px }
+.lmiss p { margin: 4px 0; color: #ffb3ad }
+.lrq { border: 1px solid var(--line, #2a3442); border-radius: 10px; padding: 8px 12px; margin: 8px 0; background: var(--panel2, #141b24) } .lrq ul { margin: 4px 0; padding-left: 20px } .lrq li { color: var(--muted, #93a1b1) } .lrq li.ok { color: #9fe3b1; font-weight: 700 }

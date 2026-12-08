@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Solutions Offseason</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="offlib.css?v=20261207a">
+<link rel="stylesheet" href="offlib.css?v=20261208b">
 <style>
 /* Offseason: courses that teach players football in the program's own words, player codes, progress, and the season review. */
 :root { --bg: #0b0f14; --panel: #10161e; --panel2: #141b24; --ink: #e8edf2; --muted: #93a1b1; --line: #24303d; --good: #6fd38a; --bad: #ff8a80; --brand: #6EC926; --on-brand: #0c1117; --brand-txt: #6EC926;
@@ -89,7 +89,7 @@ td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle 
 .pcard .hd b { flex: 1; font: 800 15px var(--fb); letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
 .dedit { position: relative; touch-action: none; user-select: none }
 .dedit .ltg circle { stroke-dasharray: none }
-.dedit .ltg.sel circle { fill: rgba(255,210,63,.55); stroke: #ffd23f }
+.dedit .ltg.sel circle { fill: #b8901a; stroke: #ffd23f }
 .cats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px }
 @media (max-width: 600px) { .top h1 { font-size: 25px } .mode { margin-left: 0 } .tile b { font-size: 19px } }
 @media print { body { background: #fff; color: #000 } }
@@ -185,7 +185,7 @@ td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle 
   <section id="v-sys" hidden>
     <div class="panel"><h2>Our System <small id="sysCount"></small></h2>
       <p class="sub">Put in your offense piece by piece. Each entry gets a diagram, what it is, and each position's job, and becomes a lesson with questions written for you (name it, tap where you line up, what's your job).</p>
-      <div class="row"><button class="btn pri" id="sysAdd" type="button">+ Add an entry</button><button class="btn" id="sysBook" type="button">Bring in plays from our playbook</button><button class="btn" id="sysCourse" type="button">Make a "Learn our system" course</button></div>
+      <div class="row"><button class="btn pri" id="sysAdd" type="button">+ Add an entry</button><button class="btn" id="sysBook" type="button">Bring in plays from our playbook</button><button class="btn" id="sysCourse" type="button">Make a "Learn our system" course</button><label class="btn" style="cursor:pointer">Import entries<input type="file" id="sysImport" accept=".json,application/json" hidden></label></div>
       <div class="cats" id="sysCats" style="margin-top:10px"></div>
       <div class="list" id="sysList"></div>
     </div>
@@ -227,7 +227,7 @@ td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle 
 <div class="modal" id="mod" hidden role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="offlib.js?v=20261208a"></script>
+<script src="offlib.js?v=20261208b"></script>
 <script src="offlib_101.js?v=20261208a"></script>
 <script src="offlib_tech.js?v=20261208a"></script>
 <script src="offlib_scheme.js?v=20261208a"></script>
@@ -588,11 +588,11 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   $("libOwn").addEventListener("click", function () { editTopic(null) });
 
   // ======================= OUR SYSTEM =======================
-  var SYSC = { form: "Formations", motion: "Motions & shifts", run: "Runs", pass: "Passes", rpo: "RPOs", screen: "Screens", prot: "Protections", tag: "Tags & checks", defl: "Defensive looks" };
-  var SYSORD = ["form", "motion", "run", "pass", "rpo", "screen", "prot", "tag", "defl"];
+  var SYSC = { form: "Formations", align: "Splits & alignment", motion: "Motions & shifts", run: "Runs", pass: "Passes", rpo: "RPOs", screen: "Screens", prot: "Protections", tag: "Tags & checks", defl: "Defensive looks" };
+  var SYSORD = ["form", "align", "motion", "run", "pass", "rpo", "screen", "prot", "tag", "defl"];
   var PASSUB = { quick: "Quick game", drop: "Dropback", pa: "Play-action", boot: "Boot / movement" };
   var JOBS = ["QB", "RB", "WR", "TE", "OL"];
-  var SYSOBJ = { form: "I can line up in {n} and know where every spot goes.", motion: "I can run {n} and know why we use it.", run: "I can do my job on {n}.", pass: "I can run my part of {n} and know the read.", rpo: "I can do my job on {n} and know the read.", screen: "I can do my job on {n}.", prot: "I can do my job in {n}.", tag: "I can tell what {n} changes.", defl: "I can recognize {n} and know what it means for us." };
+  var SYSOBJ = { form: "I can line up in {n} and know where every spot goes.", align: "I can take the right split for {n}.", motion: "I can run {n} and know why we use it.", run: "I can do my job on {n}.", pass: "I can run my part of {n} and know the read.", rpo: "I can do my job on {n} and know the read.", screen: "I can do my job on {n}.", prot: "I can do my job in {n}.", tag: "I can tell what {n} changes.", defl: "I can recognize {n} and know what it means for us." };
   var SCAT = "";
   function drawSys() {
     var ids = Object.keys(S.sys); $("sysCount").textContent = ids.length + " entr" + (ids.length === 1 ? "y" : "ies");
@@ -614,11 +614,12 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
     var spec = e.dia ? clone(e.dia) : null;
     ch.push({ h: e.name, p: e.what || "", lv: "b", dia: spec || undefined, img: e.img || undefined, clip: e.clip || undefined, q: spec || e.img ? nameQ : (e.what ? Lb.tf(e.name + ": " + e.what, true) : null) });
     // where everyone lines up (needs a diagram with letters)
-    if (spec && spec.o) { var elig = spec.o.map(function (p, i) { return { p: p, i: i } }).filter(function (x) { return x.p[2] && !/^(C|)$/.test(x.p[2]) && Math.abs(x.p[0]) > 0.01 || (x.p[2] && x.p[1] < -2) });
+    if (spec && spec.o) { var elig = spec.o.map(function (p, i) { return { p: p, i: i } }).filter(function (x) { return x.p[2] && !/^(C|Q|QB)$/i.test(x.p[2]) });
+      function nm(l) { return /^\d$/.test(l) ? "#" + l : l }
       if (elig.length >= 3) { var pick = elig[Lb.hash(e.name + "tap") % elig.length], bl = clone(spec); bl.o = bl.o.map(function (p) { return [p[0], p[1], ""] }); bl.L = []; bl.cap = "";
-        var tq = Lb.tap("In " + e.name + ", tap where the " + pick.p[2] + " lines up.", bl, elig.map(function (x) { return [x.p[0], x.p[1]] }), elig.indexOf(pick));
+        var tq = Lb.tap("In " + e.name + ", tap where " + (/^\d$/.test(pick.p[2]) ? "" : "the ") + nm(pick.p[2]) + " lines up.", bl, elig.map(function (x) { return [x.p[0], x.p[1]] }), elig.indexOf(pick));
         if (e.cat === "form") ch.push({ h: "Where everyone lines up", p: "Find your spot in " + e.name + ". Know every spot you might play.", lv: "b", dia: spec, q: tq }); else ex.push(tq);
-        var pick2 = elig[(Lb.hash(e.name + "tap2") + 1) % elig.length]; if (pick2 !== pick) ex.push(Lb.tap("In " + e.name + ", tap the " + pick2.p[2] + ".", bl, elig.map(function (x) { return [x.p[0], x.p[1]] }), elig.indexOf(pick2))) } }
+        var pick2 = elig[(Lb.hash(e.name + "tap2") + 1) % elig.length]; if (pick2 !== pick) ex.push(Lb.tap("In " + e.name + ", tap " + (/^\d$/.test(pick2.p[2]) ? "" : "the ") + nm(pick2.p[2]) + ".", bl, elig.map(function (x) { return [x.p[0], x.p[1]] }), elig.indexOf(pick2))) } }
     // each position's job
     var FALL = { QB: ["Hand off and carry out the fake", "Take a five-step drop", "Block the end man"], RB: ["Block the A gap", "Run a wheel route", "Fake and carry out the play"], WR: ["Stalk block the corner", "Run a go route", "Run a slant"], TE: ["Down block", "Run a seam", "Block the end man"], OL: ["Block the man over you", "Pull to the play side", "Slide to the call side"] };
     JOBS.forEach(function (pos) { var job = e.jobs && e.jobs[pos]; if (!job) return;
@@ -650,7 +651,7 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
       function draw() { var box = m.querySelector("#seDia");
         if (!spec) { box.innerHTML = img ? "" : "<p class='muted'>Pick a formation to start a diagram, bring in a drawn play, or add a picture.</p>"; m.querySelector("#seTools").innerHTML = ""; m.querySelector("#seImgP").innerHTML = img ? "<img src='" + img + "' style='max-width:100%;border-radius:10px'> <button type='button' class='btn sm' id='seNoImg'>Remove picture</button>" : ""; var ni = m.querySelector("#seNoImg"); if (ni) ni.addEventListener("click", function () { img = ""; draw() }); return }
         m.querySelector("#seImgP").innerHTML = "";
-        box.innerHTML = Lb.dia({ o: [], L: spec.L, vx: [-24, 24], vy: [-9, 21] }, { tg: spec.o.map(function (p) { return [p[0], p[1], p[2] || "·"] }) });
+        box.innerHTML = Lb.dia({ o: [], L: spec.L, vx: spec.vx || [-24, 24], vy: spec.vy || [-9, 21], hm: spec.hm }, { tg: spec.o.map(function (p) { return [p[0], p[1], p[2] || "·"] }) });
         if (sel >= 0) { var g = box.querySelectorAll(".ltg")[sel]; if (g) g.classList.add("sel") }
         var p = sel >= 0 ? spec.o[sel] : null;
         m.querySelector("#seTools").innerHTML = drawing ? "<b>Tap the field to add points to the path.</b><select id='seK'><option value='r'>Route</option><option value='run'>Run path</option><option value='b'>Block</option><option value='m'>Motion</option></select><button type='button' class='btn sm pri' id='seDone'>Done</button><button type='button' class='btn sm' id='seUndo'>Undo point</button>"
@@ -663,13 +664,14 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
         var un = m.querySelector("#seUndo"); if (un) un.addEventListener("click", function () { if (drawing.p.length > 1) drawing.p.pop(); draw() });
         var kk = m.querySelector("#seK"); if (kk) { kk.value = drawing.k; kk.addEventListener("change", function () { drawing.k = kk.value; delete drawing.who; draw(); }) }
       }
-      function pt(ev) { var svg = m.querySelector("#seDia svg"); if (!svg) return null; var r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; var x = (ev.clientX - r.left) / r.width * vb.width, y = (ev.clientY - r.top) / r.height * vb.height; return [Math.round((x / 14 - 24) * 2) / 2, Math.round((21 - y / 14) * 2) / 2] }
+      function VX() { return (spec && spec.vx) || [-24, 24] } function VY() { return (spec && spec.vy) || [-9, 21] }
+      function pt(ev) { var svg = m.querySelector("#seDia svg"); if (!svg) return null; var r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; var x = (ev.clientX - r.left) / r.width * vb.width, y = (ev.clientY - r.top) / r.height * vb.height; return [Math.round((x / 14 + VX()[0]) * 2) / 2, Math.round((VY()[1] - y / 14) * 2) / 2] }
       var drag = null, moved = false;
       m.querySelector("#seDia").addEventListener("pointerdown", function (ev) { if (!spec) return; var g = ev.target.closest(".ltg"), p = pt(ev); if (drawing) { if (p) { drawing.p.push(p); draw() } return }
         if (g) { var i = +g.getAttribute("data-i"); drag = { i: i, from: spec.o[i].slice(0, 2) }; moved = false; sel = i; try { this.setPointerCapture(ev.pointerId) } catch (x) {} } else { sel = -1; draw() } });
       m.querySelector("#seDia").addEventListener("pointermove", function (ev) { if (!drag) return; var p = pt(ev); if (!p) return; moved = true; var o = spec.o[drag.i], dx = p[0] - o[0], dy = p[1] - o[1]; o[0] = p[0]; o[1] = p[1];
         (spec.L || []).forEach(function (l) { if (l.p[0][0] === drag.from[0] && l.p[0][1] === drag.from[1]) l.p.forEach(function (q) { q[0] += dx; q[1] += dy }) }); drag.from = [o[0], o[1]];
-        var g = m.querySelectorAll("#seDia .ltg")[drag.i]; if (g) { var svg = m.querySelector("#seDia svg"); g.querySelector("circle").setAttribute("cx", ((o[0] + 24) * 14).toFixed(1)); g.querySelector("circle").setAttribute("cy", ((21 - o[1]) * 14).toFixed(1)); g.querySelector("text").setAttribute("x", ((o[0] + 24) * 14).toFixed(1)); g.querySelector("text").setAttribute("y", ((21 - o[1]) * 14).toFixed(1)) } });
+        var g = m.querySelectorAll("#seDia .ltg")[drag.i]; if (g) { var svg = m.querySelector("#seDia svg"); var cx = ((o[0] - VX()[0]) * 14).toFixed(1), cy = ((VY()[1] - o[1]) * 14).toFixed(1); g.querySelector("circle").setAttribute("cx", cx); g.querySelector("circle").setAttribute("cy", cy); g.querySelector("text").setAttribute("x", cx); g.querySelector("text").setAttribute("y", cy) } });
       m.querySelector("#seDia").addEventListener("pointerup", function () { if (drag) { drag = null; draw() } });
       m.querySelector("#seForm").addEventListener("change", function () { var k = this.value; if (!k) return; if (spec && !confirm("Start over from " + FORMS[k] + "? Your current diagram is replaced.")) { this.value = ""; return } spec = { o: Lb.FORM[k](), L: [] }; img = ""; sel = -1; this.value = ""; draw() });
       m.querySelector("#seClear").addEventListener("click", function () { spec = null; img = ""; sel = -1; drawing = null; draw() });
@@ -700,6 +702,38 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
     Object.keys(forms).forEach(function (f) { add("form", f, {}) });
     if (!n) { toast("Everything in the playbook is already in Our System"); return }
     sch("/sys", "PATCH", up).then(function () { Object.keys(up).forEach(function (k) { S.sys[k] = up[k] }); queuePub(); drawSys(); toast("Added " + n + " entries. Add what each one is and each position's job.") }, function () { toast("Couldn't save. Try again.") }) }) });
+  // import a file of entries (Our System, library lessons, glossary, our words), e.g. one built from the program's PDFs
+  $("sysImport").addEventListener("change", function () { var f = this.files[0]; this.value = ""; if (!f) return; var fr = new FileReader();
+    fr.onload = function () { var d; try { d = JSON.parse(fr.result) } catch (e) { toast("That file isn't an import file"); return } if (!d || d.type !== "solutions-import") { toast("That file isn't a Solutions import file"); return } importModal(d) }; fr.readAsText(f) });
+  function importModal(d) {
+    var haveS = {}, haveL = {}, haveG = {}; Object.keys(S.sys).forEach(function (k) { haveS[S.sys[k].cat + "|" + (S.sys[k].name || "").toUpperCase()] = 1 });
+    allTopics().forEach(function (t) { haveL[(t.title || "").toUpperCase()] = 1 }); Object.keys(S.gloss).forEach(function (k) { haveG[(S.gloss[k].t || "").toUpperCase()] = 1 });
+    var rows = [], i = 0;
+    function row(kind, label, sub, dup) { rows.push({ kind: kind, i: i }); return "<label><input type='checkbox' data-r='" + (rows.length - 1) + "'" + (dup ? " disabled" : " checked") + "><span><b>" + esc(label) + (dup ? " (already in)" : "") + "</b><small>" + esc(sub || "") + "</small></span></label>" }
+    var h = "";
+    var sys = (d.sys || []).filter(function (e) { return e && e.name && SYSC[e.cat] });
+    SYSORD.forEach(function (c) { var list = sys.filter(function (e) { return e.cat === c }); if (!list.length) return; h += "<div class='muted' style='font:800 13px var(--fb);letter-spacing:.1em;text-transform:uppercase;margin-top:6px'>Our System · " + SYSC[c] + " · " + list.length + "</div>";
+      list.forEach(function (e) { i = sys.indexOf(e); h += row("sys", e.name, e.what, haveS[e.cat + "|" + e.name.toUpperCase()]) }) });
+    var lib = (d.lib || []).filter(function (t) { return t && t.title && t.ch }); if (lib.length) { h += "<div class='muted' style='font:800 13px var(--fb);letter-spacing:.1em;text-transform:uppercase;margin-top:6px'>Library lessons · " + lib.length + "</div>"; lib.forEach(function (t, k) { i = k; h += row("lib", t.title, catName(t.cat) + " · " + t.ch.length + " parts · " + Lb.pool(t).length + " questions", haveL[t.title.toUpperCase()]) }) }
+    var gl = (d.gloss || []).filter(function (g) { return g && g.t }); if (gl.length) { h += "<div class='muted' style='font:800 13px var(--fb);letter-spacing:.1em;text-transform:uppercase;margin-top:6px'>Glossary terms · " + gl.length + "</div>"; gl.forEach(function (g, k) { i = k; h += row("gloss", g.t, g.w, haveG[g.t.toUpperCase()]) }) }
+    var wd = Object.keys(d.words || {}).filter(function (k) { return Lb.WORDS[k] && d.words[k] && d.words[k].d }); if (wd.length) { h += "<div class='muted' style='font:800 13px var(--fb);letter-spacing:.1em;text-transform:uppercase;margin-top:6px'>Our words · " + wd.length + "</div>"; wd.forEach(function (k, n) { i = n; var cur0 = S.words[k] && S.words[k].d; h += row("word", Lb.WORDS[k].d + " → " + d.words[k].d, cur0 ? "You already call it " + cur0 : d.words[k].w || "", !!cur0) }) }
+    modal("<h2>Import" + (d.title ? " · " + esc(d.title) : "") + "</h2><p class='sub'>Check what to add. Nothing you already have is replaced. Everything stays editable after it's in.</p><div class='row'><button type='button' class='btn sm' id='imAll'>Check all</button><button type='button' class='btn sm' id='imNone'>Uncheck all</button></div><div class='pick' style='max-height:58vh'>" + h + "</div><div class='mfoot'><button class='btn' data-x type='button'>Cancel</button><button class='btn pri' id='imGo' type='button'>Import</button></div>", function (m) {
+      m.querySelector("#imAll").addEventListener("click", function () { m.querySelectorAll(".pick input:not([disabled])").forEach(function (x) { x.checked = true }) });
+      m.querySelector("#imNone").addEventListener("click", function () { m.querySelectorAll(".pick input").forEach(function (x) { x.checked = false }) });
+      m.querySelector("#imGo").addEventListener("click", function () {
+        var up = { sys: {}, own: {}, gloss: {}, words: {} }, n = 0;
+        m.querySelectorAll(".pick input:checked").forEach(function (x) { var r = rows[+x.dataset.r]; n++;
+          if (r.kind === "sys") { var e = clone(sys[r.i]); e.id = rid("s"); e.at = Date.now(); e.jobs = e.jobs || {}; up.sys[e.id] = e }
+          if (r.kind === "lib") { var t = clone(lib[r.i]); t.id = rid("my"); t.own = true; t.v = 2; if (!Lb.CATS.some(function (c) { return c.id === t.cat })) t.cat = "off"; up.own[t.id] = t }
+          if (r.kind === "gloss") { var g = gl[r.i]; up.gloss[rid("g")] = { t: g.t, w: g.w || "" } }
+          if (r.kind === "word") { var k = wd[r.i]; up.words[k] = { d: d.words[k].d }; if (d.words[k].w) up.words[k].w = d.words[k].w } });
+        if (!n) { close(); return } this.disabled = true; this.textContent = "Importing…";
+        var jobs = []; if (Object.keys(up.sys).length) jobs.push(sch("/sys", "PATCH", up.sys)); if (Object.keys(up.own).length) jobs.push(sch("/lib/own", "PATCH", up.own)); if (Object.keys(up.gloss).length) jobs.push(sch("/gloss", "PATCH", up.gloss)); if (Object.keys(up.words).length) jobs.push(sch("/words", "PATCH", up.words));
+        Promise.all(jobs).then(function () { Object.keys(up.sys).forEach(function (k) { S.sys[k] = up.sys[k] }); Object.keys(up.own).forEach(function (k) { S.lib.own[k] = up.own[k] }); Object.keys(up.gloss).forEach(function (k) { S.gloss[k] = up.gloss[k] }); Object.keys(up.words).forEach(function (k) { S.words[k] = up.words[k] });
+          queuePub(); close(); drawSys(); toast("Imported " + n + " item" + (n === 1 ? "" : "s")) }, function () { toast("Couldn't import everything. Check the connection and try again.") });
+      });
+    });
+  }
   function pickSys(ui) {
     var ids = Object.keys(S.sys); if (!ids.length) { toast("Add entries on Our System first"); return } var c = cur(), have = {}; (c.units[ui].ls || []).forEach(function (l) { if (l.k === "sys") have[l.id] = 1 });
     modal("<h2>Add from Our System <small>to " + esc(c.units[ui].t) + "</small></h2><div class='pick'>" + SYSORD.map(function (k) { var list = ids.filter(function (i) { return S.sys[i].cat === k }); if (!list.length) return ""; return "<div class='muted' style='font:800 13px var(--fb);letter-spacing:.1em;text-transform:uppercase;margin-top:6px'>" + SYSC[k] + "</div>" + list.map(function (i) { var e = S.sys[i]; return "<label><input type='checkbox' value='" + i + "'" + (have[i] ? " disabled" : "") + "><span><b>" + esc(e.name) + (have[i] ? " (already here)" : "") + "</b><small>" + esc(e.what || "") + "</small></span></label>" }).join("") }).join("") +

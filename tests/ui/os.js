@@ -203,6 +203,20 @@ async function runLesson(P, {wrongFirst=false, exitRight=true}={}){
   const nc=R.getAt('/schools/melissa/off/players/'+rb.pid).code;
   ok(!R.getAt('/pcodes/'+rb.code) && R.getAt('/cprog/melissa/'+nc+'/'+k1), 'Old code stops working; progress moves to the new code');
 
+  // Import entries from a file (built from the program's PDFs)
+  const imp={type:'solutions-import',v:1,title:'Test import',sys:[{cat:'form',name:'GOLD',what:'2x2.',dia:{o:[[-4.2,0,''],[-2.1,0,''],[0,0,'C'],[2.1,0,''],[4.2,0,''],[0,-4,'QB'],[-17,-0.6,'1'],[-11,-1.8,'2'],[19,-1.8,'3'],[27,-0.6,'4']],L:[],vx:[-21,34.5],vy:[-7,3],hm:[[0,'Hash']]},jobs:{WR:'#1 and #4 wide.'}},{cat:'align',name:'1 WR SPLITS',what:'Single WR splits.',jobs:{WR:'Boundary: STD.'}},{cat:'form',name:'TRIPS RT',what:'dup'}],
+    lib:[{cat:'off',title:'Our personnel groupings',obj:'I can name our personnel.',ch:[{h:'Animals',p:'CHEETAH = 10 P',lv:'b',q:{t:'tf',q:'CHEETAH is 10 personnel.',c:true}}],ex:[]}],gloss:[{t:'STD',w:'Split the difference.'}],words:{f2x2:{d:'Gold'}}};
+  fs.writeFileSync(OUT+'imp.json', JSON.stringify(imp));
+  await C.click('#t-sys'); await C.setInputFiles('#sysImport', OUT+'imp.json');
+  ok(await wait(()=>C.isVisible('#imGo')) && (await C.$$('.mbox .pick input[disabled]')).length===1, 'Import shows a checklist and skips what we already have (TRIPS RT)');
+  await C.click('#imGo');
+  ok(await wait(()=>{ const s=Object.values(R.getAt('/schools/melissa/off/sys')||{}); return s.some(e=>e.name==='GOLD'&&e.dia&&e.dia.vx) && s.some(e=>e.cat==='align') && s.filter(e=>e.name==='TRIPS RT').length===1 }), 'Imported entries saved (formation with its field view, a splits entry), no duplicates');
+  ok(await wait(()=>Object.values(R.getAt('/schools/melissa/off/lib/own')||{}).some(t=>t.title==='Our personnel groupings') && Object.values(R.getAt('/schools/melissa/off/gloss')||{}).some(g=>g.t==='STD') && (R.getAt('/schools/melissa/off/words/f2x2')||{}).d==='Gold'), 'Imported library lesson, glossary term and our word saved');
+  ok(/Splits & alignment/.test(await C.textContent('#sysCats')), 'Our System has the Splits & alignment kind');
+  await C.locator('#sysList .item',{hasText:'2x2.'}).locator('[data-se]').click(); await C.waitForSelector('#seDia svg');
+  ok(await C.evaluate(()=>document.querySelector('#seDia svg').getAttribute('viewBox')==='0 0 777 140'), 'Diagram builder keeps the imported field view');
+  await C.click('.mbox [data-x]');
+
   // Learn our system course
   await C.click('#t-sys'); await C.click('#sysCourse'); ok(await wait(async()=>await C.isVisible('#cEdit') && /Formations/.test(await C.inputValue('[data-ut="0"]'))), 'Make a "Learn our system" course builds units by category');
 

@@ -40,7 +40,7 @@
 .lq .ans[disabled] { cursor: default } .lq .ans.wrong[disabled] { opacity: .75 }
 .lq .why.ok { color: #9fe3b1 } .lq .why.no { color: #ffb3ad } .lq .why b { color: inherit }
 .lq .qhint { font-size: 14px; color: var(--muted, #93a1b1) }
-.ltap .ldf { margin: 6px 0 } .ltg { cursor: pointer } .ltg:hover circle, .ltg:focus circle { fill: rgba(110,201,38,.45) } .ltg.right circle { fill: rgba(111,211,138,.6); stroke: #6fd38a; stroke-dasharray: none } .ltg.wrong circle { fill: rgba(255,138,128,.45); stroke: #ff8a80 } .ltg[disabled] { pointer-events: none }
+.ltap .ldf { margin: 6px 0 } .ltg { cursor: pointer } .ltg:hover circle, .ltg:focus circle { fill: #3f9a2a } .ltg.right circle { fill: #2f8f4e; stroke: #6fd38a; stroke-dasharray: none } .ltg.wrong circle { fill: #a33a33; stroke: #ff8a80 } .ltg[disabled] { pointer-events: none }
 .lord { list-style: none; margin: 0 0 8px; padding: 0; counter-reset: o }
 .lord li { display: flex; align-items: center; gap: 6px; padding: 8px 10px; margin: 6px 0; border-radius: 10px; border: 1px solid var(--line, #2a3442); background: var(--panel, #10161e); font-weight: 600; counter-increment: o }
 .lord li::before { content: counter(o); font-weight: 800; color: var(--muted, #93a1b1); width: 18px }

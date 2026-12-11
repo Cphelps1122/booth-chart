@@ -35,6 +35,10 @@ ROLE_OF = {"ol": "OL", "oline": "OL", "center": "OL", "c": "OL", "qb": "QB", "rb
 PROC_W = 960            # frames are shrunk to this width before anything else
 SAMPLE_FPS = float(os.environ.get("TRACK_FPS", "6"))
 MAX_SAMPLES = int(os.environ.get("TRACK_MAX_FRAMES", "90"))   # caps Roboflow calls per clip
+FLOW_W = 640            # every frame of the clip is kept this size (grey) to follow players between model looks
+TILE_SECS = float(os.environ.get("TRACK_TILE_SECS", "2.5"))    # zoomed-tile looks from the snap on (0 = off)
+TILE_MIN = int(os.environ.get("TRACK_TILE_MIN", "20"))          # only frames where the whole-frame look found fewer players
+MAX_TILE_FRAMES = int(os.environ.get("TRACK_MAX_TILE_FRAMES", "16"))   # x4 Roboflow calls each
 OFF = {"center", "qb", "skill", "c", "oline", "ol", "rb", "wr", "te"}
 DEF = {"lb", "db", "defense", "s", "cb", "dl"}
 
@@ -59,6 +63,7 @@ def read_samples(path, a=None, b=None):
     if span and span * rate > MAX_SAMPLES:
         rate = MAX_SAMPLES / span
     frames, times, last_t, i, nxt = [], [], -1.0, 0, a
+    FLOW["g"], FLOW["t"], FLOW["idx"], FLOW["src_w"], FLOW["path"] = [], [], [], None, path
     while len(frames) < MAX_SAMPLES:
         ok, f = cap.read()
         if not ok:
@@ -69,8 +74,14 @@ def read_samples(path, a=None, b=None):
         last_t, i = t, i + 1
         if b is not None and t > b + 1e-3:
             break
+        if t + 1e-3 >= a - 1e-3:
+            FLOW["src_w"] = f.shape[1]
+            g = cv2.cvtColor(cv2.resize(f, (FLOW_W, int(round(f.shape[0] * FLOW_W / f.shape[1]))), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
+            FLOW["g"].append(g)
+            FLOW["t"].append(t)
         if t + 1e-3 < nxt:
             continue
+        FLOW["idx"].append(len(FLOW["g"]) - 1)
         h, w = f.shape[:2]
         if w != PROC_W:
             f = cv2.resize(f, (PROC_W, int(round(h * PROC_W / w))), interpolation=cv2.INTER_AREA)
@@ -133,6 +144,107 @@ def detect_all(frames, times, detect, workers=6):
                 kept.append(d)
         clean.append(kept)
     return clean
+
+
+def detect_tiles(path, times, ks, detect, dets, workers=6):
+    """Zoomed looks: the full-size frame cut into 4 overlapping pieces, each sent to the model on its own.
+    Players are only ~30 px tall on wide film; zoomed in, the model finds the ones it missed (mostly in the pile).
+    New boxes are added to dets[k] where they aren't already there."""
+    if not ks:
+        return 0
+    cap = cv2.VideoCapture(path)
+    jobs = []
+    for k in ks:
+        cap.set(cv2.CAP_PROP_POS_MSEC, times[k] * 1000.0)
+        ok, f = cap.read()
+        if not ok:
+            continue
+        H, W = f.shape[:2]
+        tw, th = int(W * 0.58), int(H * 0.62)
+        for x0 in (0, W - tw):
+            for y0 in (0, H - th):
+                jobs.append((k, x0, y0, W, f[y0:y0 + th, x0:x0 + tw].copy(), H))
+    cap.release()
+    with ThreadPoolExecutor(workers) as ex:
+        res = list(ex.map(lambda j: detect(j[4], times[j[0]]), jobs))
+    added = 0
+    for (k, x0, y0, W, crop, H), preds in zip(jobs, res):
+        sc = PROC_W / float(W)
+        th, tw = crop.shape[:2]
+        for p in preds or []:
+            if str(p.get("class", "")).lower() in NOT_PLAYERS:
+                continue
+            try:                                    # a box cut by the tile's edge (inside the frame) is half a player: the other tile has him whole
+                bx0, bx1 = float(p["x"]) - float(p["width"]) / 2, float(p["x"]) + float(p["width"]) / 2
+                by0, by1 = float(p["y"]) - float(p["height"]) / 2, float(p["y"]) + float(p["height"]) / 2
+            except (KeyError, TypeError, ValueError):
+                continue
+            if (bx0 < 3 and x0 > 0) or (bx1 > tw - 3 and x0 + tw < W) or (by0 < 3 and y0 > 0) or (by1 > th - 3 and y0 + th < H):
+                continue
+            try:
+                d = {"x": (float(p["x"]) + x0) * sc, "y": (float(p["y"]) + y0) * sc, "w": float(p["width"]) * sc, "h": float(p["height"]) * sc,
+                     "c": str(p.get("class", "")).lower(), "p": float(p.get("confidence", 0)), "tile": 1}
+            except (KeyError, TypeError, ValueError):
+                continue
+            # same player as a box we already have (boxes shift a little between looks): keep the one we have
+            if all(_overlap(d, e) < 0.2 and math.hypot(d["x"] - e["x"], (d["y"] + d["h"] / 2) - (e["y"] + e["h"] / 2)) > 0.5 * max(d["h"], e["h"]) for e in dets[k]):
+                dets[k].append(d)
+                added += 1
+    return added
+
+
+# ---------------------------------------------------------------- following players between model looks
+FLOW = {"g": [], "t": [], "idx": [], "src_w": None, "path": None}
+LK = dict(winSize=(13, 13), maxLevel=3, criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 20, 0.03))
+
+
+def flow_boxes(k, boxes):
+    """Where each box (x, y, w, h at kept frame k, PROC_W pixels) is at kept frame k+1, following the player's own
+    pixels through every frame in between (optical flow). None for a box that couldn't be followed."""
+    g, idx = FLOW["g"], FLOW["idx"]
+    if not boxes or k + 1 >= len(idx) or not g:
+        return [None] * len(boxes)
+    s = FLOW_W / float(PROC_W)
+    i0, i1 = idx[k], idx[k + 1]
+    H, W = g[i0].shape[:2]
+    pts, owner = [], []
+    for b, (x, y, w, h) in enumerate(boxes):
+        x0, x1 = int(max(0, (x - w * 0.35) * s)), int(min(W - 1, (x + w * 0.35) * s))
+        y0, y1 = int(max(0, (y - h * 0.45) * s)), int(min(H - 1, (y + h * 0.3) * s))      # body, not the grass at his feet
+        if x1 - x0 < 3 or y1 - y0 < 3:
+            continue
+        c = cv2.goodFeaturesToTrack(g[i0][y0:y1, x0:x1], maxCorners=12, qualityLevel=0.01, minDistance=2)
+        cand = [(px + x0, py + y0) for px, py in c.reshape(-1, 2)] if c is not None else []
+        if len(cand) < 4:                                    # flat jersey: use a small grid instead
+            cand += [(x0 + (x1 - x0) * u, y0 + (y1 - y0) * v) for u in (0.3, 0.7) for v in (0.25, 0.5, 0.75)]
+        pts += cand
+        owner += [b] * len(cand)
+    if not pts:
+        return [None] * len(boxes)
+    P0 = np.float32(pts).reshape(-1, 1, 2)
+    P, ok = P0.copy(), np.ones(len(pts), bool)
+    for i in range(i0, i1):
+        nxt, st, _ = cv2.calcOpticalFlowPyrLK(g[i], g[i + 1], P, None, **LK)
+        ok &= st.reshape(-1).astype(bool)
+        P = nxt
+    back, st, _ = cv2.calcOpticalFlowPyrLK(g[i1], g[i0], P, None, **LK)       # forward-backward check
+    fb = np.linalg.norm(back.reshape(-1, 2) - P0.reshape(-1, 2), axis=1)
+    ok &= st.reshape(-1).astype(bool) & (fb < 1.5 + 0.05 * (i1 - i0))
+    d = (P - P0).reshape(-1, 2)
+    owner = np.array(owner)
+    out = []
+    for b, (x, y, w, h) in enumerate(boxes):
+        m = ok & (owner == b)
+        if m.sum() < 3:
+            out.append(None)
+            continue
+        dx, dy = np.median(d[m], axis=0) / s
+        spread = np.median(np.linalg.norm(d[m] - np.median(d[m], axis=0), axis=1)) / s
+        if spread > 0.35 * h:                                # the points went different ways: he's in a crowd, don't trust it
+            out.append(None)
+            continue
+        out.append((x + float(dx), y + float(dy), w, h))
+    return out
 
 
 def _overlap(a, b):
@@ -394,10 +506,16 @@ def _learn_look(t, a):
     t["a"], t["n_a"] = v / (np.linalg.norm(v) + 1e-9), t["n_a"] + 1
 
 
-def link(frames, times, dets, Hs, model):
+TILES = {"frames": 0, "added": 0}
+MAX_COAST = int(os.environ.get("TRACK_MAX_COAST", "6"))     # kept frames a player can be followed by flow alone (~1 s)
+
+
+def link(frames, times, dets, Hs, model, use_flow=True):
     Gs = [np.linalg.inv(H) for H in Hs]
     hs = [d["h"] * math.sqrt(abs(np.linalg.det(Gs[k][:2, :2]))) for k in range(len(dets)) for d in dets[k]]
     unit = float(np.median(hs)) if hs else 40.0           # a player's height, in reference pixels
+    use_flow = use_flow and os.environ.get("TRACK_FLOW", "1") != "0" and len(FLOW["idx"]) == len(dets) and len(FLOW["g"]) > 0
+    H_img, W_img = frames[0].shape[:2]
     tracks, nid = [], 0
     for k, ds in enumerate(dets):
         pts = []
@@ -407,14 +525,26 @@ def link(frames, times, dets, Hs, model):
             rx, ry = to_ref(Gs[k], fx, fy)
             pts.append({"rx": rx, "ry": ry, "side": side_of(d, col, model), "c": d["c"], "d": d, "a": look(frames[k], d)})
         live = [t for t in tracks if k - t["last"] <= 4]
+        # flow: where each live player's box went since the last kept frame (only for trails seen or followed there)
+        if use_flow and k > 0:
+            fl = [t for t in live if t.get("bk") == k - 1 and t.get("box")]
+            for t, nb in zip(fl, flow_boxes(k - 1, [t["box"] for t in fl])):
+                t["pred"] = nb
         cost = np.full((len(live), len(pts)), 1e6)
         for i, t in enumerate(live):
             gap = k - t["last"]
-            px, py = t["p"][-1][1] + t["vx"] * gap, t["p"][-1][2] + t["vy"] * gap
-            gate = 0.8 + 0.4 * gap              # a sprinter covers about 1/2 a body height per kept frame
+            nb = t.get("pred") if t.get("bk") == k - 1 else None
+            guesses = []
+            if nb is not None:                          # flow knows where he went: trust it, and keep the gate tight
+                fx_, fy_ = to_ref(Gs[k], nb[0], nb[1] + nb[3] / 2)
+                guesses.append((fx_, fy_, 0.55))
+            if nb is None or t.get("nc", 0) > 0:        # no flow, or flow alone has been carrying him: also where he was heading
+                dk, (dx_, dy_) = t.get("dk", t["last"]), t.get("dp", (t["p"][-1][1], t["p"][-1][2]))
+                g2 = k - dk
+                guesses.append((dx_ + t["vx"] * g2, dy_ + t["vy"] * g2, 0.8 + 0.4 * g2))   # a sprinter covers about 1/2 a body height per kept frame
             for j, q in enumerate(pts):
-                dist = math.hypot(q["rx"] - px, q["ry"] - py) / unit
-                if dist > gate:
+                dist = min((math.hypot(q["rx"] - gx, q["ry"] - gy) / unit if math.hypot(q["rx"] - gx, q["ry"] - gy) / unit <= gt else 1e9) for gx, gy, gt in guesses)
+                if dist >= 1e9:
                     continue
                 ts = t["sides"].most_common(1)[0][0]
                 if q["side"] != ts and "x" not in (q["side"], ts) and sum(t["sides"].values()) >= 3:
@@ -423,7 +553,7 @@ def link(frames, times, dets, Hs, model):
                 if app > REID["block"] and (t["n_a"] >= 3 or app > REID["block"] + 0.12):
                     continue                                # looks nothing like him: a different player
                 cost[i, j] = dist + REID["w"] * app
-        used = set()
+        used, matched = set(), set()
         if live and pts:
             r, c = linear_sum_assignment(cost)
             for i, j in zip(r, c):
@@ -438,13 +568,37 @@ def link(frames, times, dets, Hs, model):
                 t["cls"][q["c"]] += 1
                 t["sides"][q["side"]] += 1
                 _learn_look(t, q["a"])
+                d = q["d"]
+                t["box"], t["bk"], t["nc"], t["dk"], t["dp"] = (d["x"], d["y"], d["w"], d["h"]), k, 0, k, (q["rx"], q["ry"])
                 used.add(j)
+                matched.add(id(t))
+        # the model missed him this time: keep him going where flow followed him (a pile, a crossing, a blurry frame)
+        for t in live:
+            if id(t) in matched or t.get("bk") != k - 1 or t.get("nc", 0) >= MAX_COAST:
+                continue
+            nb = t.get("pred")
+            if nb is None or not (0 <= nb[0] < W_img and 0 <= nb[1] + nb[3] / 2 < H_img):
+                continue
+            rx, ry = to_ref(Gs[k], nb[0], nb[1] + nb[3] / 2)
+            t["p"].append([k, rx, ry])
+            t.setdefault("coast", set()).add(k)
+            t["last"], t["box"], t["bk"], t["nc"] = k, nb, k, t.get("nc", 0) + 1
+        for t in live:
+            t.pop("pred", None)
         for j, q in enumerate(pts):
             if j in used:
                 continue
+            d = q["d"]
             tracks.append({"id": nid, "p": [[k, q["rx"], q["ry"]]], "last": k, "vx": 0.0, "vy": 0.0,
-                           "cls": Counter([q["c"]]), "sides": Counter([q["side"]]), "a": q["a"], "n_a": 1 if q["a"] is not None else 0})
+                           "cls": Counter([q["c"]]), "sides": Counter([q["side"]]), "a": q["a"], "n_a": 1 if q["a"] is not None else 0,
+                           "box": (d["x"], d["y"], d["w"], d["h"]), "bk": k, "nc": 0})
             nid += 1
+    for t in tracks:                    # followed by flow at the end but never seen again: not trustworthy, drop that tail
+        cs = t.get("coast") or set()
+        while len(t["p"]) > 1 and t["p"][-1][0] in cs:
+            cs.discard(t["p"][-1][0])
+            t["p"].pop()
+        t["last"] = t["p"][-1][0]
     n = len(dets)
     tracks = stitch(tracks, unit)
     keep = [t for t in tracks if len(t["p"]) >= max(4, int(n * 0.2))]
@@ -501,6 +655,7 @@ def stitch(tracks, unit, max_gap=12):
     for i in sorted(into, key=lambda x: tracks[x]["p"][0][0]):
         a, b = tracks[i], tracks[into[i]]
         b["p"] = a["p"] + b["p"]
+        b["coast"] = (a.get("coast") or set()) | (b.get("coast") or set())
         b["cls"] += a["cls"]
         b["sides"] += a["sides"]
         na, nb = a.get("n_a", 0), b.get("n_a", 0)
@@ -771,22 +926,27 @@ def measure(frames, dets, Hs, times, tracks, k_pre, k_snap):
             t["p"], t["f"], t["cut"] = t["p"][lo:hi], t["f"][lo:hi], True
     for t in tracks:
         ks = [q[0] for q in t["p"]]
+        tt = [times[k] for k in ks]
         mph = []
+        # speed = the straight-line fit of his field position over ~0.7 s around each point (not point-to-point,
+        # which turns every wobble of a foot box into speed). Needs 4+ points spread over 0.4 s+ with no big hole.
         for i in range(len(ks)):
-            a, b = max(0, i - 2), min(len(ks) - 1, i + 2)
-            dt = times[ks[b]] - times[ks[a]]
-            if b - a < 2 or dt <= 0 or ks[b] - ks[a] > (b - a) + 2:
+            w = [j for j in range(len(ks)) if abs(tt[j] - tt[i]) <= 0.35]
+            if len(w) < 4 or tt[w[-1]] - tt[w[0]] < 0.4 or max(np.diff([tt[j] for j in w])) > 0.4:
                 mph.append(None)
                 continue
-            d = math.hypot(t["f"][b][0] - t["f"][a][0], t["f"][b][1] - t["f"][a][1])
-            v = d / dt * MPH
-            mph.append(round(v, 1) if v <= 24 else None)    # faster than any high schooler: a tracking glitch
+            T_ = np.array([tt[j] for j in w]) - tt[i]
+            vx = np.polyfit(T_, [t["f"][j][0] for j in w], 1)[0]
+            vy = np.polyfit(T_, [t["f"][j][1] for j in w], 1)[0]
+            v = math.hypot(vx, vy) * MPH
+            mph.append(round(v, 1) if v <= 23 else None)    # faster than any high schooler: a tracking glitch
         t["mph"] = mph
         after = [i for i, k in enumerate(ks) if k >= k0]
         dep = [sgn * t["f"][i][0] - los for i in after]
-        sp = [mph[i] for i in after if mph[i] is not None]
+        # top speed = the best he held for 3 points in a row (one spiky reading isn't a top speed)
+        held = [min(mph[i - 1], mph[i], mph[i + 1]) for i in after if 0 < i < len(mph) - 1 and None not in (mph[i - 1], mph[i], mph[i + 1])]
         t["deep"] = round(max(dep), 1) if dep else None
-        t["top"] = round(max(sp), 1) if sp else None
+        t["top"] = round(max(held), 1) if held else None
     return {"ok": True, "F": [round(float(x), 7) for x in F.flatten()[:8]], "dir": sgn, "los": round(float(los), 2),
             "dx": [round(float(x), 2) for x in cx], "dy": [round(float(x), 2) for x in cy],
             "hashFits": HASH["used"], "paintOverruled": HASH.get("overruled", 0), "drift": round(float(max(np.max(np.abs(cx)), np.max(np.abs(cy)))), 2), "driftChecks": checks, "lines": fit.get("lines"), "tick": fit.get("tick"), "rms": fit.get("rms"), "fromHash": bool(fit.get("fromHash")), "hashYards": round(fieldmod.HASH_YARDS, 2)}
@@ -797,6 +957,7 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
     t0 = time.time()
     FIELD.clear()
     REID["rejoined"] = 0
+    TILES["frames"], TILES["added"] = 0, 0
     HASH["detect"], HASH["used"], HASH["overruled"] = hash_detect, 0, 0
     frames, times = read_samples(path, a, b)
     dets = detect_all(frames, times, detect)
@@ -810,6 +971,24 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
             k_snap = None
     upto = k_snap if k_snap else max(2, n // 4)
     model = side_model(frames, dets, upto, jerseys)
+    tiled = 0
+    if TILE_SECS > 0 and hasattr(detect, "__call__"):
+        try:                                        # zoomed looks where the whole-frame look came up short, from the snap on
+            ks0 = k_snap
+            if ks0 is None:
+                t0_, u0_ = link(frames, times, dets, Hs, model, use_flow=False)
+                ks0 = find_snap(t0_, times, u0_)
+            rate = 1.0 / max(1e-3, float(np.median(np.diff(times)))) if n > 1 else SAMPLE_FPS
+            span = range(max(0, (ks0 if ks0 is not None else 0) - 1), min(n, (ks0 if ks0 is not None else 0) + int(TILE_SECS * rate) + 1))
+            if ks0 is None:                         # no snap found: the frames where the model saw the fewest players
+                span = sorted(range(n), key=lambda k: len(dets[k]))[:MAX_TILE_FRAMES]
+            ks = [k for k in span if sum(1 for d in dets[k] if d["c"] not in NOT_PLAYERS) < TILE_MIN][:MAX_TILE_FRAMES]
+            tiled = detect_tiles(path, times, ks, detect, dets)
+            TILES["frames"], TILES["added"] = len(ks), tiled
+        except KeyProblem:
+            raise
+        except Exception:                           # zoomed looks are a bonus: never lose the clip over them
+            pass
     tracks, unit = link(frames, times, dets, Hs, model)
     if k_snap is None:
         k_snap = find_snap(tracks, times, unit)
@@ -889,7 +1068,8 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
         "snap": times[k_snap] if k_snap is not None else None, "snapK": k_snap, "snapFrom": "clip" if snap not in (None, "") else ("motion" if k_snap is not None else None),
         "preK": k_pre, "preDets": [[round(d["x"], 1), round(d["y"], 1), round(d["w"], 1), round(d["h"], 1), d["c"], round(d["p"], 2)] for d in dets[k_pre]],
         "pre": pre, "oline": line, "tracks": out_tracks, "field": fld, "unit": round(unit, 1), "camFails": fails,
-        "calls": len(frames), "secs": round(time.time() - t0, 1), "teamColors": model is not None, "teamFrom": MODE.get("team_from"), "reid": REID.get("rejoined", 0),
+        "calls": len(frames) + 4 * TILES["frames"], "secs": round(time.time() - t0, 1), "teamColors": model is not None, "teamFrom": MODE.get("team_from"), "reid": REID.get("rejoined", 0),
+        "tileFrames": TILES["frames"], "tileAdded": TILES["added"], "followed": sum(len(t.get("coast") or ()) for t in tracks),
     }
     try:
         out["card"] = cardmod.make(frames, out)     # top-down field picture for the play card

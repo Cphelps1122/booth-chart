@@ -508,6 +508,7 @@ def _learn_look(t, a):
 
 
 TILES = {"frames": 0, "added": 0}
+NUMBERS = {"named": 0}
 MAX_COAST = int(os.environ.get("TRACK_MAX_COAST", "6"))     # kept frames a player can be followed by flow alone (~1 s)
 
 
@@ -955,6 +956,15 @@ def measure(frames, dets, Hs, times, tracks, k_pre, k_snap):
             vy = np.polyfit(T_, [t["f"][j][1] for j in w], 1)[0]
             v = math.hypot(vx, vy) * MPH
             mph.append(round(v, 1) if v <= 23 else None)    # faster than any high schooler: a tracking glitch
+        # a jump in speed no player can make (more than ~20 mph per second) is a trail hopping between players: drop it
+        for i in range(1, len(mph)):
+            j = i - 1
+            while j >= 0 and mph[j] is None:
+                j -= 1
+            if j >= 0 and mph[i] is not None:
+                dt_ = tt[i] - tt[j]
+                if dt_ > 0 and abs(mph[i] - mph[j]) / dt_ > 20:
+                    mph[i] = None
         t["mph"] = mph
         after = [i for i, k in enumerate(ks) if k >= k0]
         dep = [sgn * t["f"][i][0] - los for i in after]
@@ -973,6 +983,7 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
     FIELD.clear()
     REID["rejoined"] = 0
     TILES["frames"], TILES["added"] = 0, 0
+    NUMBERS["named"] = 0
     HASH["detect"], HASH["used"], HASH["overruled"] = hash_detect, 0, 0
     frames, times = read_samples(path, a, b)
     dets = detect_all(frames, times, detect)
@@ -1011,8 +1022,8 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
     catch_k, catch_how = None, None
     if tight:                                       # Tight angle: who has the ball after the throw
         try:
-            k_from = (k_snap or 0) + 3              # before that the Tight camera is on the quarterback
-            sub = list(range(k_from, n))
+            k_from = (k_snap or 0)
+            sub = list(range(0, n))
             on_field = None
             for kf in [k_pre, max(0, k_pre - 2), min(n - 1, k_pre + 3), n // 2]:
                 fr_, _ = fieldmod.fit(frames[kf], dets[kf])
@@ -1022,10 +1033,11 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
                         v = FF @ np.array([rx, ry, 1.0])
                         return -21.5 <= v[1] / v[2] <= 34.8
                     break
-            picks, catch_k = anglesmod.carrier(path, tight, [times[k] for k in sub], detect, [Hs[k] for k in sub], tight_offset, on_field=on_field)
+            picks, catch_k = anglesmod.carrier(path, tight, [times[k] for k in sub], detect, [Hs[k] for k in sub], tight_offset, on_field=on_field, wide_dets=[dets[k] for k in sub], start=k_from)
             picks = {sub[i]: v for i, v in picks.items()}
             catch_k = sub[catch_k] if catch_k is not None else None
             c = anglesmod.attach(tracks, picks, catch_k, unit, n, k_snap, dets, Hs)
+            NUMBERS["named"] = anglesmod.numbers(tracks, sub, unit)
             catch_how = None if c is None else ("matched" if not c.get("fromTight") or len(c["fromTight"]) < len(c["p"]) else "tight only")
         except KeyProblem:
             raise
@@ -1111,6 +1123,8 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
             o["mph"], o["deep"], o["top"] = t["mph"], t["deep"], t["top"]
         if t.get("catcher"):
             o["catcher"] = True
+        if t.get("num"):
+            o["num"] = t["num"]
         if t.get("fromTight"):
             o["fromTight"] = sorted(t["fromTight"])
         for x in ("role", "route", "cover", "sepSnap", "dpos", "reid"):
@@ -1125,7 +1139,7 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
         "preK": k_pre, "preDets": [[round(d["x"], 1), round(d["y"], 1), round(d["w"], 1), round(d["h"], 1), d["c"], round(d["p"], 2)] for d in dets[k_pre]],
         "pre": pre, "oline": line, "tracks": out_tracks, "field": fld, "unit": round(unit, 1), "camFails": fails,
         "calls": len(frames) + 4 * TILES["frames"], "secs": round(time.time() - t0, 1), "teamColors": model is not None, "teamFrom": MODE.get("team_from"), "reid": REID.get("rejoined", 0),
-        "catchK": catch_k, "catcherFrom": catch_how, "tileFrames": TILES["frames"], "tileAdded": TILES["added"], "followed": sum(len(t.get("coast") or ()) for t in tracks),
+        "catchK": catch_k, "numbered": NUMBERS["named"], "catcherFrom": catch_how, "tileFrames": TILES["frames"], "tileAdded": TILES["added"], "followed": sum(len(t.get("coast") or ()) for t in tracks),
     }
     try:
         out["card"] = cardmod.make(frames, out)     # top-down field picture for the play card

@@ -17,6 +17,45 @@ import numpy as np
 
 PROC_W = 960
 _SIFT = None
+_OCR = {"r": None, "tried": False}
+
+
+def _reader():
+    """Free text reader for jersey numbers (EasyOCR). None if it isn't installed: numbers are then skipped."""
+    if not _OCR["tried"]:
+        _OCR["tried"] = True
+        try:
+            import easyocr
+            _OCR["r"] = easyocr.Reader(["en"], gpu=False, verbose=False)
+        except Exception:
+            _OCR["r"] = None
+    return _OCR["r"]
+
+
+def read_number(full, d, sc):
+    """Jersey number on one player (box d in PROC_W pixels, full = the full-size Tight frame, sc = full/PROC_W).
+    Returns (number string, confidence) or None. Dark numbers on white jerseys and light numbers on dark ones
+    are both tried."""
+    R = _reader()
+    if R is None or d["h"] * sc < 110:                  # too small to read
+        return None
+    x0, x1 = int((d["x"] - d["w"] * 0.5) * sc), int((d["x"] + d["w"] * 0.5) * sc)
+    y0, y1 = int((d["y"] - d["h"] * 0.4) * sc), int((d["y"] + d["h"] * 0.05) * sc)
+    c = full[max(0, y0):max(0, y1), max(0, x0):max(0, x1)]
+    if c.size == 0 or c.shape[0] < 20 or c.shape[1] < 10:
+        return None
+    big = cv2.resize(c, None, fx=96.0 / c.shape[0], fy=96.0 / c.shape[0], interpolation=cv2.INTER_CUBIC)
+    g = cv2.cvtColor(big, cv2.COLOR_BGR2GRAY)
+    best = None
+    for im in (g, 255 - g):
+        try:
+            for _, txt, p in R.recognize(im, allowlist="0123456789", detail=1):
+                txt = txt.strip()
+                if 1 <= len(txt) <= 2 and not (len(txt) == 2 and txt[0] == "0") and (best is None or p > best[1]):
+                    best = (txt, float(p))
+        except Exception:
+            return None
+    return best if best and best[1] >= 0.5 else None
 
 
 def _sift():
@@ -69,6 +108,15 @@ def tight_to_wide(tight, wide, boxes=()):
     return H, n
 
 
+def _torso(img, d):
+    h, w = img.shape[:2]
+    x0, x1 = int(max(0, d["x"] - d["w"] * 0.25)), int(min(w, d["x"] + d["w"] * 0.25))
+    y0, y1 = int(max(0, d["y"] - d["h"] * 0.35)), int(min(h, d["y"] - d["h"] * 0.02))
+    if x1 - x0 < 2 or y1 - y0 < 2:
+        return None
+    return np.median(cv2.cvtColor(img[y0:y1, x0:x1], cv2.COLOR_BGR2LAB).reshape(-1, 3), axis=0)
+
+
 def _players(preds):
     out, balls = [], []
     for p in preds or []:
@@ -84,7 +132,7 @@ def _players(preds):
     return out, balls
 
 
-def carrier(path_wide, path_tight, times, detect, Hs, offset=0.0, log=None, on_field=None):
+def carrier(path_wide, path_tight, times, detect, Hs, offset=0.0, log=None, on_field=None, wide_dets=None, start=0, numbers=True):
     """The ball carrier on the Tight angle, placed in the Wide trails' reference picture, for each kept frame.
     Returns {i: (rx, ry, how)} (i = index into times) and the catch index.
 
@@ -93,6 +141,7 @@ def carrier(path_wide, path_tight, times, detect, Hs, offset=0.0, log=None, on_f
     settles, the ball has been caught, and from then on the player the camera keeps in the middle is the carrier.
     A football box only counts when the model is very sure of it."""
     cw, ct = cv2.VideoCapture(path_wide), cv2.VideoCapture(path_tight)
+    cf = cv2.VideoCapture(path_tight) if numbers and _reader() is not None else None
     rows = []
     lastH = None
     for i, t in enumerate(times):
@@ -108,10 +157,26 @@ def carrier(path_wide, path_tight, times, detect, Hs, offset=0.0, log=None, on_f
         else:
             lastH = H
         h, w = tf.shape[:2]
+        if wide_dets is not None and i < len(wide_dets) and pl and wide_dets[i]:
+            # fine-tune: while the camera swings the paint match can be a couple of yards off; the same players
+            # are on both pictures, so slide the match until the Tight players sit on the Wide players' feet
+            m = cv2.perspectiveTransform(np.float32([[[d["x"], d["y"] + d["h"] / 2]] for d in pl]), H).reshape(-1, 2)
+            wf_ = np.float32([[d["x"], d["y"] + d["h"] / 2] for d in wide_dets[i]])
+            for rad in (110, 45, 25):                   # coarse to fine
+                off = []
+                for p in m:
+                    dd = np.linalg.norm(wf_ - p, axis=1)
+                    j = int(np.argmin(dd))
+                    if dd[j] < rad:
+                        off.append(wf_[j] - p)
+                if len(off) >= 2:
+                    dx, dy = np.median(off, axis=0)
+                    H = np.array([[1, 0, dx], [0, 1, dy], [0, 0, 1]]) @ H
+                    m = m + [dx, dy]
         G = np.linalg.inv(Hs[i])
         to_ref = lambda x, y: (lambda v: (float(v[0] / v[2]), float(v[1] / v[2])))(G @ np.append(cv2.perspectiveTransform(np.float32([[[x, y]]]), H)[0, 0], 1.0))
         center = cv2.perspectiveTransform(np.float32([[[w / 2, h / 2]]]), H)[0, 0]
-        allp = [(d["x"], d["y"] + d["h"] / 2, d["h"]) + to_ref(d["x"], d["y"] + d["h"] / 2) for d in pl]
+        allp = [(d["x"], d["y"] + d["h"] / 2, d["h"]) + to_ref(d["x"], d["y"] + d["h"] / 2) + (_torso(tf, d),) for d in pl]
         who, how = None, None
         sure = [b for b in balls if b["p"] >= 0.6]
         if sure:
@@ -123,30 +188,102 @@ def carrier(path_wide, path_tight, times, detect, Hs, offset=0.0, log=None, on_f
             c = min(pl, key=lambda d: math.hypot(d["x"] - w / 2, d["y"] - h / 2))
             if math.hypot(c["x"] - w / 2, c["y"] - h / 2) < 0.3 * w:
                 who, how = c, "center"
-        rows.append({"i": i, "t": t, "c": center, "who": to_ref(who["x"], who["y"] + who["h"] / 2) if who else None, "how": how, "all": allp})
+        nums = []
+        if cf is not None and i % 2 == 0:               # jersey numbers from the full-size Tight frame, every other look
+            cf.set(cv2.CAP_PROP_POS_MSEC, max(0.0, t + offset) * 1000.0)
+            ok_, full = cf.read()
+            if ok_:
+                sc = full.shape[1] / float(w)
+                for d in pl:
+                    r_ = read_number(full, d, sc)
+                    if r_:
+                        nums.append(to_ref(d["x"], d["y"] + d["h"] / 2) + r_)
+        rows.append({"i": i, "t": t, "c": center, "who": to_ref(who["x"], who["y"] + who["h"] / 2) if who else None, "how": how, "all": allp, "nums": nums})
     cw.release()
     ct.release()
+    if cf is not None:
+        cf.release()
+    NUMS.clear()
+    NUMS.extend((r["i"],) + q for r in rows for q in r["nums"])
+    rows = [r for r in rows if r["i"] >= start]           # before that the Tight camera is on the quarterback
     if len(rows) < 4:
         return {}, None
     # camera swing speed: how fast the Tight picture's middle moves across the Wide picture (Wide pixels a second)
     sp = [0.0] + [math.hypot(*(rows[j]["c"] - rows[j - 1]["c"])) / max(1e-3, rows[j]["t"] - rows[j - 1]["t"]) for j in range(1, len(rows))]
     sm = [float(np.median(sp[max(0, j - 1):j + 2])) for j in range(len(sp))]
-    peak = int(np.argmax(sm))
-    catch = None
-    if sm[peak] > 120:                                  # a real swing (the ball in the air)
-        for j in range(peak + 1, len(rows)):
-            if sm[j] < 0.4 * sm[peak]:
-                catch = rows[j]["i"]
-                break
+    # the ball in the air is the camera's longest swing: split the play into stretches where the camera is moving
+    # and take the one that covers the most ground (a quarterback's drop or the camera after the whistle is short)
+    catch, peak = None, None
+    segs, cur = [], None
+    for j in range(len(sm)):
+        if sm[j] > 60:
+            cur = [j, j] if cur is None else [cur[0], j]
+        elif cur is not None:
+            segs.append(cur)
+            cur = None
+    if cur is not None:
+        segs.append(cur)
+    if segs:
+        travel = lambda g: sum(sp[j] * (rows[j]["t"] - rows[j - 1]["t"]) for j in range(max(1, g[0]), g[1] + 1))
+        g = max(segs, key=travel)
+        if travel(g) > 60:
+            peak = max(range(g[0], g[1] + 1), key=lambda j: sm[j])
+            catch = rows[min(len(rows) - 1, g[1] + 1)]["i"]
+    peak = peak if peak is not None else int(np.argmax(sm))
     if on_field is not None:                            # people on the sideline / bench never carry the ball
         for r in rows:
             r["all"] = [q for q in r["all"] if on_field(q[3], q[4])]
-    picks = followed(rows, catch)
+    # the offense: at the snap the Tight camera is on the quarterback and his line, so the jerseys in the middle of
+    # its picture are the offense's. Only players in that color can be the ball carrier.
+    snap_rows = rows[:3]
+    mid = []
+    for r in snap_rows:
+        for q in r["all"]:
+            if q[5] is not None:
+                mid.append((q, r))
+    off_col = None
+    if mid:
+        h_ = 540.0
+        near = sorted(mid, key=lambda qr: math.hypot(qr[0][0] - 480, qr[0][1] - h_ / 2))[:6]
+        off_col = np.median([qr[0][5] for qr in near], axis=0)
+    if off_col is not None:
+        for r in rows:
+            r["all"] = [q for q in r["all"] if q[5] is None or np.linalg.norm(q[5] - off_col) < 28]
+    late = [r for r in rows if r["i"] >= start + 6]          # receivers are out on their routes 1.5 s after the snap
+    picks = followed(late if len(late) >= 4 else rows, None)
+    if picks:
+        catch = min(picks)
     if not picks:
         picks = {r["i"]: (r["who"][0], r["who"][1], r["how"]) for r in rows if r["who"] is not None}
     if log:
         log("tight angle: %d frames lined up, swing peak %.0f px/s, catch at %s" % (len(rows), sm[peak], catch))
     return picks, catch
+
+
+NUMS = []      # (i, rx, ry, number, confidence) read on the Tight angle, for numbers()
+
+
+def numbers(tracks, idx, unit):
+    """Jersey number for each Wide trail: every number read near the trail's spot at that moment is a vote.
+    A number needs 2+ reads and most of the trail's votes. Sets t["num"]."""
+    votes = {}
+    for i, rx, ry, txt, p in NUMS:
+        k = idx[i] if idx is not None else i
+        for t in tracks:
+            at = next((q for q in t["p"] if q[0] == k), None)
+            if at and math.hypot(at[1] - rx, at[2] - ry) < 0.7 * unit:
+                votes.setdefault(id(t), {}).setdefault(txt, []).append(p)
+    named = 0
+    for t in tracks:
+        v = votes.get(id(t))
+        if not v:
+            continue
+        txt, ps = max(v.items(), key=lambda kv: sum(kv[1]))
+        tot = sum(sum(x) for x in v.values())
+        if len(ps) >= 2 and sum(ps) >= 0.6 * tot:
+            t["num"] = txt
+            named += 1
+    return named
 
 
 def followed(rows, catch, unit_px=None):
@@ -164,8 +301,9 @@ def followed(rows, catch, unit_px=None):
         if live and P:
             C = np.full((len(live), len(P)), 1e6)
             for a_, t in enumerate(live):
-                _, ix, iy, ih, rx, ry = t["pts"][-1]
-                for b_, (x, y, h, qx, qy) in enumerate(P):
+                _, ix, iy, ih = t["pts"][-1][:4]
+                for b_, q in enumerate(P):
+                    x, y = q[0], q[1]
                     d = math.hypot(x - ix, y - iy) / max(ih, 1.0)        # in the Tight picture, in body heights
                     if d < 1.5:
                         C[a_, b_] = d

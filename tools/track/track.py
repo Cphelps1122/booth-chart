@@ -24,6 +24,7 @@ import numpy as np
 import requests
 from scipy.optimize import linear_sum_assignment
 
+import angles as anglesmod
 import field as fieldmod
 import presnap as presnapmod
 import oline as olinemod
@@ -884,7 +885,9 @@ def measure(frames, dets, Hs, times, tracks, k_pre, k_snap):
     off, de = teams()
     if len(off) < 2 or len(de) < 3:
         return {"ok": False, "why": "couldn't see both teams before the snap"}
-    if MODE["unsup"]:           # the offense puts 7 on the line and nobody deep; the defense has deep safeties
+    if MODE.get("teams_from_catch"):        # the catcher is on offense: his jersey color settles which team is which
+        pass
+    elif MODE["unsup"]:           # the offense puts 7 on the line and nobody deep; the defense has deep safeties
         s = 1.0 if np.median([f[0] for f in de]) > np.median([f[0] for f in off]) else -1.0
         mid = (np.percentile([s * f[0] for f in off], 85) + np.percentile([s * f[0] for f in de], 15)) / 2
         score = lambda dist: sum(1 for v in dist if v <= 2.0) - 2 * sum(1 for v in dist if v >= 7.5)
@@ -893,6 +896,16 @@ def measure(frames, dets, Hs, times, tracks, k_pre, k_snap):
                 t["side"] = {"o": "d", "d": "o"}.get(t["side"], t["side"])
             off, de = teams()
     sgn = 1.0 if np.mean([f[0] for f in de]) > np.mean([f[0] for f in off]) else -1.0
+    if k_snap is not None and k_snap <= 3:
+        # the clip starts at the snap: there's no lined-up look to tell which way the offense is going, but in the
+        # first 1.5 s receivers and defensive backs both head downfield, so the crowd's drift shows the way
+        mv = []
+        for t in tracks:
+            a = {q[0]: f for q, f in zip(t["p"], t["f"])}
+            if k_snap in a and k_snap + 9 in a:
+                mv.append(a[k_snap + 9][0] - a[k_snap][0])
+        if len(mv) >= 5 and abs(float(np.mean(mv))) > 0.8:
+            sgn = 1.0 if np.mean(mv) > 0 else -1.0
     if MODE["player_only"]:
         los0 = (np.percentile([sgn * f[0] for f in off], 85) + np.percentile([sgn * f[0] for f in de], 15)) / 2
         for t in tracks:                            # before the snap everyone is on his own side of the ball
@@ -914,6 +927,8 @@ def measure(frames, dets, Hs, times, tracks, k_pre, k_snap):
         los = (np.percentile([sgn * f[0] for f in off], 85) + np.percentile([sgn * f[0] for f in de], 15)) / 2
     k0 = k_snap if k_snap is not None else 0
     for t in tracks:                                # a jump no player could make means the trail hopped to someone else: cut it there
+        if t.get("catcher"):                        # the carrier's path was already checked against both angles
+            continue
         ks, f = [q[0] for q in t["p"]], t["f"]
         i0 = min(range(len(ks)), key=lambda i: abs(ks[i] - (k_snap if k_snap is not None else k_pre)))
 
@@ -953,7 +968,7 @@ def measure(frames, dets, Hs, times, tracks, k_pre, k_snap):
 
 
 # ---------------------------------------------------------------- one clip
-def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_detect=None, jerseys=None):
+def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_detect=None, jerseys=None, tight=None, tight_offset=0.0):
     t0 = time.time()
     FIELD.clear()
     REID["rejoined"] = 0
@@ -993,6 +1008,29 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
     if k_snap is None:
         k_snap = find_snap(tracks, times, unit)
     k_pre = max(0, (k_snap or 1) - 1)
+    catch_k, catch_how = None, None
+    if tight:                                       # Tight angle: who has the ball after the throw
+        try:
+            k_from = (k_snap or 0) + 3              # before that the Tight camera is on the quarterback
+            sub = list(range(k_from, n))
+            on_field = None
+            for kf in [k_pre, max(0, k_pre - 2), min(n - 1, k_pre + 3), n // 2]:
+                fr_, _ = fieldmod.fit(frames[kf], dets[kf])
+                if fr_:
+                    FF = fr_["F"] @ Hs[kf]
+                    def on_field(rx, ry, FF=FF):        # inside the sidelines, with a yard to spare
+                        v = FF @ np.array([rx, ry, 1.0])
+                        return -21.5 <= v[1] / v[2] <= 34.8
+                    break
+            picks, catch_k = anglesmod.carrier(path, tight, [times[k] for k in sub], detect, [Hs[k] for k in sub], tight_offset, on_field=on_field)
+            picks = {sub[i]: v for i, v in picks.items()}
+            catch_k = sub[catch_k] if catch_k is not None else None
+            c = anglesmod.attach(tracks, picks, catch_k, unit, n, k_snap, dets, Hs)
+            catch_how = None if c is None else ("matched" if not c.get("fromTight") or len(c["fromTight"]) < len(c["p"]) else "tight only")
+        except KeyProblem:
+            raise
+        except Exception:                           # the second angle is a bonus: never lose the clip over it
+            catch_k, catch_how = None, None
     pre = presnap_read(dets[k_pre]) or {}
     info = None
     if presnap_detect is not None:
@@ -1032,13 +1070,27 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
     if info:
         pre.update({x: info[x] for x in ("view", "splits", "personnel", "box", "deep", "shell", "fixed")})
     if (MODE["player_only"] and sum(1 for t in tracks if t["p"][0][0] <= k_pre + 1) >= 12) or info and sum(1 for t in tracks if t.get("role")) >= 6:     # good read: role-less trails starting after the snap are pieces
-        tracks = [t for t in tracks if t["p"][0][0] <= k_pre + 1]
+        tracks = [t for t in tracks if t["p"][0][0] <= k_pre + 1 or t.get("catcher")]
     for t in tracks:
         t["p"] = smooth(t["p"])
+    MODE["teams_from_catch"] = False
+    cat = [t for t in tracks if t.get("catcher")]
+    if cat and (MODE["unsup"] or MODE["player_only"]):
+        c0 = cat[0]
+        seen_wide = len(c0.get("fromTight") or ()) < len(c0["p"])       # his own Wide trail says which jersey he wears
+        if seen_wide and c0["sides"].most_common(1)[0][0] == "d":
+            swap = {"o": "d", "d": "o"}
+            for t in tracks:                        # his jersey color was filed as the defense: swap the teams
+                t["side"] = swap.get(t["side"], t["side"])
+                t["sides"] = Counter({swap.get(kk, kk): v for kk, v in t["sides"].items()})
+        MODE["teams_from_catch"] = seen_wide
     fld = measure(frames, dets, Hs, times, tracks, k_pre, k_snap)
+    for t in tracks:                    # the ball carrier after a catch is on offense, whatever his trail's colors said
+        if t.get("catcher"):
+            t["side"] = "o"
     if fld.get("ok"):
         k0 = k_snap if k_snap is not None else k_pre
-        tracks = [t for t in tracks if -21.5 <= float(np.median([f[1] for f in t["f"]])) <= 34.8]     # on the field only
+        tracks = [t for t in tracks if t.get("catcher") or -21.5 <= float(np.median([f[1] for f in t["f"]])) <= 34.8]     # on the field only
         tracks = presnapmod.tidy(tracks, k0)
         pre.update(presnapmod.formation(tracks, k0, fld["dir"], fld["los"]))
         presnapmod.cover(tracks, k0)
@@ -1057,6 +1109,10 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
         if fld.get("ok"):
             o["f"] = [[round(f[0], 2), round(f[1], 2)] for f in t["f"]]
             o["mph"], o["deep"], o["top"] = t["mph"], t["deep"], t["top"]
+        if t.get("catcher"):
+            o["catcher"] = True
+        if t.get("fromTight"):
+            o["fromTight"] = sorted(t["fromTight"])
         for x in ("role", "route", "cover", "sepSnap", "dpos", "reid"):
             if x in t:
                 o[x] = t[x]
@@ -1069,7 +1125,7 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
         "preK": k_pre, "preDets": [[round(d["x"], 1), round(d["y"], 1), round(d["w"], 1), round(d["h"], 1), d["c"], round(d["p"], 2)] for d in dets[k_pre]],
         "pre": pre, "oline": line, "tracks": out_tracks, "field": fld, "unit": round(unit, 1), "camFails": fails,
         "calls": len(frames) + 4 * TILES["frames"], "secs": round(time.time() - t0, 1), "teamColors": model is not None, "teamFrom": MODE.get("team_from"), "reid": REID.get("rejoined", 0),
-        "tileFrames": TILES["frames"], "tileAdded": TILES["added"], "followed": sum(len(t.get("coast") or ()) for t in tracks),
+        "catchK": catch_k, "catcherFrom": catch_how, "tileFrames": TILES["frames"], "tileAdded": TILES["added"], "followed": sum(len(t.get("coast") or ()) for t in tracks),
     }
     try:
         out["card"] = cardmod.make(frames, out)     # top-down field picture for the play card

@@ -292,7 +292,7 @@ def tidy(tracks, k):
             fa = {q[0]: f for q, f in zip(a["p"], a["f"])}
             d = [math.hypot(fa[q[0]][0] - f[0], fa[q[0]][1] - f[1]) for q, f in zip(b["p"], b["f"]) if q[0] in fa]
             if len(d) >= 4 and statistics.median(d) < 1.0:
-                gone.add(i if (bool(a.get("role")), len(a["p"])) < (bool(b.get("role")), len(b["p"])) else j)
+                gone.add(i if (bool(a.get("catcher")), bool(a.get("role")), len(a["p"])) < (bool(b.get("catcher")), bool(b.get("role")), len(b["p"])) else j)
     tracks = [t for i, t in enumerate(tracks) if i not in gone]
     out = []
     for roles, most in LIMITS:

@@ -377,7 +377,7 @@ def side_of(det, col, model):
 # picture pick his old trail back up instead of starting a new one.
 REID = {
     "w": float(os.environ.get("REID_WEIGHT", "0.8")),    # how much looks count next to distance in each step
-    "block": 0.62,          # looks this different: never the same player, however close
+    "block": float(os.environ.get("REID_BLOCK", "0.62")),          # looks this different: never the same player, however close
     "join": 0.30,           # looks this alike: allowed to rejoin after a long gap
     "long_gap": int(os.environ.get("REID_MAX_GAP", "30")),     # kept frames (~5 s at 6 a second)
 }

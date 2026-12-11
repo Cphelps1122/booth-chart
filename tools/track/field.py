@@ -79,7 +79,7 @@ def _dist_to_line(p, L):
     return abs((p[0] - x0) * vy - (p[1] - y0) * vx)
 
 
-def hash_rows(wm, lines, players=()):
+def hash_rows(wm, lines, players=(), top=2):
     """The two rows of short hash ticks between the yard lines, as lines: [(vx, vy, x0, y0), ...] far first."""
     H, W = wm.shape
     m = wm.copy()
@@ -126,7 +126,7 @@ def hash_rows(wm, lines, players=()):
         if r["span"] > W * 0.25 and crossed >= 2:
             good.append(r)
     good.sort(key=lambda r: -r["n"])
-    good = good[:2]
+    good = good[:top]
     good.sort(key=lambda r: r["L"][3] + (W / 2 - r["L"][2]) * r["L"][1] / (r["L"][0] or 1e-6))
     return good
 
@@ -179,14 +179,37 @@ def real_lines(lines, rows, wm):
 
 
 def fit(img, players=()):
-    """Mapping from this frame's pixels to field yards, or None with a reason."""
+    """Mapping from this frame's pixels to field yards, or None with a reason.
+    Players standing on the near hash row (the line of scrimmage is usually right there) hide its marks, and then
+    another row of marks (the sideline / team-area marks) can look stronger. So every pair of mark rows found is
+    tried, innermost pair first: the hash rows are the two rows closest together that give a clean fit."""
     wm, _ = white_mask(img)
     lines = yard_lines(wm, players)
     if len(lines) < 2:
         return None, "fewer than 2 yard lines found"
-    rows = hash_rows(wm, lines, players)
+    rows = hash_rows(wm, lines, players, top=4)
     if len(rows) < 2:
         return None, "hash marks not found"
+    H, W = wm.shape
+    ymid = lambda r: r["L"][3] + (W / 2 - r["L"][2]) * r["L"][1] / (r["L"][0] or 1e-6)
+    pairs = sorted(((a, b) for i, a in enumerate(rows) for b in rows[i + 1:]), key=lambda p: abs(ymid(p[0]) - ymid(p[1])))
+    why = "field fit failed"
+    for a, b in pairs:
+        if abs(ymid(a) - ymid(b)) < H * 0.08:          # two pieces of the same row
+            continue
+        res, why = _fit_rows(wm, lines, sorted([a, b], key=ymid))
+        if res and (res["tick"] is None or 0.85 <= res["tick"] <= 1.15):
+            if players:                                 # the players have to land on the field (sideline to sideline)
+                feet = np.float32([[d["x"], d["y"] + d["h"] / 2] for d in players]).reshape(-1, 1, 2)
+                fy = cv2.perspectiveTransform(feet, res["F"]).reshape(-1, 2)[:, 1]
+                if np.mean((fy > -HASH_YARDS * 1.75) & (fy < HASH_YARDS * 2.75)) < 0.8:
+                    why = "players don't fit on the field"
+                    continue
+            return res, None
+    return None, why
+
+
+def _fit_rows(wm, lines, rows):
     H, W = wm.shape
     lines = real_lines(lines, rows, wm)
     if len(lines) < 2:

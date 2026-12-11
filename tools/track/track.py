@@ -199,21 +199,140 @@ def to_ref(G, x, y):
 
 
 # ---------------------------------------------------------------- teams
-def torso_lab(img, d):
+# The field's own color is learned from each frame (the grass or turf around the players), so it can be left
+# out of a player's colors. Learning it per frame keeps a green jersey from being thrown out on brown grass.
+FIELD = {}          # id(frame) -> (hue, sat) of the field in that frame
+
+
+def field_hs(img, dets=()):
+    key = id(img)
+    if key in FIELD:
+        return FIELD[key]
     h, w = img.shape[:2]
-    x0, x1 = int(max(0, d["x"] - d["w"] * 0.25)), int(min(w, d["x"] + d["w"] * 0.25))
-    y0, y1 = int(max(0, d["y"] - d["h"] * 0.35)), int(min(h, d["y"] - d["h"] * 0.02))
+    small = cv2.resize(img, (max(1, w // 4), max(1, h // 4)), interpolation=cv2.INTER_AREA)
+    m = np.ones(small.shape[:2], np.uint8)
+    for d in dets:                                  # leave the players out: what's left is mostly field
+        x0, y0 = int((d["x"] - d["w"] / 2) / 4), int((d["y"] - d["h"] / 2) / 4)
+        x1, y1 = int((d["x"] + d["w"] / 2) / 4) + 1, int((d["y"] + d["h"] / 2) / 4) + 1
+        m[max(0, y0):max(0, y1), max(0, x0):max(0, x1)] = 0
+    hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
+    px = hsv[m > 0]
+    px = px[px[:, 1] >= 40] if len(px) else px         # stands, sky and paint are grey: the field has color
+    FIELD[key] = (float(np.median(px[:, 0])), float(np.median(px[:, 1]))) if len(px) >= 50 else None
+    return FIELD[key]
+
+
+def _body(img, d, top, bot, half):
+    """Pixels of one part of a player's box (top/bot: fractions of his height from the top of the box)."""
+    h, w = img.shape[:2]
+    y_top = d["y"] - d["h"] / 2
+    x0, x1 = int(max(0, d["x"] - d["w"] * half)), int(min(w, d["x"] + d["w"] * half))
+    y0, y1 = int(max(0, y_top + d["h"] * top)), int(min(h, y_top + d["h"] * bot))
     if x1 - x0 < 2 or y1 - y0 < 2:
         return None
-    lab = cv2.cvtColor(img[y0:y1, x0:x1], cv2.COLOR_BGR2LAB).reshape(-1, 3)
-    return np.median(lab, axis=0)
+    return img[y0:y1, x0:x1]
 
 
-MODE = {"unsup": False, "player_only": False}
+def _off_field(crop, fhs):
+    """The crop's pixels that don't look like the field behind him (falls back to all of them)."""
+    hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV).reshape(-1, 3)
+    if fhs is None:
+        return hsv, np.ones(len(hsv), bool)
+    dh = np.abs(hsv[:, 0].astype(np.int16) - int(fhs[0]))
+    dh = np.minimum(dh, 180 - dh)
+    keep = ~((dh <= 12) & (hsv[:, 1] >= max(30, fhs[1] * 0.45)))
+    if keep.sum() < 0.25 * len(keep):               # he's dressed like the field: use everything
+        keep[:] = True
+    return hsv, keep
 
 
-def side_model(frames, dets, upto):
-    """Jersey colors for each side, learned from what the model labeled offense and defense before the snap."""
+def torso_lab(img, d, fhs=None):
+    """His jersey color (Lab), with the field showing between arms and body left out."""
+    crop = _body(img, d, 0.15, 0.48, 0.25)
+    if crop is None:
+        return None
+    _, keep = _off_field(crop, fhs if fhs is not None else FIELD.get(id(img)))
+    lab = cv2.cvtColor(crop, cv2.COLOR_BGR2LAB).reshape(-1, 3)
+    return np.median(lab[keep], axis=0)
+
+
+A_BINS = (12, 4)    # hue x saturation bins for each body part
+
+
+def look(img, d, fhs=None):
+    """Appearance signature for re-finding the same player: jersey and pants colors, field left out.
+    Unit length, so the distance between two signatures runs from 0 (same) to 1 (nothing alike)."""
+    fhs = fhs if fhs is not None else FIELD.get(id(img))
+    parts = []
+    for top, bot in ((0.12, 0.5), (0.5, 0.85)):     # jersey, then pants/socks
+        crop = _body(img, d, top, bot, 0.3)
+        if crop is None:
+            return None
+        hsv, keep = _off_field(crop, fhs)
+        hsv = hsv[keep]
+        dark = hsv[:, 2] < 40                       # near-black: hue means nothing, put it in its own bin
+        grey = (hsv[:, 1] < 35) & ~dark             # white/grey: same
+        col = ~dark & ~grey
+        hb = np.minimum((hsv[col, 0].astype(np.int32) * A_BINS[0]) // 180, A_BINS[0] - 1)
+        sb = np.minimum(((hsv[col, 1].astype(np.int32) - 35) * A_BINS[1]) // 221, A_BINS[1] - 1)
+        hist = np.bincount(hb * A_BINS[1] + sb, minlength=A_BINS[0] * A_BINS[1]).astype(np.float32)
+        vg = np.bincount(np.minimum(hsv[grey, 2].astype(np.int32) * 3 // 256, 2), minlength=3).astype(np.float32)
+        part = np.concatenate([hist, vg, [float(dark.sum())]])
+        s = part.sum()
+        if s <= 0:
+            return None
+        parts.append(np.sqrt(part / s) * (0.7 if top < 0.4 else 0.5))   # the jersey counts more than the pants
+    v = np.concatenate(parts)
+    return v / (np.linalg.norm(v) + 1e-9)
+
+
+def look_dist(a, b):
+    if a is None or b is None:
+        return 0.35                                  # unknown: neither helps nor blocks
+    return float(np.clip(np.linalg.norm(a - b) / math.sqrt(2), 0.0, 1.0))
+
+
+def hex_lab(hx):
+    """'#C8102E' -> Lab, the way OpenCV measures colors."""
+    try:
+        hx = str(hx).strip().lstrip("#")
+        r, g, b = int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16)
+    except (ValueError, IndexError):
+        return None
+    return cv2.cvtColor(np.uint8([[[b, g, r]]]), cv2.COLOR_BGR2LAB).reshape(3).astype(np.float32)
+
+
+MODE = {"unsup": False, "player_only": False, "team_from": None}
+
+
+def side_model(frames, dets, upto, jerseys=None):
+    """Jersey colors for each side, learned from what the model labeled offense and defense before the snap.
+    jerseys: the two jersey colors a school typed in (Tracking > Jersey colors). When given, those win:
+    every player is put with the nearer one, and each color is then re-learned from how the camera saw it."""
+    for k in range(len(frames)):
+        field_hs(frames[k], dets[k])
+    if jerseys:
+        given = [c for c in (hex_lab(j) for j in jerseys[:2]) if c is not None]
+        if len(given) == 2 and np.linalg.norm(given[0] - given[1]) >= 12:
+            cols = [c for k in range(0, max(1, upto)) for x in dets[k] for c in [torso_lab(frames[k], x)] if c is not None]
+            if len(cols) >= 8:
+                cols = np.float32(cols)
+                cen = np.float32(given)
+                for _ in range(4):                  # nudge each color toward how it really shows on film
+                    lab = np.argmin(np.linalg.norm(cols[:, None, :] - cen[None, :, :], axis=2), axis=1)
+                    for i in (0, 1):
+                        if (lab == i).sum() >= 3:
+                            cen[i] = 0.5 * given[i] + 0.5 * np.median(cols[lab == i], axis=0)
+                MODE["unsup"], MODE["team_from"] = True, "settings"   # which one has the ball is read from the alignment
+                return cen[0], cen[1]
+    MODE["team_from"] = None
+    model = _side_model(frames, dets, upto)
+    if model is not None:
+        MODE["team_from"] = "colors" if MODE["unsup"] else "labels"
+    return model
+
+
+def _side_model(frames, dets, upto):
     o, d = [], []
     for k in range(0, max(1, upto)):
         for x in dets[k]:
@@ -253,6 +372,28 @@ def side_of(det, col, model):
 
 
 # ---------------------------------------------------------------- tracking
+# Re-ID: each trail keeps a running appearance signature (see look()). Frame to frame it breaks ties between
+# players who are close together (crossings, piles); after a gap it lets a player who was hidden or out of the
+# picture pick his old trail back up instead of starting a new one.
+REID = {
+    "w": float(os.environ.get("REID_WEIGHT", "0.8")),    # how much looks count next to distance in each step
+    "block": 0.62,          # looks this different: never the same player, however close
+    "join": 0.30,           # looks this alike: allowed to rejoin after a long gap
+    "long_gap": int(os.environ.get("REID_MAX_GAP", "30")),     # kept frames (~5 s at 6 a second)
+}
+
+
+def _learn_look(t, a):
+    if a is None:
+        return
+    if t.get("a") is None:
+        t["a"], t["n_a"] = a, 1
+        return
+    r = 0.25 if t["n_a"] >= 4 else 1.0 / (t["n_a"] + 1)
+    v = (1 - r) * t["a"] + r * a
+    t["a"], t["n_a"] = v / (np.linalg.norm(v) + 1e-9), t["n_a"] + 1
+
+
 def link(frames, times, dets, Hs, model):
     Gs = [np.linalg.inv(H) for H in Hs]
     hs = [d["h"] * math.sqrt(abs(np.linalg.det(Gs[k][:2, :2]))) for k in range(len(dets)) for d in dets[k]]
@@ -264,7 +405,7 @@ def link(frames, times, dets, Hs, model):
             col = torso_lab(frames[k], d)
             fx, fy = d["x"], d["y"] + d["h"] / 2            # feet: where he is on the field
             rx, ry = to_ref(Gs[k], fx, fy)
-            pts.append({"rx": rx, "ry": ry, "side": side_of(d, col, model), "c": d["c"], "d": d})
+            pts.append({"rx": rx, "ry": ry, "side": side_of(d, col, model), "c": d["c"], "d": d, "a": look(frames[k], d)})
         live = [t for t in tracks if k - t["last"] <= 4]
         cost = np.full((len(live), len(pts)), 1e6)
         for i, t in enumerate(live):
@@ -278,7 +419,10 @@ def link(frames, times, dets, Hs, model):
                 ts = t["sides"].most_common(1)[0][0]
                 if q["side"] != ts and "x" not in (q["side"], ts) and sum(t["sides"].values()) >= 3:
                     continue                                # jersey says other team: never the same player
-                cost[i, j] = dist
+                app = look_dist(t.get("a"), q["a"])
+                if app > REID["block"] and (t["n_a"] >= 3 or app > REID["block"] + 0.12):
+                    continue                                # looks nothing like him: a different player
+                cost[i, j] = dist + REID["w"] * app
         used = set()
         if live and pts:
             r, c = linear_sum_assignment(cost)
@@ -293,12 +437,13 @@ def link(frames, times, dets, Hs, model):
                 t["last"] = k
                 t["cls"][q["c"]] += 1
                 t["sides"][q["side"]] += 1
+                _learn_look(t, q["a"])
                 used.add(j)
         for j, q in enumerate(pts):
             if j in used:
                 continue
             tracks.append({"id": nid, "p": [[k, q["rx"], q["ry"]]], "last": k, "vx": 0.0, "vy": 0.0,
-                           "cls": Counter([q["c"]]), "sides": Counter([q["side"]])})
+                           "cls": Counter([q["c"]]), "sides": Counter([q["side"]]), "a": q["a"], "n_a": 1 if q["a"] is not None else 0})
             nid += 1
     n = len(dets)
     tracks = stitch(tracks, unit)
@@ -310,37 +455,72 @@ def link(frames, times, dets, Hs, model):
 
 
 def stitch(tracks, unit, max_gap=12):
-    """Joins a trail that ended to one that started soon after nearby: the same player, lost for a moment."""
+    """Joins a trail that ended to one that started later: the same player, lost for a moment.
+    Short gaps join on where he should be; longer gaps (up to REID long_gap) also need his looks to match,
+    which is how a player who leaves the picture and comes back keeps his trail."""
     pairs = []
+    long_gap = max(max_gap, REID["long_gap"])
     for i, a in enumerate(tracks):
         for j, b in enumerate(tracks):
             gap = b["p"][0][0] - a["last"]
-            if i == j or gap <= 0 or gap > max_gap:
+            if i == j or gap <= 0 or gap > long_gap:
                 continue
             sa, sb = a["sides"].most_common(1)[0][0], b["sides"].most_common(1)[0][0]
             if sa != sb and "x" not in (sa, sb):
                 continue
-            dist = math.hypot(b["p"][0][1] - a["p"][-1][1] - a["vx"] * gap, b["p"][0][2] - a["p"][-1][2] - a["vy"] * gap) / unit
-            if dist <= 0.6 + 0.25 * gap:
-                pairs.append((dist / gap, i, j))
-    head, tail, into = set(), set(), {}
-    for _, i, j in sorted(pairs):
+            app = look_dist(a.get("a"), b.get("a"))
+            if app > REID["block"] and min(a.get("n_a", 0), b.get("n_a", 0)) >= 3:
+                continue
+            if gap <= max_gap:
+                dist = math.hypot(b["p"][0][1] - a["p"][-1][1] - a["vx"] * gap, b["p"][0][2] - a["p"][-1][2] - a["vy"] * gap) / unit
+                if dist <= 0.6 + 0.25 * gap:
+                    pairs.append((dist / gap + 0.5 * app, i, j, False))
+            elif app <= REID["join"] and a.get("n_a", 0) >= 3 and b.get("n_a", 0) >= 2:
+                # long gap: he could have gone anywhere he can run in that time (half a body height per kept frame),
+                # measured from where he was heading
+                damp = min(gap, 6)
+                dist = math.hypot(b["p"][0][1] - a["p"][-1][1] - a["vx"] * damp, b["p"][0][2] - a["p"][-1][2] - a["vy"] * damp) / unit
+                if dist <= 1.0 + 0.5 * gap:
+                    pairs.append((dist / gap + 1.5 * app + 0.3, i, j, True))
+    head, tail, into, by_look = set(), set(), {}, set()
+    for _, i, j, lk in sorted(pairs):
         root = j
         while root in into:
             root = into[root]
         if i in tail or j in head or root == i:      # root check: never join a trail onto itself
             continue
+        if lk and _overlaps_any(tracks, i, j, into):
+            continue
         tail.add(i)
         head.add(j)
         into[i] = j
+        if lk:
+            by_look.add(i)
     gone = set()
+    REID["rejoined"] = REID.get("rejoined", 0) + len(by_look)
     for i in sorted(into, key=lambda x: tracks[x]["p"][0][0]):
         a, b = tracks[i], tracks[into[i]]
         b["p"] = a["p"] + b["p"]
         b["cls"] += a["cls"]
         b["sides"] += a["sides"]
+        na, nb = a.get("n_a", 0), b.get("n_a", 0)
+        if a.get("a") is not None and b.get("a") is not None:
+            v = (na * a["a"] + nb * b["a"]) / max(1, na + nb)
+            b["a"] = v / (np.linalg.norm(v) + 1e-9)
+        elif b.get("a") is None:
+            b["a"] = a.get("a")
+        b["n_a"] = na + nb
+        if i in by_look:
+            b["reid"] = b.get("reid", 0) + 1
         gone.add(i)
     return [t for i, t in enumerate(tracks) if i not in gone]
+
+
+def _overlaps_any(tracks, i, j, into):
+    """A long-gap join is only allowed if the trail being added doesn't share frames with what it joins."""
+    fi = {q[0] for q in tracks[i]["p"]}
+    fj = {q[0] for q in tracks[j]["p"]}
+    return bool(fi & fj)
 
 
 def smooth(p):
@@ -613,8 +793,10 @@ def measure(frames, dets, Hs, times, tracks, k_pre, k_snap):
 
 
 # ---------------------------------------------------------------- one clip
-def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_detect=None):
+def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_detect=None, jerseys=None):
     t0 = time.time()
+    FIELD.clear()
+    REID["rejoined"] = 0
     HASH["detect"], HASH["used"], HASH["overruled"] = hash_detect, 0, 0
     frames, times = read_samples(path, a, b)
     dets = detect_all(frames, times, detect)
@@ -627,7 +809,7 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
         except (TypeError, ValueError):
             k_snap = None
     upto = k_snap if k_snap else max(2, n // 4)
-    model = side_model(frames, dets, upto)
+    model = side_model(frames, dets, upto, jerseys)
     tracks, unit = link(frames, times, dets, Hs, model)
     if k_snap is None:
         k_snap = find_snap(tracks, times, unit)
@@ -696,7 +878,7 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
         if fld.get("ok"):
             o["f"] = [[round(f[0], 2), round(f[1], 2)] for f in t["f"]]
             o["mph"], o["deep"], o["top"] = t["mph"], t["deep"], t["top"]
-        for x in ("role", "route", "cover", "sepSnap", "dpos"):
+        for x in ("role", "route", "cover", "sepSnap", "dpos", "reid"):
             if x in t:
                 o[x] = t[x]
         out_tracks.append(o)
@@ -707,7 +889,7 @@ def process(path, detect, a=None, b=None, snap=None, presnap_detect=None, hash_d
         "snap": times[k_snap] if k_snap is not None else None, "snapK": k_snap, "snapFrom": "clip" if snap not in (None, "") else ("motion" if k_snap is not None else None),
         "preK": k_pre, "preDets": [[round(d["x"], 1), round(d["y"], 1), round(d["w"], 1), round(d["h"], 1), d["c"], round(d["p"], 2)] for d in dets[k_pre]],
         "pre": pre, "oline": line, "tracks": out_tracks, "field": fld, "unit": round(unit, 1), "camFails": fails,
-        "calls": len(frames), "secs": round(time.time() - t0, 1), "teamColors": model is not None,
+        "calls": len(frames), "secs": round(time.time() - t0, 1), "teamColors": model is not None, "teamFrom": MODE.get("team_from"), "reid": REID.get("rejoined", 0),
     }
     try:
         out["card"] = cardmod.make(frames, out)     # top-down field picture for the play card

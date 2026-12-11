@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
 /* Play Tracking: watch a game clip with the automatic player trails drawn over it.
-   Reads only: games/<code>/clips + snaps (from the chart) and tracking + trackdata (from the GitHub job). Writes nothing. */
+   Reads only: games/<code>/clips + snaps (from the chart) and tracking + trackdata (from the GitHub job). Writes only trackmarks (release marks) and tracksettings/jerseys (optional jersey colors for the tracking job). */
 :root { --bg: #1A1F22; --panel: #22282C; --panel2: #1E2326; --line: #3A4348; --ink: #EDF1EE; --muted: #A3ADA6; --green: var(--brand,#6EC926); --gold: #f2c14e; --bad: #ef5a5a; --f-display: "Saira Condensed", "Arial Narrow", sans-serif; --f-body: "Barlow", system-ui, sans-serif; color-scheme: dark }
 * { box-sizing: border-box } [hidden] { display: none !important }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--f-body); padding: 12px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)) }
@@ -40,7 +40,15 @@ select { max-width: 100% }
 
 <div class="wrap">
   <div class="top"><div><h1><span data-school-name hidden style="color:inherit"></span> Play <span>Tracking</span></h1><p class="note" style="margin:2px 0 0">Automatic player trails from your game film. Beta.</p><nav class="sitenav" data-solnav="track"></nav></div>
-    <div class="row"><select id="game" aria-label="Game"></select><label class="btn" for="upFile" style="display:inline-flex;align-items:center">Upload test clips</label><input type="file" id="upFile" accept="video/*" multiple hidden><a class="btn" href="app.html" style="text-decoration:none;display:inline-flex;align-items:center">Back to the app</a></div></div>
+    <div class="row"><select id="game" aria-label="Game"></select><label class="btn" for="upFile" style="display:inline-flex;align-items:center">Upload test clips</label><input type="file" id="upFile" accept="video/*" multiple hidden><button class="btn" id="jerBtn" type="button" aria-expanded="false">Jersey colors</button><a class="btn" href="app.html" style="text-decoration:none;display:inline-flex;align-items:center">Back to the app</a></div></div>
+  <div class="panel" id="jerBox" hidden>
+    <h2 style="margin-top:0">Jersey colors</h2>
+    <p class="note" style="margin-top:0">Optional. Tell the tracker the two teams' jersey colors and it splits the players by them, instead of guessing from the film. Pick the color the jerseys look like on camera.</p>
+    <div class="row"><label>Team 1 <input type="color" id="jerA" value="#c8102e"></label><label>Team 2 <input type="color" id="jerB" value="#ffffff"></label>
+      <label><input type="checkbox" id="jerGame"> This game only</label>
+      <button class="btn pri" id="jerSave" type="button">Save</button><button class="btn" id="jerClear" type="button">Clear</button></div>
+    <p class="note" id="jerNote"></p>
+  </div>
   <div class="panel" id="upNote" hidden></div>
   <div class="panel msg" id="msg">Loading…</div>
   <div class="layout" id="main" hidden>
@@ -128,6 +136,34 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   };
   function up(t) { $("upNote").innerHTML = t; $("upNote").hidden = !t }
 
+  // Jersey colors (optional): saved to tracksettings/jerseys/default, or /<game code> for one game. The tracking job reads them.
+  var JER = { all: null };
+  function jerFill() {
+    var js = JER.all || {}, mine = G.code && js[G.code], use = mine || js["default"] || {};
+    if (use.a) $("jerA").value = use.a; if (use.b) $("jerB").value = use.b;
+    $("jerGame").checked = !!mine;
+    $("jerNote").textContent = mine ? "This game has its own colors." : js["default"] ? "Using your saved colors for every game." : "No colors saved: the tracker reads them from the film.";
+  }
+  $("jerBtn").addEventListener("click", function () {
+    var open = $("jerBox").hidden; $("jerBox").hidden = !open; this.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    $("jerNote").textContent = "Loading…";
+    get("tracksettings/jerseys").then(function (v) { JER.all = v || {}; jerFill() }, function () { JER.all = {}; jerFill() });
+  });
+  function jerKey() { return $("jerGame").checked && G.code ? encodeURIComponent(G.code) : "default" }
+  $("jerSave").addEventListener("click", function () {
+    var v = { a: $("jerA").value, b: $("jerB").value }, key = jerKey();
+    if (v.a.toLowerCase() === v.b.toLowerCase()) { $("jerNote").textContent = "Pick two different colors."; return }
+    $("jerNote").textContent = "Saving…";
+    put("tracksettings/jerseys/" + key, v).then(function () { JER.all = JER.all || {}; JER.all[decodeURIComponent(key)] = v; $("jerNote").textContent = "Saved. Clips tracked from now on use these colors." },
+      function () { $("jerNote").textContent = "Couldn't save. Check your connection (view-only accounts can't change this)." });
+  });
+  $("jerClear").addEventListener("click", function () {
+    var key = jerKey();
+    put("tracksettings/jerseys/" + key, null).then(function () { if (JER.all) delete JER.all[decodeURIComponent(key)]; jerFill(); $("jerNote").textContent = "Cleared. The tracker will read colors from the film." },
+      function () { $("jerNote").textContent = "Couldn't clear. Check your connection." });
+  });
+
   function openGame(code) {
     G.code = code; G.cur = null; G.data = null; clearInterval(G.poll); msg("Loading plays…"); $("main").hidden = true;
     var g = "games/" + encodeURIComponent(code);
@@ -168,6 +204,9 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
       d.Hm = d.Hs.map(function (h) { return h.concat(1) }); var oi = 0;
       d.tracks.forEach(function (tr) { tr.ci = tr.side === "o" && !isQB(tr) ? oi++ % OCOL.length : -1; tr.col = tr.side === "o" ? (isQB(tr) ? "#ffffff" : OCOL[tr.ci]) : "rgba(235,235,235,.85)"; tr.kix = {}; tr.p.forEach(function (q, i) { tr.kix[q[0]] = i }) });
       d.fok = !!(d.field && d.field.ok && d.tracks.some(function (tr) { return tr.f })); G.data = d; showRead(d); showNums(d); showCard(d, k); relLabel();
+      var how = { settings: "Teams split by your jersey colors.", colors: "Teams split by jersey color from the film.", labels: "Teams split by the model's labels." }[d.teamFrom] || "";
+      if (d.reid) how += (how ? " " : "") + d.reid + " player" + (d.reid === 1 ? "" : "s") + " picked back up after being hidden or off screen.";
+      if (how) $("info").querySelector("small").textContent = how;
       var start = d.snap != null ? Math.max(rec.a || 0, d.snap - 1.5) : (rec.a || 0); seek(start); paint();
     }, function () { $("info").querySelector("small").textContent = "Couldn't load the tracking. Refresh to try again." });
   }

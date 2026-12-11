@@ -46,6 +46,21 @@ def download(url, kind):
     return path
 
 
+def jersey_colors(db, school, game, cache):
+    """The two jersey colors a school typed in on the Tracking page (optional).
+    schools/<school>/tracksettings/jerseys/<game> wins for that game, else .../jerseys/default."""
+    if school not in cache:
+        try:
+            cache[school] = db.reference("schools/%s/tracksettings/jerseys" % school).get() or {}
+        except Exception:
+            cache[school] = {}
+    js = cache[school]
+    pick = js.get(game) or js.get("default") if isinstance(js, dict) else None
+    if isinstance(pick, dict) and pick.get("a") and pick.get("b"):
+        return [pick["a"], pick["b"]]
+    return None
+
+
 def find_jobs(db, since_ms):
     jobs = []
     allow = {s.strip() for s in os.environ.get("TRACK_SCHOOLS", "").split(",") if s.strip()}
@@ -127,6 +142,7 @@ def one_pass(db, detect, deadline, hash_detect=None):
     if jobs:
         log("%d clip(s) to track" % len(jobs))
     done = failed = 0
+    cache = {}
     for i, (at, school, game, play, rec, st) in enumerate(jobs, 1):
         if time.time() > deadline:
             log("Out of time for this run; the rest go next run.")
@@ -137,7 +153,8 @@ def one_pass(db, detect, deadline, hash_detect=None):
         path = None
         try:
             path = download(rec["url"], rec.get("type"))
-            out = process(path, detect, a=rec.get("a"), b=rec.get("b"), snap=rec.get("snap"), hash_detect=hash_detect)
+            out = process(path, detect, a=rec.get("a"), b=rec.get("b"), snap=rec.get("snap"), hash_detect=hash_detect,
+                          jerseys=jersey_colors(db, school, game, cache))
             db.reference("schools/%s/trackdata/%s/%s" % (school, game, play)).set(json.dumps(out, separators=(",", ":")))
             status.set({"status": "done", "at": int(time.time() * 1000), "clipAt": at, "tries": tries,
                         "players": len(out["tracks"]), "snap": out["snap"]})

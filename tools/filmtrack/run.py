@@ -29,7 +29,7 @@ from urllib.parse import quote
 
 import requests
 
-ENGINE = "d96beb24f53eb1764e317a048cad870948b01aed341043db09b88f2f3ad98b5b"
+ENGINE = "f7e26355b3f8f583d1eecbd89e5980cbb5b37300f059a29db233baac07e63400"
 DB_URL = os.environ.get("FIREBASE_DB_URL", "https://cardinal-booth-default-rtdb.firebaseio.com")
 BUCKET = os.environ.get("FIREBASE_BUCKET", "cardinal-booth.firebasestorage.app")
 SCHOOLS = [s.strip() for s in os.environ.get("FILM_SCHOOLS", "melissa").split(",") if s.strip()]

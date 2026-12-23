@@ -1,0 +1,12 @@
+numpy==2.5.3
+opencv-python-headless==5.1.0.95
+scipy==1.18.1
+pandas==3.0.5
+pillow==13.0.0
+openvino==2026.5.1
+onnxruntime==1.29.0
+pyclipper==1.4.0
+shapely==2.2.0
+PyYAML
+six
+# rapidocr-onnxruntime==1.2.3 goes in afterwards with --no-deps: it would pull in a second OpenCV that needs a screen

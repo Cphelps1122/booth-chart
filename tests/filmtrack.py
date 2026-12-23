@@ -1,0 +1,139 @@
+"""The game film job (tools/filmtrack/run.py) against a made-up database, storage and tracker.
+Run: python tests/filmtrack.py      (needs only requests)"""
+import copy
+import hashlib
+import http.server
+import io
+import json
+import os
+import sys
+import tempfile
+import threading
+import time
+import zipfile
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "filmtrack"))
+import run as job  # noqa: E402
+
+good = bad = 0
+
+
+def ok(c, m):
+    global good, bad
+    print(("  PASS " if c else "  FAIL ") + m)
+    good, bad = good + bool(c), bad + (not c)
+
+
+# a stand-in tracker: p001 is tracked, p002 is left blank, and it writes down whether it could see the key
+TRACKER = '''
+import json, os, sys
+G = json.load(open(sys.argv[1])); R = G["root"]; os.makedirs(R)
+for p, x in G["plays"].items():
+    assert open(x["wide"]).read() == "film" and open(x["tight"]).read() == "film"
+    os.makedirs(R + "/" + p); why = None
+    if p == "p002": why = "Couldn't find the snap."
+    elif p == "p009": sys.exit(1)
+    else:
+        json.dump({"auto": True, "players": {str(i): {} for i in range(22)}, "key": "FIREBASE_SERVICE_ACCOUNT" in os.environ}, open(R + "/" + p + "/play.json", "w"))
+        for f in ("wide.mp4", "tight.mp4", "poster.jpg"): open(R + "/" + p + "/" + f, "w").write("x")
+    open(R + "/events.jsonl", "a").write(json.dumps({"play": p, "state": "blank" if why else "done", "why": why}) + "\\n")
+'''
+b = io.BytesIO()
+with zipfile.ZipFile(b, "w") as z:
+    z.writestr("game.py", TRACKER)
+FILES = {"/engine": b.getvalue(), "/film": b"film", "/other": b"PK not the tracker"}
+
+
+class Web(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        x = FILES.get(self.path)
+        self.send_response(200 if x is not None else 404)
+        self.end_headers()
+        self.wfile.write(x or b"")
+
+    def log_message(self, *a):
+        pass
+
+
+web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Web)
+threading.Thread(target=web.serve_forever, daemon=True).start()
+U = "http://127.0.0.1:%d" % web.server_port
+
+
+class Fake:
+    def __init__(self, db):
+        self.d, self.files, self.wrote = db, {}, []
+
+    def get(self, path):
+        o = self.d
+        for k in path.split("/"):
+            o = o.get(k) if isinstance(o, dict) else None
+        return copy.deepcopy(o)
+
+    def set(self, path, val):
+        self.wrote.append(path)
+        ks = path.split("/")
+        o = self.d
+        for k in ks[:-1]:
+            o = o.setdefault(k, {})
+        o[ks[-1]] = copy.deepcopy(val)
+
+    def upload(self, name, path, kind):
+        self.files[name] = kind
+        return "link:" + name
+
+
+def play(n, film="/film"):
+    return {"n": n, "wide": U + "/film", "tight": U + film, "at": n}
+
+
+def school(plays, engine="/engine", **g):
+    game = dict({"name": "Test", "at": 1, "ready": 5, "plays": plays}, **g)
+    return {"schools": {"melissa": {"gametape": {"_engine": {"url": U + engine}, "filmabc": game}, "games": {"real": {"clips": {"a": 1}}}}, "anna": {"gametape": {"filmxyz": game}}}}
+
+
+def go(db):
+    c = Fake(db)
+    job.main(c)
+    return c, c.d["schools"]["melissa"]
+
+
+job.ENGINE = hashlib.sha256(FILES["/engine"]).hexdigest()
+
+print("1. A game")
+c, m = go(school({"p001": play(1), "p002": play(2), "p003": play(3, "/gone")}))
+t = m["tracking"]["filmabc"]
+ok(t["p001"]["status"] == "done" and t["p001"]["players"] == 22, "a tracked play is marked done")
+d = json.loads(m["trackdata"]["filmabc"]["p001"])
+ok(d["v"] == 3 and set(d["film"]) == {"wide", "tight", "poster"} and d["full"]["auto"], "its tracking and film are saved for the page")
+ok(d["full"]["key"] is False, "the tracker never sees the Firebase key")
+ok(t["p002"]["status"] == "error" and t["p002"]["err"] == "Couldn't find the snap.", "a blank play says why")
+ok(t["p003"]["status"] == "error" and "download" in t["p003"]["err"], "a clip that won't download doesn't stop the others")
+ok(m["gametape"]["filmabc"]["run"]["state"] == "done", "the game is finished")
+ok(all(not w.startswith("schools/melissa/games") and w.startswith("schools/melissa/") for w in c.wrote), "nothing under games/ or in another school was written")
+n = len(c.wrote)
+job.main(c)
+ok(len(c.wrote) == n, "a finished game isn't tracked again")
+
+print("2. Not ready, or someone else has it")
+ok(not job.waiting(Fake(school({"p001": play(1)}, ready=None))), "an upload that hasn't finished waits")
+ok(not job.waiting(Fake(school({"p001": play(1)}, run={"state": "working", "at": job.now(), "tries": 1}))), "a game being tracked is left alone")
+ok(len(job.waiting(Fake(school({"p001": play(1)}, run={"state": "working", "at": job.now() - 30 * 60000, "tries": 1})))) == 1, "a run that died is picked up again")
+
+print("3. The tracker file")
+c, m = go(school({"p001": play(1)}, engine="/other"))
+ok("isn't the one" in m["tracking"]["filmabc"]["p001"]["err"] and not c.files, "a different file is refused and never run")
+m["gametape"]["_engine"]["url"] = U + "/engine"
+job.main(c)
+ok(m["tracking"]["filmabc"]["p001"]["status"] == "done", "putting the right one in place gets the game tracked")
+
+print("4. The tracker breaks")
+c, m = go(school({"p001": play(1), "p009": play(9)}))
+ok(m["tracking"]["filmabc"]["p001"]["status"] == "done" and m["tracking"]["filmabc"]["p009"]["status"] == "error", "plays finished before it broke are kept")
+job.main(c)
+job.main(c)
+r = m["gametape"]["filmabc"]["run"]
+ok(r["state"] == "error" and r["tries"] == 2, "it stops after two tries")
+
+print("\n%d passed, %d failed" % (good, bad))
+sys.exit(1 if bad else 0)

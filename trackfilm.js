@@ -1,0 +1,67 @@
+// Hudl game film for the full tracker: every play needs its Wide and its Tight clip. The film goes into the school's own
+// storage under "gametape", away from games/, so today's clip tracking never picks it up. tools/filmtrack does the tracking.
+//   gametape/<game>            { name, at, plays: { p001: { n, wide, tight, at } }, ready }     ready is set once every play is up
+//   gametape/_engine           { url, size, at }                                             the tracker itself, added once
+//   tracking/<game>, trackdata/<game>   written by the job, read by the page like any other game
+(function () {
+  "use strict";
+  var ROOT = "gametape", MAX = 200e6;
+  function plain(m) { var e = new Error(m); e.plain = true; return e }
+  function s(n, word) { return n + " " + word + (n === 1 ? "" : "s") }
+  // "WIDE - CLIP_103.mp4" -> { cam: "wide", n: 103 }
+  function read(name) {
+    var base = String(name).replace(/\.[a-z0-9]+$/i, ""), cam = /(^|[^a-z])wide([^a-z]|$)/i.test(base) ? "wide" : /(^|[^a-z])tight([^a-z]|$)/i.test(base) ? "tight" : null;
+    var nums = base.match(/\d+/g); return { cam: cam, n: nums ? +nums[nums.length - 1] : null };
+  }
+  // Puts each play's two clips together by the clip number in the file name. Says plainly what doesn't fit.
+  function pair(files) {
+    var by = {}, out = { plays: [], unnamed: [], twice: [], oneCam: [], big: [], skipped: 0 };
+    files.forEach(function (f) {
+      var r = read(f.name);
+      if (/(^|[^a-z])end ?zone([^a-z]|$)/i.test(f.name)) { out.skipped++; return }
+      if (!r.cam || r.n == null) { out.unnamed.push(f.name); return }
+      if (f.size > MAX) { out.big.push(f.name); return }
+      var p = by[r.n] = by[r.n] || { n: r.n }; if (p[r.cam]) out.twice.push(r.n); else p[r.cam] = f;
+    });
+    Object.keys(by).map(Number).sort(function (a, b) { return a - b }).forEach(function (n) { if (by[n].wide && by[n].tight) out.plays.push(by[n]); else out.oneCam.push(n) });
+    return out;
+  }
+  function list(a) { return a.length > 6 ? a.slice(0, 6).join(", ") + " and " + (a.length - 6) + " more" : a.join(", ") }
+  function tell(p) {
+    var o = [s(p.plays.length, "play") + " with both Wide and Tight."];
+    if (p.oneCam.length) o.push("Left out, only one camera: clip " + list(p.oneCam) + ".");
+    if (p.twice.length) o.push("Picked twice, first one used: clip " + list(p.twice) + ".");
+    if (p.unnamed.length) o.push("Left out, the file name has to say Wide or Tight and the clip number: " + list(p.unnamed) + ".");
+    if (p.big.length) o.push("Left out, over 200 MB: " + list(p.big) + ".");
+    if (p.skipped) o.push("End Zone clips aren't needed.");
+    return o;
+  }
+  var id = function (n) { return "p" + ("00" + n).slice(-3) };
+  // io: { get(path), put(path, value), upload(path, blob) -> link, say(text) }. Picking the same clips again after a lost connection carries on.
+  function send(name, plays, io) {
+    name = String(name || "").trim().slice(0, 60);
+    if (!name) return Promise.reject(plain("Name the game first.")); if (!plays.length) return Promise.reject(plain("No play has both a Wide and a Tight clip."));
+    return io.get(ROOT).then(function (all) {
+      all = all || {}; var same = Object.keys(all).filter(function (k) { return k[0] !== "_" && String(all[k].name || "").toLowerCase() === name.toLowerCase() })[0];
+      if (same && all[same].ready) throw plain("There's already a game called " + name + ". Use another name.");
+      var game = same || "film" + Date.now().toString(36), have = (same && all[same].plays) || {}, at = Date.now(), i = 0;
+      var start = same ? Promise.resolve() : io.put(ROOT + "/" + game, { name: name, at: at });
+      function next() {
+        if (i >= plays.length) return io.put(ROOT + "/" + game + "/ready", Date.now()).then(function () { return { game: game, plays: plays.length } });
+        var p = plays[i++], k = id(p.n); if (have[k]) return next();
+        var up = function (cam) { io.say("Uploading play " + i + " of " + plays.length + ", " + cam + "…"); var f = p[cam], type = f.type || "video/mp4", ext = /quicktime|mov/i.test(type) ? ".mov" : ".mp4"; return io.upload("clips/" + game + "/" + k + "_" + cam + ext, f.slice(0, f.size, type)) };
+        return up("Wide").then(function (w) { return up("Tight").then(function (t) { return io.put(ROOT + "/" + game + "/plays/" + k, { n: p.n, wide: w, tight: t, at: at + p.n }) }) }).then(next);
+      }
+      plays = plays.map(function (p) { return { n: p.n, Wide: p.wide, Tight: p.tight } });
+      return start.then(next);
+    });
+  }
+  function addEngine(file, io) {
+    if (!/^solutions-tracker.*\.zip$/i.test(file.name)) return Promise.reject(plain("That isn't the tracker file. Its name starts with solutions-tracker."));
+    io.say("Adding the tracker…"); return io.upload("clips/_engine/" + Date.now().toString(36) + ".zip", file.slice(0, file.size, "application/zip")).then(function (u) { return io.put(ROOT + "/_engine", { url: u, size: file.size, at: Date.now() }) });
+  }
+  // What the page lists: one entry per finished upload, and its plays in the shape games/<code>/clips has.
+  function games(all) { return Object.keys(all || {}).filter(function (k) { return k[0] !== "_" && all[k] && all[k].plays && all[k].ready }).map(function (k) { return { code: k, name: all[k].name, at: all[k].at } }) }
+  function clips(g) { var o = {}; Object.keys((g && g.plays) || {}).forEach(function (k) { var p = g.plays[k]; o[k] = { url: p.wide, at: p.at, type: "video/mp4", name: "Play " + p.n } }); return o }
+  window.TrackFilm = { ROOT: ROOT, read: read, pair: pair, tell: tell, send: send, addEngine: addEngine, games: games, clips: clips };
+})();

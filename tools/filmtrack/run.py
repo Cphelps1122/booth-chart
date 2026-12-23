@@ -1,0 +1,230 @@
+"""
+Tracks whole games of Hudl film (Wide + Tight) uploaded on the Play Tracking page.
+
+Reads:   schools/<school>/gametape/<game>                a finished upload: {name, plays: {p001: {n, wide, tight}}, ready}
+Writes:  schools/<school>/gametape/<game>/run            who is working on it and when it finished
+         schools/<school>/tracking/<game>/<play>         waiting -> working -> done, or error with a plain reason (the play is left blank)
+         schools/<school>/trackdata/<game>/<play>        the tracked play, as one text value
+         film with the players marked, in the school's own storage
+It never touches games/, so the chart and today's clip tracking (tools/track) carry on as they are.
+
+The tracker itself isn't in this repo, which is public. It is a file in the school's own storage (gametape/_engine), and it only
+runs if it is exactly the file named by ENGINE below: anything else in its place is refused.
+
+The job's log is public too: it only ever prints counts, never games, plays, links or keys.
+
+  run.py --check    is there a game to track? (writes work=yes/no for the workflow)
+  run.py            track every game that is waiting
+"""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+import zipfile
+from urllib.parse import quote
+
+import requests
+
+ENGINE = "8d0b3fabe5c5035cf4df67bc21b35658ef06ae7e21dc97d9ec01058a3a4a9a7a"
+DB_URL = os.environ.get("FIREBASE_DB_URL", "https://cardinal-booth-default-rtdb.firebaseio.com")
+BUCKET = os.environ.get("FIREBASE_BUCKET", "cardinal-booth.firebasestorage.app")
+SCHOOLS = [s.strip() for s in os.environ.get("FILM_SCHOOLS", "melissa").split(",") if s.strip()]
+MAX_TRIES = 2
+STALE = 20 * 60              # a run that hasn't said anything for this long has died
+HOURS = float(os.environ.get("FILM_HOURS", "5.3"))
+
+
+def log(msg):
+    print(time.strftime("%H:%M:%S"), msg, flush=True)
+
+
+def now():
+    return int(time.time() * 1000)
+
+
+class NoEngine(RuntimeError):
+    """The tracker file is missing or not the expected one. Fixing that is up to the coach, so it doesn't use up a try."""
+
+
+class Cloud:
+    """The school's database and storage, through the service account."""
+
+    def __init__(self):
+        import firebase_admin
+        from firebase_admin import credentials, db, storage
+        try:
+            cred = credentials.Certificate(json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT"]))
+        except Exception:
+            log("FIREBASE_SERVICE_ACCOUNT isn't the whole Firebase key file. Paste every line of the downloaded .json file.")
+            sys.exit(1)
+        firebase_admin.initialize_app(cred, {"databaseURL": DB_URL, "storageBucket": BUCKET})
+        self.db, self.bucket = db, storage.bucket()
+
+    def get(self, path):
+        return self.db.reference(path).get()
+
+    def set(self, path, val):
+        self.db.reference(path).set(val)
+
+    def upload(self, name, path, kind):
+        """Same kind of link the page makes when it stores a file itself."""
+        token, b = str(uuid.uuid4()), self.bucket.blob(name)
+        b.metadata = {"firebaseStorageDownloadTokens": token}
+        b.upload_from_filename(path, content_type=kind)
+        return "https://firebasestorage.googleapis.com/v0/b/%s/o/%s?alt=media&token=%s" % (BUCKET, quote(name, safe=""), token)
+
+
+def fetch(url, path):
+    try:
+        with requests.get(url, stream=True, timeout=120) as r:
+            if r.status_code != 200:
+                raise RuntimeError("HTTP %d" % r.status_code)
+            with open(path, "wb") as f:
+                for chunk in r.iter_content(1 << 18):
+                    f.write(chunk)
+    except requests.RequestException as e:      # the message would hold the clip's private link
+        raise RuntimeError(type(e).__name__) from None
+
+
+def waiting(cloud):
+    """Finished uploads nobody has tracked yet, oldest first."""
+    out = []
+    for school in SCHOOLS:
+        for game, g in (cloud.get("schools/%s/gametape" % school) or {}).items():
+            if game.startswith("_") or not isinstance(g, dict) or not g.get("ready") or not isinstance(g.get("plays"), dict):
+                continue
+            run = g.get("run") or {}
+            if run.get("state") == "done" or (run.get("state") == "error" and (run.get("tries") or 0) >= MAX_TRIES):
+                continue
+            if run.get("state") == "working" and now() - (run.get("at") or 0) < STALE * 1000:
+                continue
+            if run.get("state") == "working" and (run.get("tries") or 0) >= MAX_TRIES:
+                cloud.set("schools/%s/gametape/%s/run" % (school, game), dict(run, state="error", at=now()))
+                continue
+            out.append((g["ready"], school, game, g))
+    return sorted(out, key=lambda x: x[0])
+
+
+def engine(cloud, school, folder):
+    """The tracker's own files, only if they are exactly the ones this job was written for."""
+    rec = cloud.get("schools/%s/gametape/_engine" % school) or {}
+    if not rec.get("url"):
+        raise NoEngine("The tracker file hasn't been added on the Play Tracking page yet.")
+    path = folder + "/engine.zip"
+    fetch(rec["url"], path)
+    if hashlib.sha256(open(path, "rb").read()).hexdigest() != ENGINE:
+        raise NoEngine("The tracker file isn't the one this job expects. Add the current one on the Play Tracking page.")
+    zipfile.ZipFile(path).extractall(folder + "/engine")
+    return folder + "/engine"
+
+
+def track(cloud, school, game, g, stop):
+    base, st = "schools/%s/" % school, "schools/%s/tracking/%s/" % (school, game)
+    run = base + "gametape/%s/run" % game
+    tries = ((g.get("run") or {}).get("tries") or 0) + 1
+    have = cloud.get("schools/%s/tracking/%s" % (school, game)) or {}
+    done = {k for k, v in have.items() if isinstance(v, dict) and v.get("status") == "done"}
+    beat = lambda state="working", **k: cloud.set(run, dict(k, state=state, at=now(), tries=tries))
+    beat()
+
+    def mark(play, status, **k):
+        cloud.set(st + play, dict(k, status=status, at=now(), clipAt=g["plays"][play].get("at") or 0, tries=tries))
+
+    with tempfile.TemporaryDirectory() as tmp:
+        eng, plays, told = engine(cloud, school, tmp), {}, set(done)
+        os.makedirs(tmp + "/film")
+        for play in sorted(g["plays"]):         # plays already done are still loaded: they help place the others
+            rec, files = g["plays"][play], {}
+            try:
+                for cam in ("wide", "tight"):
+                    files[cam] = "%s/film/%s_%s.mp4" % (tmp, play, cam)
+                    fetch(rec[cam], files[cam])
+            except (RuntimeError, KeyError):
+                if play not in done:
+                    mark(play, "error", err="The clip wouldn't download.")
+                told.add(play)
+                continue
+            plays[play] = dict(files, name="Play %s" % rec.get("n"))
+            if play not in done:
+                mark(play, "working")
+            beat()
+        log("tracking %d play(s)" % len(plays))
+        json.dump(dict(root=tmp + "/out", plays=plays), open(tmp + "/game.json", "w"))
+        proc = subprocess.Popen([sys.executable, eng + "/game.py", tmp + "/game.json"], cwd=eng, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                env={k: v for k, v in os.environ.items() if k != "FIREBASE_SERVICE_ACCOUNT"})
+        events, seen, good, blank, last = tmp + "/out/events.jsonl", 0, 0, 0, time.time()
+        while True:
+            over = proc.poll() is not None      # looked at first, so the last events are never missed
+            lines = open(events).read().split("\n")[:-1] if os.path.exists(events) else []
+            for x in map(json.loads, lines[seen:]):
+                play, d = x["play"], "%s/out/%s/" % (tmp, x["play"])
+                if play in told:
+                    continue
+                told.add(play)
+                if x["state"] == "done":
+                    full, at = json.load(open(d + "play.json")), "schools/%s/clips/%s/%s_" % (school, game, play)
+                    film = dict(wide=cloud.upload(at + "wide_tracked.mp4", d + "wide.mp4", "video/mp4"), tight=cloud.upload(at + "tight_tracked.mp4", d + "tight.mp4", "video/mp4"),
+                                poster=cloud.upload(at + "poster.jpg", d + "poster.jpg", "image/jpeg"))
+                    cloud.set(base + "trackdata/%s/%s" % (game, play), json.dumps(dict(v=3, film=film, full=full), separators=(",", ":")))
+                    mark(play, "done", players=len(full["players"]))
+                    good += 1
+                else:
+                    mark(play, "error", err=x.get("why") or "The tracker wasn't sure of this play.")
+                    blank += 1
+            seen = len(lines)
+            if over:
+                break
+            if time.time() > stop:
+                proc.kill()
+                proc.wait()
+                break
+            if time.time() - last > 60:
+                last = time.time()
+                beat()
+            time.sleep(2)
+        left = [p for p in plays if p not in told]
+        for play in left:
+            mark(play, "error", err="Tracking stopped before it got to this play.")
+        beat("error" if left else "done", tracked=len(done) + good, blank=blank)
+        log("%d play(s) tracked, %d left blank, %d not reached" % (good, blank, len(left)))
+
+
+def main(cloud=None):
+    if cloud is None:
+        if not os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip():
+            log("Not set up yet: add FIREBASE_SERVICE_ACCOUNT in GitHub (Settings > Secrets and variables > Actions).")
+            work = []
+            cloud = False
+        else:
+            cloud = Cloud()
+    work = waiting(cloud) if cloud else []
+    if "--check" in sys.argv:
+        log("%d game(s) waiting" % len(work))
+        if os.environ.get("GITHUB_OUTPUT"):
+            open(os.environ["GITHUB_OUTPUT"], "a").write("work=%s\n" % ("yes" if work else "no"))
+        return
+    stop = time.time() + HOURS * 3600
+    for i, (_, school, game, g) in enumerate(work, 1):
+        if time.time() > stop - 1200:
+            log("Out of time for this run; the rest go next run.")
+            break
+        log("game %d of %d" % (i, len(work)))
+        try:
+            track(cloud, school, game, g, stop)
+        except Exception as e:
+            why = str(e) if isinstance(e, RuntimeError) else "Something went wrong while tracking."
+            tries = ((g.get("run") or {}).get("tries") or 0) + (0 if isinstance(e, NoEngine) else 1)
+            cloud.set("schools/%s/gametape/%s/run" % (school, game), dict(state="error", at=now(), tries=tries, err=why))
+            for play in g["plays"]:
+                cur = cloud.get("schools/%s/tracking/%s/%s" % (school, game, play)) or {}
+                if cur.get("status") not in ("done", "error"):
+                    cloud.set("schools/%s/tracking/%s/%s" % (school, game, play), dict(status="error", at=now(), clipAt=g["plays"][play].get("at") or 0, tries=tries, err=why))
+            log("couldn't track this game (%s)" % (why if isinstance(e, RuntimeError) else type(e).__name__))
+
+
+if __name__ == "__main__":
+    main()

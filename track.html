@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
 /* Play Tracking: watch a game clip with the automatic player trails drawn over it.
-   Reads only: games/<code>/clips + snaps (from the chart) and tracking + trackdata (from the GitHub job). Writes nothing. */
+   Reads only: games/<code>/clips + snaps (from the chart) and tracking + trackdata (from the GitHub job). Writes only the coach's release marks, and plays he uploads or adds on this page. */
 :root { --bg: #1A1F22; --panel: #22282C; --panel2: #1E2326; --line: #3A4348; --ink: #EDF1EE; --muted: #A3ADA6; --green: var(--brand,#6EC926); --gold: #f2c14e; --bad: #ef5a5a; --f-display: "Saira Condensed", "Arial Narrow", sans-serif; --f-body: "Barlow", system-ui, sans-serif; color-scheme: dark }
 * { box-sizing: border-box } [hidden] { display: none !important }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--f-body); padding: 12px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)) }
@@ -35,17 +35,31 @@ select { max-width: 100% }
 .sitenav { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; font: 600 13px var(--f-body) } .sitenav a { color: var(--muted); text-decoration: none } .sitenav a.cur { color: var(--ink) }
 .nums .tbl { overflow-x: auto } .nums table { border-collapse: collapse; width: 100%; font-size: 14px } .nums th, .nums td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap } .nums th { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 6px; border: 1px solid #000 } .sum { font: 600 15px/1.5 var(--f-body); margin: 12px 0 6px }
+.film p { margin: 0 0 6px } .film .fld { display: block; font: 600 13px var(--f-body); color: var(--muted); margin-bottom: 4px } .film input[type=text] { width: 100%; max-width: 420px; font: 500 16px var(--f-body); color: var(--ink); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-height: 44px } .film input[type=text]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px } .film .btn:disabled { opacity: .45; cursor: default } #filmTell { margin-top: 10px }
+/* full tracking: the play list sits above the film on a phone, because the play runs long */
+.layout.isfull .plays .chip { display: none } .layout.isfull .plays button { grid-template-columns: 34px minmax(0, 1fr) } .layout.isfull .plays span { white-space: normal }
+@media (max-width: 900px) { .layout.isfull #playList { order: -1 } .layout.isfull .plays { max-height: 232px } }
 .msg { padding: 18px; text-align: center; color: var(--muted) } a { color: var(--green) }
 </style>
 
 <div class="wrap">
   <div class="top"><div><h1><span data-school-name hidden style="color:inherit"></span> Play <span>Tracking</span></h1><p class="note" style="margin:2px 0 0">Automatic player trails from your game film. Beta.</p><nav class="sitenav" data-solnav="track"></nav></div>
-    <div class="row"><select id="game" aria-label="Game"></select><label class="btn" for="upFile" style="display:inline-flex;align-items:center">Upload test clips</label><input type="file" id="upFile" accept="video/*" multiple hidden><a class="btn" href="app.html" style="text-decoration:none;display:inline-flex;align-items:center">Back to the app</a></div></div>
-  <div class="panel" id="upNote" hidden></div>
+    <div class="row"><select id="game" aria-label="Game"></select><label class="btn" for="fullFile" id="fullAdd" hidden style="display:inline-flex;align-items:center">Add tracked plays</label><input type="file" id="fullFile" accept=".zip,application/zip" hidden><button class="btn" id="filmOpen" type="button" aria-expanded="false" aria-controls="filmBox" hidden>Track Hudl film</button><label class="btn" for="upFile" style="display:inline-flex;align-items:center">Upload test clips</label><input type="file" id="upFile" accept="video/*" multiple hidden><a class="btn" href="app.html" style="text-decoration:none;display:inline-flex;align-items:center">Back to the app</a></div></div>
+  <section class="panel film" id="filmBox" hidden>
+    <h2>Track Hudl film</h2>
+    <p class="note" style="margin:0 0 10px">Every play needs its Wide clip and its Tight clip, named the way Hudl names them, like WIDE - CLIP_012 and TIGHT - CLIP_012. The tracker finds the snap, yard line, hash and players by itself, and leaves a play blank when it isn't sure.</p>
+    <div id="filmSetup" hidden><p>One-time setup: add the tracker file. It stays in your school's own storage.</p><label class="btn" for="engFile" style="display:inline-flex;align-items:center">Add tracker file</label><input type="file" id="engFile" accept=".zip,application/zip" hidden></div>
+    <div id="filmForm"><label class="fld" for="filmName">Game</label><input id="filmName" type="text" maxlength="60" placeholder="Reedy, 2026" autocomplete="off">
+      <div class="row" style="margin-top:10px"><label class="btn" for="filmFiles" style="display:inline-flex;align-items:center">Pick Wide and Tight clips</label><input type="file" id="filmFiles" accept="video/*" multiple hidden><button class="btn pri" id="filmGo" type="button" disabled>Upload and track</button></div>
+      <div id="filmTell" aria-live="polite"></div></div>
+  </section>
+  <div class="panel" id="upNote" role="status" hidden></div>
   <div class="panel msg" id="msg">Loading…</div>
   <div class="layout" id="main" hidden>
     <section class="panel">
       <p class="info" id="info"></p>
+      <div id="full" hidden></div>
+      <div id="simple">
       <div class="vbox" id="vbox"><video id="vid" playsinline muted preload="auto"></video><canvas id="cv"></canvas><div class="tag" id="tag" hidden></div></div>
       <div class="row" style="margin-top:8px">
         <button class="btn pri" id="playBtn" type="button">Play</button><button class="btn" id="backBtn" type="button">↺ Snap</button><button class="btn" id="relBtn" type="button">Mark release</button>
@@ -55,12 +69,16 @@ select { max-width: 100% }
       <div id="read"></div><div class="nums" id="nums"></div>
       <div id="cardBox" hidden><p class="sum">Play card</p><canvas id="cardCv" style="width:100%;height:auto;border-radius:8px"></canvas><div class="row" style="margin-top:8px"><button class="btn" id="cardSave" type="button">Save card image</button></div></div>
       <p class="note">Trails are automatic estimates. Players can swap in piles and when they cross; receivers and DBs track best. Solid lines are your offense, dashed are the defense.</p>
+      </div>
     </section>
-    <section class="panel"><h2>Plays</h2><div class="plays" id="plays"></div><p class="note" id="plNote"></p></section>
+    <section class="panel" id="playList"><h2>Plays</h2><div class="plays" id="plays"></div><p class="note" id="plNote"></p></section>
   </div>
 </div>
 
 <script src="card.js"></script>
+<script src="trackfull.js?v=1"></script>
+<script src="trackimport.js?v=1"></script>
+<script src="trackfilm.js?v=1"></script>
 <script>
 window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-rtdb.firebaseio.com", apiKey: "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME", bucket: "cardinal-booth.firebasestorage.app" };
 (function () {
@@ -89,15 +107,17 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   function loadGames() {
     if (!authGet() || !authGet().school) { msg("Sign in on the <a href='app.html'>Solutions app</a> first, then come back to this page."); return }
     msg("Loading your games…");
-    Promise.all([get("games", true), get("tracking", true).catch(function () { return {} })]).then(function (r) {
+    Promise.all([get("games", true), get("tracking", true).catch(function () { return {} }), get(TrackFilm.ROOT).catch(function () { return {} })]).then(function (r) {
+      G.film = r[2] || {}; $("filmSetup").hidden = !!G.film._engine; $("filmForm").hidden = !G.film._engine; var films = TrackFilm.games(G.film);
       var keys = Object.keys(r[0] || {}), tracked = r[1] || {}, seasons = keys.filter(function (k) { return k.length >= 16 });
       return Promise.all(seasons.map(function (k) { return get("games/" + encodeURIComponent(k) + "/list").catch(function () { return null }) })).then(function (lists) {
         var info = {}; lists.forEach(function (l) { Object.keys(l || {}).forEach(function (c) { info[c] = l[c] }) });
         var codes = keys.filter(function (k) { return k.length < 16 && k !== "practice" && k !== "local" });
-        G.list = codes.map(function (c) { var i = info[c] || {}; return { code: c, opp: c === TEST ? "" : i.opp || "Game", date: i.date || "", tracked: !!tracked[c], test: c === TEST } })
+        G.list = codes.map(function (c) { var i = info[c] || {}; return { code: c, opp: c === TEST || c === FULL ? "" : i.opp || "Game", date: i.date || "", tracked: !!tracked[c], own: c === TEST ? "Hudl test clips" : c === FULL ? "Fully tracked plays" : "" } })
+          .concat(films.map(function (f) { return { code: f.code, opp: "", date: "", tracked: !!tracked[f.code], own: f.name + " film" } }))
           .sort(function (a, b) { return (b.tracked - a.tracked) || String(b.date).localeCompare(String(a.date)) });
         if (!G.list.length) { msg("No games yet."); return }
-        $("game").innerHTML = G.list.map(function (g) { return "<option value='" + esc(g.code) + "'>" + esc(g.test ? "Hudl test clips" : (g.date ? g.date + " · " : "") + "vs " + g.opp) + (g.tracked ? "" : " (no tracking yet)") + "</option>" }).join("");
+        $("game").innerHTML = G.list.map(function (g) { return "<option value='" + esc(g.code) + "'>" + esc(g.own ? g.own : (g.date ? g.date + " · " : "") + "vs " + g.opp) + (g.tracked ? "" : " (no tracking yet)") + "</option>" }).join("");
         var want = G.want || new URLSearchParams(location.search).get("game"), pick = G.list.some(function (g) { return g.code === want }) ? want : G.list[0].code;
         $("game").value = pick; openGame(pick);
       });
@@ -106,7 +126,35 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   $("game").onchange = function () { openGame(this.value) };
 
   // ---------- test clips: Hudl film goes into its own game ("hudltest") that the chart never lists ----------
-  var TEST = "hudltest";
+  var TEST = "hudltest", FULL = TrackImport.GAME;
+  function store(path, blob) {      // one file into the school's own film storage; gives back its link
+    var a = authGet(); path = "schools/" + a.school + "/" + path;
+    return solToken().then(function (t) { return fetch("https://firebasestorage.googleapis.com/v0/b/" + SOL.bucket + "/o?uploadType=media&name=" + encodeURIComponent(path), { method: "POST", headers: { "Authorization": "Firebase " + t, "Content-Type": blob.type }, body: blob }) })
+      .then(function (r) { if (!r.ok) throw new Error("upload " + r.status); return r.json() })
+      .then(function (j) { return "https://firebasestorage.googleapis.com/v0/b/" + SOL.bucket + "/o/" + encodeURIComponent(j.name) + "?alt=media&token=" + (j.downloadTokens || "").split(",")[0] });
+  }
+  $("fullAdd").hidden = (authGet() || {}).school !== "melissa";      // trying this out with the home program first
+  $("fullFile").onchange = function () {
+    var f = this.files && this.files[0], me = this; if (!f) return; var a = authGet();
+    if (!a || !a.school) { this.value = ""; msg("Sign in on the <a href='app.html'>Solutions app</a> first."); return }
+    me.disabled = true; up("Opening " + esc(f.name) + "…");
+    TrackImport.load(f, { get: get, put: put, upload: store, say: function (t) { up(esc(t) + " Keep this page open.") } }).then(function (r) {
+      up((r.added ? r.added + " play" + (r.added === 1 ? "" : "s") + " added." : "Those plays are already here.") + (r.added && r.kept ? " " + r.kept + " were already here." : "")); G.want = r.game; loadGames();
+    }, function (e) { up(e.plain ? esc(e.message) : "Couldn't finish adding the plays. Check your connection, then pick the same file again and it carries on where it stopped.") }).then(function () { me.disabled = false; me.value = "" });
+  };
+  // Hudl film for the full tracker: Wide + Tight of every play, kept apart from the clips today's tracking looks at (trackfilm.js)
+  var IO = { get: get, put: put, upload: store, say: function (t) { up(esc(t) + " Keep this page open.") } }, picked = null;
+  $("filmOpen").hidden = (authGet() || {}).school !== "melissa";
+  $("filmOpen").onclick = function () { var b = $("filmBox"); b.hidden = !b.hidden; this.setAttribute("aria-expanded", b.hidden ? "false" : "true") };
+  function filmGo() { $("filmGo").disabled = !(picked && picked.plays.length && $("filmName").value.trim()) }
+  $("filmName").oninput = filmGo;
+  $("filmFiles").onchange = function () { picked = TrackFilm.pair(Array.prototype.slice.call(this.files || [])); this.value = ""; $("filmTell").innerHTML = TrackFilm.tell(picked).map(function (t) { return "<p>" + esc(t) + "</p>" }).join(""); filmGo() };
+  $("filmGo").onclick = function () {
+    var me = this; me.disabled = true; TrackFilm.send($("filmName").value, picked.plays, IO).then(function (r) {
+      up(r.plays + " play" + (r.plays === 1 ? "" : "s") + " uploaded. You can close this page. The whole game is tracked together, about 2 minutes a play."); picked = null; $("filmTell").innerHTML = ""; $("filmBox").hidden = true; $("filmOpen").setAttribute("aria-expanded", "false"); G.want = r.game; loadGames();
+    }, function (e) { up(e.plain ? esc(e.message) : "The upload stopped. Check your connection, then tap Upload and track again and it carries on where it stopped.") }).then(filmGo);
+  };
+  $("engFile").onchange = function () { var f = this.files && this.files[0]; this.value = ""; if (f) TrackFilm.addEngine(f, IO).then(function () { up("The tracker is ready. Now pick your film."); $("filmSetup").hidden = true; $("filmForm").hidden = false }, function (e) { up(e.plain ? esc(e.message) : "Couldn't add the tracker file. Check your connection and try again.") }) };
   $("upFile").onchange = function () {
     var files = Array.prototype.slice.call(this.files || []); this.value = ""; if (!files.length) return;
     var a = authGet(); if (!a || !a.school) { msg("Sign in on the <a href='app.html'>Solutions app</a> first."); return }
@@ -128,10 +176,11 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   };
   function up(t) { $("upNote").innerHTML = t; $("upNote").hidden = !t }
 
+  function isFilm(code) { return !!(G.film && G.film[code] && code[0] !== "_") }
   function openGame(code) {
     G.code = code; G.cur = null; G.data = null; clearInterval(G.poll); msg("Loading plays…"); $("main").hidden = true;
     var g = "games/" + encodeURIComponent(code);
-    Promise.all([get(g + "/clips"), get("tracking/" + encodeURIComponent(code)).catch(function () { return {} }), get(g + "/snaps").catch(function () { return {} }), get(g + "/defense/snaps").catch(function () { return {} }), get("trackmarks/" + encodeURIComponent(code)).catch(function () { return {} })]).then(function (r) {
+    Promise.all([isFilm(code) ? Promise.resolve(TrackFilm.clips(G.film[code])) : get(g + "/clips"), get("tracking/" + encodeURIComponent(code)).catch(function () { return {} }), get(g + "/snaps").catch(function () { return {} }), get(g + "/defense/snaps").catch(function () { return {} }), get("trackmarks/" + encodeURIComponent(code)).catch(function () { return {} })]).then(function (r) {
       if (G.code !== code) return;
       G.clips = r[0] || {}; G.status = r[1] || {}; G.snaps = {}; G.marks = r[4] || {};
       Object.keys(r[2] || {}).forEach(function (k) { var x = parse(r[2][k]); if (x) G.snaps[k] = x });
@@ -143,28 +192,29 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
     }).catch(function () { msg("Couldn't load this game. Check your connection and refresh.") });
   }
   function playOrder() { return Object.keys(G.clips).sort(function (a, b) { var x = G.snaps[a] || {}, y = G.snaps[b] || {}; return (x.t || G.clips[a].at || 0) - (y.t || G.clips[b].at || 0) }) }
-  function playLabel(k) { var s = G.snaps[k] || {}, p = []; if (G.code === TEST) return (G.clips[k] && G.clips[k].name) || "Test clip";
+  function playLabel(k) { var s = G.snaps[k] || {}, p = []; if (G.code === TEST || G.code === FULL || isFilm(G.code)) return (G.clips[k] && G.clips[k].name) || "Test clip";
     if (s.dn) p.push(ord(+s.dn) + " & " + (s.dist != null ? s.dist : "?"));
     if (s.def) p.push("Defense"); if (s.call) p.push(s.call);
     var r = s.res || ""; if (s.gain != null && !/inc|int/i.test(r)) r = (r ? r + " " : "") + (s.gain > 0 ? "+" : "") + s.gain;
     if (r) p.push(r); return p.join(" · ") || "Play" }
-  function stChip(k) { var s = G.status[k] || {}; return s.status === "done" ? ["done", "Tracked"] : s.status === "working" ? ["working", "Working"] : s.status === "error" ? ["error", "Couldn't track"] : ["", "Waiting"] }
+  function stChip(k) { var s = G.status[k] || {}; return s.status === "done" ? ["done", "Tracked"] : s.status === "working" ? ["working", "Working"] : s.status === "error" ? ["error", isFilm(G.code) ? "Left blank" : "Couldn't track"] : ["", "Waiting"] }
   function drawPlays() {
     var L = playOrder(), done = L.filter(function (k) { return (G.status[k] || {}).status === "done" }).length;
     $("plays").innerHTML = L.map(function (k, i) { var c = stChip(k); return "<button type='button' data-k='" + esc(k) + "'" + (k === G.cur ? " aria-current='true'" : "") + "><b>" + (i + 1) + "</b><span>" + esc(playLabel(k)) + "</span><span class='chip " + c[0] + "'>" + c[1] + "</span></button>" }).join("");
     $("plays").querySelectorAll("button").forEach(function (b) { b.onclick = function () { openPlay(b.dataset.k) } });
-    $("plNote").textContent = done + " of " + L.length + " clips tracked. New clips are picked up every few minutes; this list refreshes on its own.";
+    $("plNote").textContent = G.code === FULL ? L.length + " plays with every player tracked." : isFilm(G.code) ? done + " of " + L.length + " plays tracked. A play is left blank when the tracker isn't sure of it. This list refreshes on its own." : done + " of " + L.length + " clips tracked. New clips are picked up every few minutes; this list refreshes on its own.";
   }
 
   // ---------- one play ----------
   var V = $("vid"), CV = $("cv"), CX = CV.getContext("2d");
+  function fullMode(on) { $("simple").hidden = on || G.code === FULL; $("full").hidden = !on; $("main").classList.toggle("isfull", G.code === FULL); if (!on) FullTrack.close() }
   function openPlay(k) {
     G.cur = k; G.data = null; drawPlays(); var rec = G.clips[k] || {}, st = G.status[k] || {};
-    $("info").innerHTML = esc(playLabel(k)) + "<small>" + (st.status === "done" ? "" : st.status === "error" ? "Couldn't track this clip: " + esc(st.err || "unknown problem") : st.status === "working" ? "Tracking this clip now…" : "Waiting to be tracked. The job checks for new clips every few minutes.") + "</small>";
-    V.pause(); V.src = rec.url || ""; V.playbackRate = +$("speed").value; $("read").innerHTML = ""; $("nums").innerHTML = ""; $("cardBox").hidden = true; relLabel(); $("tag").hidden = true; paint();
+    $("info").innerHTML = esc(playLabel(k)) + "<small>" + (st.status === "done" ? "" : st.status === "error" ? (isFilm(G.code) ? "Left blank. " : "Couldn't track this clip: ") + esc(st.err || "unknown problem") : st.status === "working" ? "Tracking this clip now…" : isFilm(G.code) ? "Waiting to be tracked. The whole game is tracked together, about 2 minutes a play." : "Waiting to be tracked. The job checks for new clips every few minutes.") + "</small>";
+    fullMode(false); V.pause(); if (G.code === FULL) V.removeAttribute("src"); else V.src = rec.url || ""; V.playbackRate = +$("speed").value; $("read").innerHTML = ""; $("nums").innerHTML = ""; $("cardBox").hidden = true; relLabel(); $("tag").hidden = true; paint();
     if (st.status !== "done") return;
     get("trackdata/" + encodeURIComponent(G.code) + "/" + encodeURIComponent(k)).then(function (d) {
-      if (G.cur !== k) return; d = parse(d); if (!d || !d.tracks) return;
+      if (G.cur !== k) return; d = parse(d); if (d && d.full) { fullMode(true); FullTrack.show($("full"), d, d.full.teams); return } if (!d || !d.tracks) return;
       d.Hm = d.Hs.map(function (h) { return h.concat(1) }); var oi = 0;
       d.tracks.forEach(function (tr) { tr.ci = tr.side === "o" && !isQB(tr) ? oi++ % OCOL.length : -1; tr.col = tr.side === "o" ? (isQB(tr) ? "#ffffff" : OCOL[tr.ci]) : "rgba(235,235,235,.85)"; tr.kix = {}; tr.p.forEach(function (q, i) { tr.kix[q[0]] = i }) });
       d.fok = !!(d.field && d.field.ok && d.tracks.some(function (tr) { return tr.f })); G.data = d; showRead(d); showNums(d); showCard(d, k); relLabel();

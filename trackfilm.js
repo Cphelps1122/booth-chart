@@ -1,6 +1,6 @@
-// Hudl game film for the full tracker: every play needs its Wide and its Tight clip. The film goes into the school's own
+// Hudl game film for the full tracker: every play needs its Wide and its Tight clip, and its End Zone clip helps when there is one. The film goes into the school's own
 // storage under "gametape", away from games/, so today's clip tracking never picks it up. tools/filmtrack does the tracking.
-//   gametape/<game>            { name, at, plays: { p001: { n, wide, tight, at } }, ready }     ready is set once every play is up
+//   gametape/<game>            { name, at, plays: { p001: { n, wide, tight, endzone?, at } }, ready }     ready is set once every play is up
 //   gametape/_engine           { url, size, at }                                             the tracker itself, added once
 //   tracking/<game>, trackdata/<game>   written by the job, read by the page like any other game
 (function () {
@@ -10,30 +10,29 @@
   function s(n, word) { return n + " " + word + (n === 1 ? "" : "s") }
   // "WIDE - CLIP_103.mp4" -> { cam: "wide", n: 103 }
   function read(name) {
-    var base = String(name).replace(/\.[a-z0-9]+$/i, ""), cam = /(^|[^a-z])wide([^a-z]|$)/i.test(base) ? "wide" : /(^|[^a-z])tight([^a-z]|$)/i.test(base) ? "tight" : null;
+    var base = String(name).replace(/\.[a-z0-9]+$/i, ""), cam = /(^|[^a-z])wide([^a-z]|$)/i.test(base) ? "wide" : /(^|[^a-z])tight([^a-z]|$)/i.test(base) ? "tight" : /(^|[^a-z])end[ _-]?zone([^a-z]|$)/i.test(base) ? "endzone" : null;
     var nums = base.match(/\d+/g); return { cam: cam, n: nums ? +nums[nums.length - 1] : null };
   }
   // Puts each play's two clips together by the clip number in the file name. Says plainly what doesn't fit.
   function pair(files) {
-    var by = {}, out = { plays: [], unnamed: [], twice: [], oneCam: [], big: [], skipped: 0 };
+    var by = {}, out = { plays: [], unnamed: [], twice: [], oneCam: [], big: [], endzone: 0 };
     files.forEach(function (f) {
       var r = read(f.name);
-      if (/(^|[^a-z])end ?zone([^a-z]|$)/i.test(f.name)) { out.skipped++; return }
       if (!r.cam || r.n == null) { out.unnamed.push(f.name); return }
       if (f.size > MAX) { out.big.push(f.name); return }
       var p = by[r.n] = by[r.n] || { n: r.n }; if (p[r.cam]) out.twice.push(r.n); else p[r.cam] = f;
     });
-    Object.keys(by).map(Number).sort(function (a, b) { return a - b }).forEach(function (n) { if (by[n].wide && by[n].tight) out.plays.push(by[n]); else out.oneCam.push(n) });
+    Object.keys(by).map(Number).sort(function (a, b) { return a - b }).forEach(function (n) { if (by[n].wide && by[n].tight) { out.plays.push(by[n]); if (by[n].endzone) out.endzone++ } else out.oneCam.push(n) });
     return out;
   }
   function list(a) { return a.length > 6 ? a.slice(0, 6).join(", ") + " and " + (a.length - 6) + " more" : a.join(", ") }
   function tell(p) {
     var o = [s(p.plays.length, "play") + " with both Wide and Tight."];
-    if (p.oneCam.length) o.push("Left out, only one camera: clip " + list(p.oneCam) + ".");
+    if (p.endzone) o.push(p.endzone === p.plays.length ? "End Zone too, on every play. It helps most with the linemen." : "End Zone too, on " + p.endzone + " of them. The rest are tracked from Wide and Tight.");
+    if (p.oneCam.length) o.push("Left out, Wide or Tight is missing: clip " + list(p.oneCam) + ".");
     if (p.twice.length) o.push("Picked twice, first one used: clip " + list(p.twice) + ".");
-    if (p.unnamed.length) o.push("Left out, the file name has to say Wide or Tight and the clip number: " + list(p.unnamed) + ".");
+    if (p.unnamed.length) o.push("Left out, the file name has to say Wide, Tight or End Zone and the clip number: " + list(p.unnamed) + ".");
     if (p.big.length) o.push("Left out, over 200 MB: " + list(p.big) + ".");
-    if (p.skipped) o.push("End Zone clips aren't needed.");
     return o;
   }
   var id = function (n) { return "p" + ("00" + n).slice(-3) };
@@ -49,10 +48,12 @@
       function next() {
         if (i >= plays.length) return io.put(ROOT + "/" + game + "/ready", Date.now()).then(function () { return { game: game, plays: plays.length } });
         var p = plays[i++], k = id(p.n); if (have[k]) return next();
-        var up = function (cam) { io.say("Uploading play " + i + " of " + plays.length + ", " + cam + "…"); var f = p[cam], type = f.type || "video/mp4", ext = /quicktime|mov/i.test(type) ? ".mov" : ".mp4"; return io.upload("clips/" + game + "/" + k + "_" + cam + ext, f.slice(0, f.size, type)) };
-        return up("Wide").then(function (w) { return up("Tight").then(function (t) { return io.put(ROOT + "/" + game + "/plays/" + k, { n: p.n, wide: w, tight: t, at: at + p.n }) }) }).then(next);
+        var up = function (cam) { io.say("Uploading play " + i + " of " + plays.length + ", " + cam + "…"); var f = p[cam], type = f.type || "video/mp4", ext = /quicktime|mov/i.test(type) ? ".mov" : ".mp4"; return io.upload("clips/" + game + "/" + k + "_" + cam.replace(" ", "") + ext, f.slice(0, f.size, type)) };
+        var rec = { n: p.n, at: at + p.n };
+        return up("Wide").then(function (u) { rec.wide = u; return up("Tight") }).then(function (u) { rec.tight = u; return p["End Zone"] ? up("End Zone") : null })
+          .then(function (u) { if (u) rec.endzone = u; return io.put(ROOT + "/" + game + "/plays/" + k, rec) }).then(next);
       }
-      plays = plays.map(function (p) { return { n: p.n, Wide: p.wide, Tight: p.tight } });
+      plays = plays.map(function (p) { return { n: p.n, Wide: p.wide, Tight: p.tight, "End Zone": p.endzone } });
       return start.then(next);
     });
   }

@@ -1,4 +1,4 @@
-# Game film tracking: tracks whole games of Hudl film (Wide + Tight) that Melissa uploads on the Play Tracking page.
+# Game film tracking: tracks whole games of Hudl film (Wide + Tight, End Zone when there is one) that Melissa uploads on the Play Tracking page.
 # Separate from "Play tracking" (track.yml), which keeps tracking single clips the way it always has.
 # Uses one secret that is already set up: FIREBASE_SERVICE_ACCOUNT. No Roboflow.
 # GitHub only runs a timer from the main branch, so on any other branch this file does nothing.

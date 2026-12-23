@@ -29,7 +29,7 @@ rather than on every change.
     node tests/ui/tr.js        # New Home (greeting, last game, tiles, section pages) and guided tours: first visit of every page, Tour this page, how to chart a play, refresher check-ins
     node tests/ui/ep.js        # EPA, win chance biggest swings and the game replay: every play, OC report, halftime, swings, replay controls, Settings
     node tests/ui/ft.js        # Fully tracked plays: add the file, every play opens with its own film, field, card and numbers (needs ffmpeg)
-    node tests/ui/fm.js        # Game film for the full tracker: Wide + Tight picked, paired and uploaded, carries on after a lost connection, tracked and blank plays (needs ffmpeg)
+    node tests/ui/fm.js        # Game film for the full tracker: Wide + Tight (and End Zone when there is one) picked, paired and uploaded, carries on after a lost connection, tracked and blank plays (needs ffmpeg)
     node tests/ui/os.js        # Offseason: login fork, courses from the Football Library, our words, player codes, the player app, progress, code reset/turn off (PHONE=1 too)
 
 Each prints `N passed, N failed` and exits non-zero on a failure.

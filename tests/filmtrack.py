@@ -30,11 +30,12 @@ import json, os, sys
 G = json.load(open(sys.argv[1])); R = G["root"]; os.makedirs(R)
 for p, x in G["plays"].items():
     assert open(x["wide"]).read() == "film" and open(x["tight"]).read() == "film"
+    assert "endzone" not in x or open(x["endzone"]).read() == "film"
     os.makedirs(R + "/" + p); why = None
     if p == "p002": why = "Couldn't find the snap."
     elif p == "p009": sys.exit(1)
     else:
-        json.dump({"auto": True, "players": {str(i): {} for i in range(22)}, "key": "FIREBASE_SERVICE_ACCOUNT" in os.environ}, open(R + "/" + p + "/play.json", "w"))
+        json.dump({"auto": True, "players": {str(i): {} for i in range(22)}, "key": "FIREBASE_SERVICE_ACCOUNT" in os.environ, "cams": sorted(set(x) - {"name"})}, open(R + "/" + p + "/play.json", "w"))
         for f in ("wide.mp4", "tight.mp4", "poster.jpg"): open(R + "/" + p + "/" + f, "w").write("x")
     open(R + "/events.jsonl", "a").write(json.dumps({"play": p, "state": "blank" if why else "done", "why": why}) + "\\n")
 '''
@@ -114,6 +115,11 @@ ok(all(not w.startswith("schools/melissa/games") and w.startswith("schools/melis
 n = len(c.wrote)
 job.main(c)
 ok(len(c.wrote) == n, "a finished game isn't tracked again")
+
+c, m = go(school({"p001": dict(play(1), endzone=U + "/film"), "p003": dict(play(3), endzone=U + "/gone"), "p004": play(4)}))
+cams = {k: json.loads(v)["full"]["cams"] for k, v in m["trackdata"]["filmabc"].items()}
+ok(cams["p001"] == ["endzone", "tight", "wide"], "an End Zone clip goes to the tracker with its play")
+ok(cams["p003"] == cams["p004"] == ["tight", "wide"], "a play without one, or whose End Zone clip won't download, is tracked from Wide and Tight")
 
 print("2. Not ready, or someone else has it")
 ok(not job.waiting(Fake(school({"p001": play(1)}, ready=None))), "an upload that hasn't finished waits")

@@ -1,7 +1,7 @@
 """
-Tracks whole games of Hudl film (Wide + Tight) uploaded on the Play Tracking page.
+Tracks whole games of Hudl film (Wide + Tight, and End Zone when there is one) uploaded on the Play Tracking page.
 
-Reads:   schools/<school>/gametape/<game>                a finished upload: {name, plays: {p001: {n, wide, tight}}, ready}
+Reads:   schools/<school>/gametape/<game>                a finished upload: {name, plays: {p001: {n, wide, tight, endzone?}}, ready}
 Writes:  schools/<school>/gametape/<game>/run            who is working on it and when it finished
          schools/<school>/tracking/<game>/<play>         waiting -> working -> done, or error with a plain reason (the play is left blank)
          schools/<school>/trackdata/<game>/<play>        the tracked play, as one text value
@@ -29,7 +29,7 @@ from urllib.parse import quote
 
 import requests
 
-ENGINE = "8d0b3fabe5c5035cf4df67bc21b35658ef06ae7e21dc97d9ec01058a3a4a9a7a"
+ENGINE = "d96beb24f53eb1764e317a048cad870948b01aed341043db09b88f2f3ad98b5b"
 DB_URL = os.environ.get("FIREBASE_DB_URL", "https://cardinal-booth-default-rtdb.firebaseio.com")
 BUCKET = os.environ.get("FIREBASE_BUCKET", "cardinal-booth.firebasestorage.app")
 SCHOOLS = [s.strip() for s in os.environ.get("FILM_SCHOOLS", "melissa").split(",") if s.strip()]
@@ -148,6 +148,12 @@ def track(cloud, school, game, g, stop):
                     mark(play, "error", err="The clip wouldn't download.")
                 told.add(play)
                 continue
+            if rec.get("endzone"):              # helps with the linemen, but the play is tracked without it too
+                try:
+                    fetch(rec["endzone"], "%s/film/%s_endzone.mp4" % (tmp, play))
+                    files["endzone"] = "%s/film/%s_endzone.mp4" % (tmp, play)
+                except RuntimeError:
+                    pass
             plays[play] = dict(files, name="Play %s" % rec.get("n"))
             if play not in done:
                 mark(play, "working")

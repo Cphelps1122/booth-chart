@@ -48,7 +48,7 @@ select { max-width: 100% }
   <section class="panel film" id="filmBox" hidden>
     <h2>Track Hudl film</h2>
     <p class="note" style="margin:0 0 10px">Every play needs its Wide clip and its Tight clip. If you have End Zone, add it too: it keeps the linemen apart. For more than one play, keep Hudl's file names, like WIDE - CLIP_012, so the angles can be matched. The tracker finds the snap, yard line, hash and players by itself, and leaves a play blank when it isn't sure. Pick each angle with its own button; the clips add up.</p>
-    <div id="filmSetup" hidden><p>One-time setup: add the tracker file. It stays in your school's own storage.</p><label class="btn" for="engFile" style="display:inline-flex;align-items:center">Add tracker file</label><input type="file" id="engFile" accept=".zip,application/zip" hidden></div>
+    <div id="filmSetup" hidden><p id="filmSetupTell"></p><label class="btn" for="engFile" style="display:inline-flex;align-items:center">Add tracker file</label><input type="file" id="engFile" accept=".zip,application/zip" hidden></div>
     <div id="filmForm"><label class="fld" for="filmName">Game</label><input id="filmName" type="text" maxlength="60" placeholder="Reedy, 2026" autocomplete="off">
       <div class="row" style="margin-top:10px"><label class="btn" for="filmWide" style="display:inline-flex;align-items:center">Wide<span id="nWide"></span></label><input type="file" id="filmWide" accept="video/*" multiple hidden>
         <label class="btn" for="filmTight" style="display:inline-flex;align-items:center">Tight<span id="nTight"></span></label><input type="file" id="filmTight" accept="video/*" multiple hidden>
@@ -79,9 +79,9 @@ select { max-width: 100% }
 </div>
 
 <script src="card.js"></script>
-<script src="trackfull.js?v=1"></script>
+<script src="trackfull.js?v=2"></script>
 <script src="trackimport.js?v=1"></script>
-<script src="trackfilm.js?v=3"></script>
+<script src="trackfilm.js?v=4"></script>
 <script>
 window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-rtdb.firebaseio.com", apiKey: "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME", bucket: "cardinal-booth.firebasestorage.app" };
 (function () {
@@ -111,7 +111,7 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
     if (!authGet() || !authGet().school) { msg("Sign in on the <a href='app.html'>Solutions app</a> first, then come back to this page."); return }
     msg("Loading your games…");
     Promise.all([get("games", true), get("tracking", true).catch(function () { return {} }), get(TrackFilm.ROOT).catch(function () { return {} })]).then(function (r) {
-      G.film = r[2] || {}; $("filmSetup").hidden = !!G.film._engine; $("filmForm").hidden = !G.film._engine; var films = TrackFilm.games(G.film);
+      G.film = r[2] || {}; engineTell(G.film._engine); var films = TrackFilm.games(G.film);
       var keys = Object.keys(r[0] || {}), tracked = r[1] || {}, seasons = keys.filter(function (k) { return k.length >= 16 });
       return Promise.all(seasons.map(function (k) { return get("games/" + encodeURIComponent(k) + "/list").catch(function () { return null }) })).then(function (lists) {
         var info = {}; lists.forEach(function (l) { Object.keys(l || {}).forEach(function (c) { info[c] = l[c] }) });
@@ -160,7 +160,11 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
       up(r.plays + " play" + (r.plays === 1 ? "" : "s") + " uploaded. You can close this page. Tracking starts by itself in a few minutes and takes about 2 minutes a play. The plays show up here."); filmPick([]); $("filmBox").hidden = true; $("filmOpen").setAttribute("aria-expanded", "false"); G.want = r.game; loadGames();
     }, function (e) { up(e.plain ? esc(e.message) : "The upload stopped. Check your connection, then tap Upload and track again and it carries on where it stopped.") }).then(function () { filmBusy(false) });
   };
-  $("engFile").onchange = function () { var f = this.files && this.files[0]; this.value = ""; if (f) TrackFilm.addEngine(f, IO).then(function () { up("The tracker is ready. Now pick your film."); $("filmSetup").hidden = true; $("filmForm").hidden = false }, function (e) { up(e.plain ? esc(e.message) : "Couldn't add the tracker file. Check your connection and try again.") }) };
+  function engineTell(e) {      // asked for once, and again when there is a better one
+    var old = e && e.size !== TrackFilm.ENGINE.size; $("filmSetup").hidden = !!e && !old; $("filmForm").hidden = !e;
+    $("filmSetupTell").textContent = old ? "There's a better tracker. Add " + TrackFilm.ENGINE.name + " and the games you already uploaded are tracked again by themselves." : "One-time setup: add the tracker file. It stays in your school's own storage.";
+  }
+  $("engFile").onchange = function () { var f = this.files && this.files[0]; this.value = ""; if (f) TrackFilm.addEngine(f, IO).then(function () { var had = !$("filmForm").hidden; up(had ? "The new tracker is ready. Your games are tracked again in a few minutes." : "The tracker is ready. Now pick your film."); $("filmSetup").hidden = true; $("filmForm").hidden = false }, function (e) { up(e.plain ? esc(e.message) : "Couldn't add the tracker file. Check your connection and try again.") }) };
   $("upFile").onchange = function () {
     var files = Array.prototype.slice.call(this.files || []); this.value = ""; if (!files.length) return;
     var a = authGet(); if (!a || !a.school) { msg("Sign in on the <a href='app.html'>Solutions app</a> first."); return }

@@ -1,8 +1,9 @@
 // Full tracking view for one play: Wide or Tight film beside a field from above, all 22 players, the ball,
 // the drawn card, the play log row, and numbers for every player. track.html hands it the play's saved tracking:
 //   { v: 3, film: { wide, tight, poster, card }, full: { ...the tracked play... } }
-// full.auto marks a play nobody has touched: no ball carrier, card or moments yet, and a player disappears once the
-// tracker can't stand behind who he is.
+// full.auto marks a play nobody has touched: no ball carrier or card yet. Since full.v 2 all 22 stay on the field: a man
+// loses his number once the tracker isn't sure it is still him (players[k].sure = the frames it is), and the ball is
+// drawn where it was really seen. In older ones a player disappears instead.
 // It only draws what it is given. A blank means the tracking couldn't stand behind a number.
 (function () {
   "use strict";
@@ -17,7 +18,7 @@
     ".ft .two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 24px } .ft .bz { background: #c3141c; color: #fff; border-radius: 6px; padding: 2px 8px; font-weight: 700 }" +
     ".ft dl { margin: 0 } .ft dl div { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; border-bottom: 1px solid var(--line) } .ft dt { color: var(--muted) } .ft dd { margin: 0; font-weight: 700; text-align: right }" +
     ".ft .tw { overflow-x: auto; -webkit-overflow-scrolling: touch } .ft table { border-collapse: collapse; width: 100%; font-size: 14px } .ft th, .ft td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top } .ft th { font-size: 12px; color: var(--muted) } .ft td.n, .ft th.n { text-align: right; white-space: nowrap } .ft td.note-c { min-width: 150px; padding-left: 8px }" +
-    ".ft .jn { display: inline-block; min-width: 32px; text-align: center; padding: 1px 6px; border-radius: 12px; font-weight: 700; background: #fff; color: #161b1d } .ft .jn.d { background: #1c8050; color: #fff } .ft .grp td { font-weight: 700; padding-top: 12px }" +
+    ".ft .gr td:first-child { min-width: 120px } .ft .gr th { vertical-align: bottom; min-width: 58px } .ft .jn { display: inline-block; min-width: 32px; text-align: center; padding: 1px 6px; border-radius: 12px; font-weight: 700; background: #fff; color: #161b1d } .ft .jn.d { background: #1c8050; color: #fff } .ft .grp td { font-weight: 700; padding-top: 12px }" +
     ".ft .yes { color: #7fd99f; font-weight: 700 } .ft .miss { color: var(--gold); font-weight: 700 } .ft .ch { display: block; width: 100%; height: 200px; touch-action: pan-y; cursor: crosshair } .ft .ch:focus-visible, .ft input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px }" +
     "@media (min-width: 700px) { .ft .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } }";
   function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e }
@@ -34,7 +35,7 @@
   function show(box, data, names) {
     close();
     if (!document.getElementById("ftCss")) { var st = el("style", CSS); st.id = "ftCss"; document.head.append(st) }
-    var D = data.full, film = data.film || {}, A = D.first, frame = D.snap, cur = 0, rate = 0.5, pass = D.kind === "pass", auto = !!D.auto, main = auto ? null : num(D.ml), us = names && names.us || "Offense", them = names && names.them || "Defense";
+    var D = data.full, film = data.film || {}, A = D.first, frame = D.snap, cur = 0, rate = 0.5, pass = D.kind === "pass", auto = !!D.auto, all = auto && D.v >= 2, main = auto ? null : num(D.ml), us = names && names.us || "Offense", them = names && names.them || "Defense";
     var root = el("div", null, "ft"), blitz = D.blitz || [], blitzNames = blitz.map(function (k) { return num(D.players[k].label) }).join(", ");
 
     // ----- film and field -----
@@ -44,14 +45,15 @@
     press(cams, cams[0]); press(speeds, speeds[1]); cams[1].hidden = !film.tight;
     var slider = el("input"); slider.type = "range"; slider.min = D.first; slider.max = D.last; slider.step = 1; slider.setAttribute("aria-label", "Move through the play"); slider.oninput = function () { vids[cur].pause(); seek(+slider.value) };
     var jumps = el("div", null, "row"); D.ev.forEach(function (e) { jumps.append(btn(e[0], function () { vids[cur].pause(); seek(e[1]) })) });
-    var tiles = (auto ? [["t", "Time from snap"], ["kept", "Players followed"]] : [["t", "Time from snap"], ["ball", "Ball"], ["mph", "Speed"], ["near", "Closest to " + main], ["last", pass ? "Rusher to QB" : "From the line"]]).reduce(function (o, x) { o[x[0]] = { name: el("small", x[1]), val: el("b") }; return o }, {});
+    var tiles = (all ? [["t", "Time from snap"], ["ball", "Ball"], ["kept", "Players on the field"]] : auto ? [["t", "Time from snap"], ["kept", "Players followed"]] : [["t", "Time from snap"], ["ball", "Ball"], ["mph", "Speed"], ["near", "Closest to " + main], ["last", pass ? "Rusher to QB" : "From the line"]]).reduce(function (o, x) { o[x[0]] = { name: el("small", x[1]), val: el("b") }; return o }, {});
     var now = el("div", null, "now"); Object.keys(tiles).forEach(function (k) { now.append(add(el("div"), tiles[k].name, tiles[k].val)) });
-    var key = el("p", null, "key"); [[C.off, us], [C.def, them]].concat(auto ? [] : [[C.blitz, "Blitzer"], [C.ball, "Ball or ball carrier"]]).forEach(function (x) { var i = el("i"); i.style.background = x[0]; key.append(i, x[1]) }); key.append(". Hollow = hidden, position filled in. Blue = line of scrimmage." + (auto ? " A player disappears when the tracker is no longer sure who he is." : " Yellow = first down."));
+    var key = el("p", null, "key"); [[C.off, us], [C.def, them]].concat(all ? [[C.ball, "Ball"]] : auto ? [] : [[C.blitz, "Blitzer"], [C.ball, "Ball or ball carrier"]]).forEach(function (x) { var i = el("i"); i.style.background = x[0]; key.append(i, x[1]) }); key.append(". Hollow = hidden, position filled in. Blue = line of scrimmage." + (all ? " No number = a player is there, but it isn't sure which one." : auto ? " A player disappears when the tracker is no longer sure who he is." : " Yellow = first down."));
     add(root, add(el("div", null, "views"), add(el("div", null, "film"), vids[0], vids[1]), map), add(el("div", null, "row"), play, cams[0], cams[1], speeds[0], speeds[1], speeds[2]), slider, jumps, now, key);
 
     // ----- card, or the blitz line on a run -----
     var bz = el("p"); if (blitzNames) add(bz, el("span", "Blitz: " + blitzNames, "bz")); else bz.textContent = "No linebacker or defensive back blitzed.";
-    if (auto) add(root, add(el("section"), el("h3", "No hand marks"), el("p", "The tracker did this play by itself. It doesn\u2019t fill in the ball, run or pass, gain, routes, coverage or blitz yet.")));
+    if (all) add(root, add(el("section"), el("h3", "No hand marks"), el("p", "The tracker did this play by itself. The ball shows only where the camera really sees it: in a player\u2019s hands or in the air. Down, distance and gain aren\u2019t filled in yet.")));
+    else if (auto) add(root, add(el("section"), el("h3", "No hand marks"), el("p", "The tracker did this play by itself. It doesn\u2019t fill in the ball, run or pass, gain, routes, coverage or blitz yet.")));
     else if (pass && film.card) {
       var pic = el("img"), frameBox = el("div", null, "pcard"), big = btn("Make it bigger", function () { big.textContent = frameBox.classList.toggle("big") ? "Fit to screen" : "Make it bigger" });
       pic.src = film.card; pic.alt = "Drawn play card. " + D.title + ". " + D.cov + ". " + (blitzNames ? "Blitz: " + blitzNames : "No blitz"); frameBox.append(pic);
@@ -75,15 +77,22 @@
     charts.forEach(function (c) { var down = false, go = function (e) { vids[cur].pause(); seek(Math.max(D.snap, Math.min(D.down, c._at(e.clientX - c.getBoundingClientRect().left)))) };
       c.onpointerdown = function (e) { down = true; go(e) }; c.onpointermove = function (e) { if (down) go(e) }; c.onpointerup = c.onpointercancel = c.onpointerleave = function () { down = false };
       c.onkeydown = function (e) { var s = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (s) { e.preventDefault(); vids[cur].pause(); seek(frame + s) } } });
-    var tb = el("table"); add(tb, add(el("tr"), el("th", "No."), el("th", "Top mph", "n"), el("th", "Yards run", "n"), el("th", auto ? "Followed" : "Seen", "n"), el("th", auto ? "Sure for" : "On this play", auto ? "" : "note-c")));
+    if (all) {
+      D.groups.forEach(function (g) { if (!g.rows.length) return; var t = el("table", null, "gr"), h = add(el("tr"), el("th", "Player")); g.cols.forEach(function (c) { h.append(el("th", c, "n")) }); t.append(h);
+        g.rows.forEach(function (r) { var tr = el("tr"); r.forEach(function (v, i) { tr.append(el("td", v == null ? "\u2013" : v, i ? "n" : "")) }); t.append(tr) });
+        add(root, add(el("section"), el("h3", g.title), add(el("div", null, "tw"), t))) });
+      add(root, el("p", "Distances are in yards. On the lines, + is forward for that side and \u2013 is back. ~ means a player is seen there but it is less sure to be the same man. A dash means the tracker lost him, so there is no fair number.", "note"));
+    }
+    var tb = el("table"); if (!all) { add(tb, add(el("tr"), el("th", "No."), el("th", "Top mph", "n"), el("th", "Yards run", "n"), el("th", auto ? "Followed" : "Seen", "n"), el("th", auto ? "Sure for" : "On this play", auto ? "" : "note-c")));
     [[true, us], [false, them]].forEach(function (g) { var h = el("td", g[1]); h.colSpan = 5; add(tb, add(el("tr", null, "grp"), h));
       D.table.filter(function (r) { return !!r.off === g[0] }).forEach(function (r) { var dash = function (x) { return x == null ? "–" : x }; add(tb, add(el("tr"), add(el("td"), el("span", r.n, "jn" + (r.off ? "" : " d"))), el("td", dash(r.top), "n"), el("td", dash(r.dist), "n"), el("td", r.seen + "%", "n"), el("td", r.note || "", auto ? "" : "note-c"))) }) });
-    add(root, add(el("section"), el("h3", "Every player"), add(el("div", null, "tw"), tb), el("p", "A position instead of a number means the number couldn't be read. Linemen have no speed because they are hidden too often for a fair one. " + (auto ? "Followed is how much of the film after the snap the tracker was sure of him; his speed and yards cover only that part." : "Seen is how much of the play the camera found him."), "note")));
+    add(root, add(el("section"), el("h3", "Every player"), add(el("div", null, "tw"), tb), el("p", "A position instead of a number means the number couldn't be read. Linemen have no speed because they are hidden too often for a fair one. " + (auto ? "Followed is how much of the film after the snap the tracker was sure of him; his speed and yards cover only that part." : "Seen is how much of the play the camera found him."), "note"))); }
     add(root, el("p", "Positions are good to about a yard and speeds to about 1 or 2 mph. " + (D.hand ? "On this play, who is who, the exact moments, and the route, coverage and blitz names were set by hand." : auto ? (D.byHand || "Nothing on this play was set by hand.") : "Who is who after the snap is an estimate."), "note"));
 
     // ----- drawing -----
     function xy(k, f) { return D.players[k].xy[f - A] }
-    function carrier(f) { if (auto) return null; if (pass) return f < D.throw ? "QB" : D.tgt; var c = D.cars[0][0]; D.cars.forEach(function (x) { if (f >= x[1]) c = x[0] }); return c }
+    function sure(k, f) { var s = D.players[k].sure; return !s || s.some(function (r) { return f - A >= r[0] && f - A < r[1] }) }
+    function carrier(f) { if (all) { var b = D.ball[f - A]; return b && (b[0] === "with" || b[0] === "center") ? b[1] : null } if (auto) return null; if (pass) return f < D.throw ? "QB" : D.tgt; var c = D.cars[0][0]; D.cars.forEach(function (x) { if (f >= x[1]) c = x[0] }); return c }
     function drawMap() {
       var m = canvas(map), g = m.g, W = m.w, H = m.h, x0 = D.win[frame - A], span = 28.5, x1 = x0 + span, c = carrier(frame), X, i;
       var at = function (x, y) { return [y * W / 53.3, (x - x0) * H / span] }, line = function (x, col, w) { var y = at(x, 0)[1]; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke() };
@@ -92,12 +101,12 @@
       g.strokeStyle = "#59646a"; g.lineWidth = 1; for (X = Math.max(0, Math.ceil(x0)); X < x1; X++) [17.8, 35.5].forEach(function (y) { var q = at(X, y); g.beginPath(); g.moveTo(q[0], q[1] - 2); g.lineTo(q[0], q[1] + 2); g.stroke() });
       line(D.los, C.los, 2); if (D.fd != null) line(D.fd, C.fd, 2);
       var keys = Object.keys(D.players).sort(function (a, b) { return (a === c) - (b === c) }), r = Math.max(8.5, Math.min(13, W / 46)), isB = function (k) { return blitz.indexOf(k) >= 0 };
-      keys.forEach(function (k) { if (!xy(k, frame)) return; var on = false; g.beginPath(); for (i = Math.max(A, frame - FPS); i <= frame; i++) { var a = xy(k, i); if (!a) continue; var q = at(a[0], a[1]); if (on) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); on = true } g.strokeStyle = k === c ? C.ball : isB(k) ? "#e8484d" : D.players[k].off ? "#969ca0" : "#2e7852"; g.lineWidth = 2; g.stroke() });
+      keys.forEach(function (k) { if (!xy(k, frame)) return; var on = false; g.beginPath(); for (i = Math.max(A, frame - FPS); i <= frame; i++) { var a = xy(k, i); if (!a) continue; if (all && !a[3]) { on = false; continue } var q = at(a[0], a[1]); if (on) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); on = true } g.strokeStyle = k === c && !all ? C.ball : isB(k) ? "#e8484d" : D.players[k].off ? "#969ca0" : "#2e7852"; g.lineWidth = 2; g.stroke() });
       if (D.throw && frame >= D.throw) { var s = D.ball[D.throw - A], e = D.ball[Math.min(frame, D.catch) - A], p = at(s[0], s[1]), z = at(e[0], e[1]); g.setLineDash([7, 6]); g.strokeStyle = C.ball; g.lineWidth = 2.5; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(z[0], z[1]); g.stroke(); g.setLineDash([]) }
-      keys.forEach(function (k) { var a = xy(k, frame), p = D.players[k]; if (!a) return; var q = at(a[0], a[1]), R = k === c || isB(k) ? r * 1.2 : r, col = k === c ? C.ball : isB(k) ? C.blitz : p.off ? C.off : C.def, seen = a[3];
+      keys.forEach(function (k) { var a = xy(k, frame), p = D.players[k]; if (!a) return; var q = at(a[0], a[1]), R = k === c || isB(k) ? r * 1.2 : r, col = k === c ? C.ball : isB(k) ? C.blitz : p.off ? C.off : C.def, seen = a[3], named = sure(k, frame); if (!named && k !== c) R *= 0.8;
         g.beginPath(); g.arc(q[0], q[1], R, 0, 7); g.fillStyle = seen ? col : C.bg; g.fill(); g.lineWidth = 1.5; g.strokeStyle = seen ? C.bg : p.off ? C.off : isB(k) ? "#ff7b80" : "#4fbf88"; g.stroke();
-        g.fillStyle = seen ? (p.off ? "#141414" : "#fff") : p.off ? C.off : isB(k) ? "#ffb0b3" : "#8fe0b6"; g.font = "700 " + Math.round(R * (p.label.length > 1 ? 1 : 1.15)) + "px " + FONT; g.fillText(p.label, q[0], q[1] + 0.5) });
-      var b = auto ? [0, 0, ""] : D.ball[frame - A]; if (b[2] === "air" || b[2] === "snap") { var w = at(b[0], b[1]); g.beginPath(); g.ellipse(w[0], w[1], 7, 4.5, 0, 0, 7); g.fillStyle = C.ball; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke() }
+        g.fillStyle = seen ? (p.off ? "#141414" : "#fff") : p.off ? C.off : isB(k) ? "#ffb0b3" : "#8fe0b6"; if (!named) return; g.font = "700 " + Math.round(R * (p.label.length > 1 ? 1 : 1.15)) + "px " + FONT; g.fillText(p.label, q[0], q[1] + 0.5) });
+      var b = all ? D.ball[frame - A] || [] : auto ? [0, 0, ""] : D.ball[frame - A]; if (b[0] === "at") b = [b[1], b[2], "snap"]; if (b[2] === "air" || b[2] === "snap") { var w = at(b[0], b[1]); g.beginPath(); g.ellipse(w[0], w[1], 7, 4.5, 0, 0, 7); g.fillStyle = C.ball; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke() }
     }
     function drawChart(n) {
       var c = charts[n], m = canvas(c), g = m.g, W = m.w, H = m.h, cs = getComputedStyle(root), ink = cs.getPropertyValue("--ink").trim(), mut = cs.getPropertyValue("--muted").trim(), rule = cs.getPropertyValue("--line").trim(), bg = cs.getPropertyValue("--panel").trim();
@@ -114,6 +123,7 @@
     function draw() {
       if (me.dead || !map.isConnected) return;
       drawMap(); slider.value = frame; tiles.t.val.textContent = ((frame - D.snap) / FPS).toFixed(1) + " s";
+      if (all) { var B = D.ball[frame - A]; tiles.ball.val.textContent = !B ? "Not seen" : B[0] === "air" ? "In the air" : B[0] === "center" ? "Center" : B[0] === "at" ? "Seen, no name" : !sure(B[1], frame) ? "Seen, no name" : /^\d/.test(D.players[B[1]].label) ? "No. " + D.players[B[1]].label : D.players[B[1]].name || D.players[B[1]].label; tiles.kept.val.textContent = Object.keys(D.players).filter(function (k) { return xy(k, frame) }).length + ", " + Object.keys(D.players).filter(function (k) { return xy(k, frame) && sure(k, frame) }).length + " named"; return }
       if (auto) { tiles.kept.val.textContent = Object.keys(D.players).filter(function (k) { return xy(k, frame) }).length + " of 22"; return }
       drawChart(0); drawChart(1);
       var k = carrier(frame), a = xy(k, frame), b = D.ball[frame - A][2], n = D.near[frame - A], r = D.rush[frame - A], who = num(D.players[k].label), yd = function (v) { return v == null ? "–" : v.toFixed(1) + " yd" };

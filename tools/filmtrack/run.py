@@ -9,7 +9,8 @@ Writes:  schools/<school>/gametape/<game>/run            who is working on it an
 It never touches games/, so the chart and today's clip tracking (tools/track) carry on as they are.
 
 The tracker itself isn't in this repo, which is public. It is a file in the school's own storage (gametape/_engine), and it only
-runs if it is exactly the file named by ENGINE below: anything else in its place is refused.
+runs if it is exactly one of the files named by ENGINES below: anything else in its place is refused.
+When a newer tracker file is added, games that were tracked with an older one are tracked again.
 
 The job's log is public too: it only ever prints counts, never games, plays, links or keys.
 
@@ -30,7 +31,8 @@ from urllib.parse import quote
 
 import requests
 
-ENGINE = "2734e9c224fbadb6c9f346638b9600aaa8de4ce5b6fa17a19a5cac0882bccfd6"
+ENGINES = ["929bf56112f9734a2425dac9ae31806c31aa93575d6c85a06e5f9006b4254730",      # tracker 3
+           "2734e9c224fbadb6c9f346638b9600aaa8de4ce5b6fa17a19a5cac0882bccfd6"]      # tracker 2, until everyone has added 3
 DB_URL = os.environ.get("FIREBASE_DB_URL", "https://cardinal-booth-default-rtdb.firebaseio.com")
 BUCKET = os.environ.get("FIREBASE_BUCKET", "cardinal-booth.firebasestorage.app")
 SCHOOLS = [s.strip() for s in os.environ.get("FILM_SCHOOLS", "melissa").split(",") if s.strip()]
@@ -99,10 +101,13 @@ def waiting(cloud):
         for game, g in tape.items():
             if game.startswith("_") or not isinstance(g, dict) or not g.get("ready") or not isinstance(g.get("plays"), dict):
                 continue
-            run = g.get("run") or {}
+            run, added = g.get("run") or {}, (tape.get("_engine") or {}).get("at") or 0
+            if run.get("state") in ("done", "error") and not run.get("engine") and added > (run.get("at") or 0):
+                out.append((g["ready"], school, game, dict(g, run=dict(run, tries=0))))      # tracked before this tracker file was added
+                continue
             if run.get("state") == "done" or (run.get("state") == "error" and (run.get("tries") or 0) >= MAX_TRIES):
                 continue
-            if run.get("engine") and now() - (run.get("at") or 0) < 3600 * 1000 and ((tape.get("_engine") or {}).get("at") or 0) <= (run.get("at") or 0):
+            if run.get("engine") and now() - (run.get("at") or 0) < 3600 * 1000 and added <= (run.get("at") or 0):
                 continue                    # needs another tracker file: no use trying again until one is added
             if run.get("state") == "working" and now() - (run.get("at") or 0) < STALE * 1000:
                 continue
@@ -137,10 +142,11 @@ def engine(cloud, school, folder):
         raise NoEngine("The tracker file hasn't been added on the Play Tracking page yet.")
     path = folder + "/engine.zip"
     fetch(rec["url"], path)
-    if hashlib.sha256(open(path, "rb").read()).hexdigest() != ENGINE:
+    sha = hashlib.sha256(open(path, "rb").read()).hexdigest()
+    if sha not in ENGINES:
         raise NoEngine("The tracker file isn't the one this job expects. Add the current one on the Play Tracking page.")
     zipfile.ZipFile(path).extractall(folder + "/engine")
-    return folder + "/engine"
+    return folder + "/engine", sha[:12]
 
 
 def track(cloud, school, game, g, stop):
@@ -148,15 +154,17 @@ def track(cloud, school, game, g, stop):
     run = base + "gametape/%s/run" % game
     tries = ((g.get("run") or {}).get("tries") or 0) + 1
     have = cloud.get("schools/%s/tracking/%s" % (school, game)) or {}
-    done = {k for k, v in have.items() if isinstance(v, dict) and v.get("status") == "done"}
-    beat = lambda state="working", **k: cloud.set(run, dict(k, state=state, at=now(), tries=tries))
+    by = [(g.get("run") or {}).get("by")]
+    beat = lambda state="working", **k: cloud.set(run, dict(k, state=state, at=now(), tries=tries, by=by[0]))
     beat()
 
     def mark(play, status, **k):
-        cloud.set(st + play, dict(k, status=status, at=now(), clipAt=g["plays"][play].get("at") or 0, tries=tries))
+        cloud.set(st + play, dict(k, status=status, at=now(), clipAt=g["plays"][play].get("at") or 0, tries=tries, by=by[0]))
 
     with tempfile.TemporaryDirectory() as tmp:
-        eng, plays, told = engine(cloud, school, tmp), {}, set(done)
+        eng, by[0] = engine(cloud, school, tmp)
+        done = {k for k, v in have.items() if isinstance(v, dict) and v.get("status") == "done" and v.get("by") == by[0]}      # with this same tracker
+        plays, told = {}, set(done)
         os.makedirs(tmp + "/film")
         for play in sorted(g["plays"]):         # plays already done are still loaded: they help place the others
             rec, files = g["plays"][play], {}

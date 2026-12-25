@@ -99,7 +99,8 @@ def go(db):
     return c, c.d["schools"]["melissa"]
 
 
-job.ENGINE = hashlib.sha256(FILES["/engine"]).hexdigest()
+FILES["/newer"] = FILES["/engine"] + b" "
+job.ENGINES = [hashlib.sha256(FILES[f]).hexdigest() for f in ("/engine", "/newer")]
 
 print("1. A game")
 c, m = go(school({"p001": play(1), "p002": play(2), "p003": play(3, "/gone")}))
@@ -144,6 +145,18 @@ ok(not job.waiting(c), "it isn't tried over and over with the same file")
 m["gametape"]["_engine"].update(url=U + "/engine", at=job.now() + 1)
 job.main(c)
 ok(m["tracking"]["filmabc"]["p001"]["status"] == "done", "putting the right one in place gets the game tracked")
+
+c, m = go(school({"p001": play(1), "p002": play(2)}))
+m["gametape"]["_engine"].update(url=U + "/newer", at=job.now() + 1)
+time.sleep(.01)
+ok(len(job.waiting(c)) == 1, "a newer tracker file puts a finished game back in line")
+old, job.now = job.now, lambda: int(time.time() * 1000) + 5
+c.wrote.clear()
+job.main(c)
+job.now = old
+t = m["tracking"]["filmabc"]
+ok(t["p001"]["status"] == "done" and t["p001"]["by"] == job.ENGINES[1][:12] and any("trackdata" in w for w in c.wrote), "its plays are tracked again with it")
+ok(not job.waiting(c), "and only once")
 
 print("4. The tracker breaks")
 c, m = go(school({"p001": play(1), "p009": play(9)}))

@@ -5,6 +5,7 @@
 //   tracking/<game>, trackdata/<game>   written by the job, read by the page like any other game
 (function () {
   "use strict";
+  var ENGINE = { name: "solutions-tracker-3.zip", size: 41351651 };      // the newest tracker file; tools/filmtrack/run.py has its fingerprint
   var ROOT = "gametape", MAX = 60 * 1024 * 1024; // storage takes video under 60 MB
   function plain(m) { var e = new Error(m); e.plain = true; return e }
   function s(n, word) { return n + " " + word + (n === 1 ? "" : "s") }
@@ -79,5 +80,5 @@
   // What the page lists: one entry per finished upload, and its plays in the shape games/<code>/clips has.
   function games(all) { return Object.keys(all || {}).filter(function (k) { return k[0] !== "_" && all[k] && all[k].plays && all[k].ready }).map(function (k) { return { code: k, name: all[k].name, at: all[k].at } }) }
   function clips(g) { var o = {}; Object.keys((g && g.plays) || {}).forEach(function (k) { var p = g.plays[k]; o[k] = { url: p.wide, at: p.at, type: "video/mp4", name: "Play " + p.n } }); return o }
-  window.TrackFilm = { ROOT: ROOT, read: read, add: add, pair: pair, tell: tell, send: send, addEngine: addEngine, games: games, clips: clips };
+  window.TrackFilm = { ROOT: ROOT, ENGINE: ENGINE, read: read, add: add, pair: pair, tell: tell, send: send, addEngine: addEngine, games: games, clips: clips };
 })();

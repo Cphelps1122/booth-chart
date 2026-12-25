@@ -109,6 +109,23 @@ def waiting(cloud):
     return sorted(out, key=lambda x: x[0])
 
 
+def arrived(cloud):
+    """What has reached the database and storage, as counts only, so an upload that never finished shows up in the log."""
+    for school in SCHOOLS:
+        tape = cloud.get("schools/%s/gametape" % school) or {}
+        games = {k: g for k, g in tape.items() if not k.startswith("_") and isinstance(g, dict)}
+        plays = [p for g in games.values() for p in (g.get("plays") or {}).values()]
+        log("tracker file added: %s" % ("yes" if (tape.get("_engine") or {}).get("url") else "no"))
+        log("uploads: %d finished, %d not finished; %d play(s), %d with End Zone" % (
+            sum(1 for g in games.values() if g.get("ready")), sum(1 for g in games.values() if not g.get("ready")), len(plays), sum(1 for p in plays if p.get("endzone"))))
+        if hasattr(cloud, "bucket"):
+            age = lambda b: (time.time() - b.time_created.timestamp()) / 3600
+            new = [b.name.split("/clips/", 1)[1] for b in cloud.bucket.list_blobs(prefix="schools/%s/clips/" % school) if age(b) < 24]
+            film = [n for n in new if n.startswith("film")]
+            log("files stored in the last day: %d wide, %d tight, %d end zone, %d test clip(s), %d tracker file(s)" % (
+                tuple(sum(1 for n in film if ("_%s." % c) in n) for c in ("Wide", "Tight", "EndZone")) + (sum(1 for n in new if n.startswith("hudltest")), sum(1 for n in new if n.startswith("_engine")))))
+
+
 def engine(cloud, school, folder):
     """The tracker's own files, only if they are exactly the ones this job was written for."""
     rec = cloud.get("schools/%s/gametape/_engine" % school) or {}
@@ -210,6 +227,8 @@ def main(cloud=None):
     work = waiting(cloud) if cloud else []
     if "--check" in sys.argv:
         log("%d game(s) waiting" % len(work))
+        if cloud:
+            arrived(cloud)
         if os.environ.get("GITHUB_OUTPUT"):
             open(os.environ["GITHUB_OUTPUT"], "a").write("work=%s\n" % ("yes" if work else "no"))
         return

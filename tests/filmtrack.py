@@ -158,7 +158,25 @@ t = m["tracking"]["filmabc"]
 ok(t["p001"]["status"] == "done" and t["p001"]["by"] == job.ENGINES[1][:12] and any("trackdata" in w for w in c.wrote), "its plays are tracked again with it")
 ok(not job.waiting(c), "and only once")
 
-print("4. The tracker breaks")
+print("4. Gain, down and distance")
+P = lambda n, togo, team=False, kick=False: dict(n=n, togo=togo, team=team, kick=kick)
+got = lambda *L: [(o["gain"] if o["gain"] is None else round(o["gain"]), o["down"], o["down"] and round(o["dist"])) for _, o in sorted(job.chains(list(L)).items())]
+ok(got(P(1, 60, True), P(2, 75), P(3, 71), P(4, 60), P(5, 63), P(6, 58)) == [(None, None, None), (4, 1, 10), (11, 2, 6), (-3, 1, 10), (5, 2, 13), (None, 3, 8)], "a drive is counted from the first play after the other team had the ball")
+ok(got(P(1, 60, kick=True), P(2, 8), P(3, 5)) == [(None, None, None), (3, 1, 8), (None, 2, 5)], "inside the 10 it is to the goal")
+ok(got(P(4, 70), P(5, 66), P(7, 60)) == [(4, None, None), (None, None, None), (None, None, None)], "without knowing where the drive started there is a gain but no down, and a missing clip means no gain")
+ok(got(P(1, 60, True), P(2, 75), P(3, 65.3)) == [(None, None, None), (10, 1, 10), (None, None, None)], "too close to the marker to say is left blank")
+ok(got(P(1, 60, True), P(2, 75), P(3, 85), P(4, 80))[2:] == [(5, None, None), (None, None, None)], "a loss of exactly 10 may be a flag, so the count stops")
+ok(got(P(1, 20), P(2, 75))[0][0] is None, "a big move back is a score or a turnover, not a loss")
+c = Fake(school({"p%03d" % n: play(n) for n in (1, 2, 3)}))
+rows = [["Yard line", "x", "-", None], ["Down and distance", "Not filled in yet", "-", None], ["Gain", "Not filled in yet", "-", None]]
+for n, togo, dark in ((1, 50, True), (2, 75, False), (3, 71, False)):
+    c.set("schools/melissa/trackdata/filmabc/p%03d" % n, json.dumps(dict(full=dict(los=togo, side=dict(dark=dark), rows=rows))))
+    c.set("schools/melissa/tracking/filmabc/p%03d" % n, dict(status="done"))
+job.spots(c, "melissa", "filmabc", c.get("schools/melissa/gametape/filmabc/plays"))
+R = [[r[1] for r in json.loads(c.get("schools/melissa/trackdata/filmabc/p%03d" % n))["full"]["rows"][1:]] for n in (1, 2, 3)]
+ok(R == [["Not filled in yet"] * 2, ["1st and 10", "4"], ["2nd and 6", "Not filled in yet"]], "they are written into the plays: %s" % R)
+
+print("5. The tracker breaks")
 c, m = go(school({"p001": play(1), "p009": play(9)}))
 ok(m["tracking"]["filmabc"]["p001"]["status"] == "done" and m["tracking"]["filmabc"]["p009"]["status"] == "error", "plays finished before it broke are kept")
 job.main(c)

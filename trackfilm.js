@@ -5,7 +5,7 @@
 //   tracking/<game>, trackdata/<game>   written by the job, read by the page like any other game
 (function () {
   "use strict";
-  var ENGINE = { name: "solutions-tracker-3.zip", size: 41351651 };      // the newest tracker file; tools/filmtrack/run.py has its fingerprint
+  var ENGINE = { name: "solutions-tracker-3.zip", size: 41351686 };      // the newest tracker file; tools/filmtrack/run.py has its fingerprint
   var ROOT = "gametape", MAX = 60 * 1024 * 1024; // storage takes video under 60 MB
   function plain(m) { var e = new Error(m); e.plain = true; return e }
   function s(n, word) { return n + " " + word + (n === 1 ? "" : "s") }

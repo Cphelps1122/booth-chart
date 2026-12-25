@@ -52,7 +52,7 @@
 
     // ----- card, or the blitz line on a run -----
     var bz = el("p"); if (blitzNames) add(bz, el("span", "Blitz: " + blitzNames, "bz")); else bz.textContent = "No linebacker or defensive back blitzed.";
-    if (all) add(root, add(el("section"), el("h3", "No hand marks"), el("p", "The tracker did this play by itself. The ball shows only where the camera really sees it: in a player\u2019s hands or in the air. Down, distance and gain aren\u2019t filled in yet.")));
+    if (all) add(root, add(el("section"), el("h3", "No hand marks"), el("p", "The tracker did this play by itself. The ball shows only where the camera really sees it: in a player\u2019s hands or in the air. Gain is how far the ball moved by the start of the next clip, so it needs that clip too. ~ before a down means it\u2019s a likely guess.")));
     else if (auto) add(root, add(el("section"), el("h3", "No hand marks"), el("p", "The tracker did this play by itself. It doesn\u2019t fill in the ball, run or pass, gain, routes, coverage or blitz yet.")));
     else if (pass && film.card) {
       var pic = el("img"), frameBox = el("div", null, "pcard"), big = btn("Make it bigger", function () { big.textContent = frameBox.classList.toggle("big") ? "Fit to screen" : "Make it bigger" });

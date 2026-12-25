@@ -31,7 +31,10 @@ from urllib.parse import quote
 
 import requests
 
-ENGINES = ["929bf56112f9734a2425dac9ae31806c31aa93575d6c85a06e5f9006b4254730",      # tracker 3
+from chains import chains
+
+ENGINES = ["f651b0f6fd58d50e95a7570f3917047e645dc25ac1914458bca0b66df229a200",      # tracker 3
+           "929bf56112f9734a2425dac9ae31806c31aa93575d6c85a06e5f9006b4254730",      # the first copy of 3: everything but gain and down
            "2734e9c224fbadb6c9f346638b9600aaa8de4ce5b6fa17a19a5cac0882bccfd6"]      # tracker 2, until everyone has added 3
 DB_URL = os.environ.get("FIREBASE_DB_URL", "https://cardinal-booth-default-rtdb.firebaseio.com")
 BUCKET = os.environ.get("FIREBASE_BUCKET", "cardinal-booth.firebasestorage.app")
@@ -149,6 +152,32 @@ def engine(cloud, school, folder):
     return folder + "/engine", sha[:12]
 
 
+def spots(cloud, school, game, plays):
+    """Once a game is through: gain, down and distance, from where each play starts (chains.py). Returns how many gains."""
+    st, data = cloud.get("schools/%s/tracking/%s" % (school, game)) or {}, {}
+    row, L = lambda p: int(plays[p].get("n") or 0), []
+    for play in plays:
+        s = st.get(play) or {}
+        if s.get("status") == "done":
+            rec = cloud.get("schools/%s/trackdata/%s/%s" % (school, game, play))
+            data[play] = json.loads(rec) if rec else {}
+        full = (data.get(play) or {}).get("full") or {}
+        L.append(dict(n=row(play), togo=full.get("los") if full.get("side") else None, team=(full.get("side") or {}).get("dark"), kick="punt" in (s.get("err") or "")))
+    got, gains = chains(L), 0
+    for play, rec in data.items():
+        full, o = rec.get("full") or {}, got[row(play)]
+        if not full.get("side"):
+            continue
+        dd = o["down"] and "%s%s and %s" % ("~" if o["guess"] else "", ("1st", "2nd", "3rd", "4th")[o["down"] - 1], "goal" if o["goal"] else max(int(round(o["dist"])), 1))
+        new = {"Gain": None if o["gain"] is None else str(int(round(o["gain"]))), "Down and distance": dd or None}
+        gains += o["gain"] is not None
+        rows = [[r[0], new[r[0]] or "Not filled in yet"] + r[2:] if r[0] in new else r for r in full["rows"]]
+        if rows != full["rows"]:
+            full["rows"] = rows
+            cloud.set("schools/%s/trackdata/%s/%s" % (school, game, play), json.dumps(rec, separators=(",", ":")))
+    return gains
+
+
 def track(cloud, school, game, g, stop):
     base, st = "schools/%s/" % school, "schools/%s/tracking/%s/" % (school, game)
     run = base + "gametape/%s/run" % game
@@ -224,6 +253,11 @@ def track(cloud, school, game, g, stop):
         left = [p for p in plays if p not in told]
         for play in left:
             mark(play, "error", err="Tracking stopped before it got to this play.")
+        if not left:
+            try:
+                log("gain filled in on %d play(s)" % spots(cloud, school, game, g["plays"]))
+            except Exception as e:              # the tracking stands without it
+                log("couldn't fill in gains (%s)" % type(e).__name__)
         beat("error" if left else "done", tracked=len(done) + good, blank=blank)
         log("%d play(s) tracked, %d left blank, %d not reached" % (good, blank, len(left)))
 

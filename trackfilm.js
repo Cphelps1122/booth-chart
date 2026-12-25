@@ -11,18 +11,25 @@
   // "WIDE - CLIP_103.mp4" -> { cam: "wide", n: 103 }
   function read(name) {
     var base = String(name).replace(/\.[a-z0-9]+$/i, ""), cam = /(^|[^a-z])wide([^a-z]|$)/i.test(base) ? "wide" : /(^|[^a-z])tight([^a-z]|$)/i.test(base) ? "tight" : /(^|[^a-z])end[ _-]?zone([^a-z]|$)/i.test(base) ? "endzone" : null;
-    var nums = base.match(/\d+/g); return { cam: cam, n: nums ? +nums[nums.length - 1] : null };
+    // A phone can rename a clip (IMG_4411), and that number isn't the clip's, so only a name that says the camera or "clip" is believed.
+    // A second download gets a copy number at the end ("CLIP_012 2", "CLIP_012 (1)"), so the number right after "clip" comes first.
+    var c = /clip[ _-]*(\d+)/i.exec(base), nums = c ? [c[1]] : cam ? base.replace(/\s*\(\d+\)$/, "").match(/\d+/g) : null; return { cam: cam, n: nums ? +nums[nums.length - 1] : null };
   }
-  // A phone hands over one folder at a time, so picks add up. The same file name picked again replaces the earlier one.
-  function add(before, more) {
-    var names = {}; more.forEach(function (f) { names[f.name] = 1 });
-    return before.filter(function (f) { return !names[f.name] }).concat(more);
+  // A phone hands over one folder at a time, so picks add up. Each angle has its own button (cam); a file name that says another angle wins over the button.
+  // The same clip picked again replaces the earlier one. Items are { f: file, cam, n }, n null when the name has no clip number.
+  function add(before, files, cam) {
+    var more = files.map(function (f) { var r = read(f.name); return { f: f, cam: r.cam || cam || null, n: r.n } }), key = function (i) { return i.cam + "/" + (i.n == null ? i.f.name + i.f.size : i.n) }, have = {};
+    more.forEach(function (i) { have[key(i)] = 1 }); return before.filter(function (i) { return !have[key(i)] }).concat(more);
   }
-  // Puts each play's two clips together by the clip number in the file name. Says plainly what doesn't fit.
-  function pair(files) {
-    var by = {}, out = { plays: [], unnamed: [], twice: [], oneCam: [], big: [], endzone: 0, wide: 0, tight: 0 };
-    files.forEach(function (f) {
-      var r = read(f.name);
+  // Puts each play's clips together by the clip number in the file name. Says plainly what doesn't fit.
+  function pair(items) {
+    var by = {}, out = { plays: [], unnamed: [], twice: [], oneCam: [], big: [], endzone: 0, wide: 0, tight: 0, picked: { wide: 0, tight: 0, endzone: 0 } };
+    items.forEach(function (i) { if (i.cam) out.picked[i.cam]++ });
+    // Clips with no number can only be matched when there is one play: one clip of each angle.
+    var one = items.some(function (i) { return i.n == null }) && Math.max(out.picked.wide, out.picked.tight, out.picked.endzone) === 1, nums = items.filter(function (i) { return i.n != null }).map(function (i) { return i.n });
+    if (one && nums.some(function (n) { return n !== nums[0] })) one = false;
+    items.forEach(function (i) {
+      var f = i.f, r = { cam: i.cam, n: i.n == null && one ? (nums.length ? nums[0] : 1) : i.n };
       if (!r.cam || r.n == null) { out.unnamed.push(f.name); return }
       if (f.size >= MAX) { out.big.push(f.name); return }
       var p = by[r.n] = by[r.n] || { n: r.n }; if (p[r.cam]) out.twice.push(r.n); else { p[r.cam] = f; if (r.cam !== "endzone") out[r.cam]++ }
@@ -33,12 +40,13 @@
   function list(a) { return a.length > 6 ? a.slice(0, 6).join(", ") + " and " + (a.length - 6) + " more" : a.join(", ") }
   function tell(p) {
     var o = [], next = !p.wide ? "Wide" : !p.tight ? "Tight" : null;
-    if (next) { if (p.oneCam.length) o.push(s(p.oneCam.length, "play") + " so far. Now pick the " + next + " clips; these stay.") }
-    else o.push(s(p.plays.length, "play") + " with both Wide and Tight.");
+    if (next) { if (p.oneCam.length) o.push(s(p.oneCam.length, "play") + " so far. Now pick the " + next + (p.oneCam.length === 1 ? " clip" : " clips") + "; what you picked stays.") }
+    else o.push(s(p.plays.length, "play") + " with both Wide and Tight." + (p.plays.length ? " Nothing is sent until you tap Upload and track." : ""));
     if (p.endzone) o.push(p.endzone === p.plays.length ? "End Zone too, on every play. It helps most with the linemen." : "End Zone too, on " + p.endzone + " of them. The rest are tracked from Wide and Tight.");
+    else if (p.plays.length && !next) o.push("No End Zone picked. Add it if you have it; it works without.");
     if (!next && p.oneCam.length) o.push("Left out, Wide or Tight is missing: clip " + list(p.oneCam) + ".");
     if (p.twice.length) o.push("Picked twice, first one used: clip " + list(p.twice) + ".");
-    if (p.unnamed.length) o.push("Left out, the file name has to say Wide, Tight or End Zone and the clip number: " + list(p.unnamed) + ".");
+    if (p.unnamed.length) o.push("Left out, the file name has no clip number, so I can't tell which play it is: " + list(p.unnamed) + ". One play at a time works without numbers.");
     if (p.big.length) o.push("Left out, 60 MB or more: " + list(p.big) + ".");
     return o;
   }
@@ -55,7 +63,7 @@
       function next() {
         if (i >= plays.length) return io.put(ROOT + "/" + game + "/ready", Date.now()).then(function () { return { game: game, plays: plays.length } });
         var p = plays[i++], k = id(p.n); if (have[k]) return next();
-        var up = function (cam) { io.say("Uploading play " + i + " of " + plays.length + ", " + cam + "…"); var f = p[cam], type = f.type || "video/mp4", ext = /quicktime|mov/i.test(type) ? ".mov" : ".mp4"; return io.upload("clips/" + game + "/" + k + "_" + cam.replace(" ", "") + ext, f.slice(0, f.size, type)) };
+        var up = function (cam) { io.say("Uploading play " + i + " of " + plays.length + ", " + cam + "…"); var f = p[cam], type = /^video\//.test(f.type) ? f.type : "video/mp4", ext = /quicktime|mov/i.test(type) ? ".mov" : ".mp4"; return io.upload("clips/" + game + "/" + k + "_" + cam.replace(" ", "") + ext, f.slice(0, f.size, type)) };
         var rec = { n: p.n, at: at + p.n };
         return up("Wide").then(function (u) { rec.wide = u; return up("Tight") }).then(function (u) { rec.tight = u; return p["End Zone"] ? up("End Zone") : null })
           .then(function (u) { if (u) rec.endzone = u; return io.put(ROOT + "/" + game + "/plays/" + k, rec) }).then(next);

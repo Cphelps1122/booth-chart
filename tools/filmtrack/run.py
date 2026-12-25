@@ -14,6 +14,7 @@ runs if it is exactly the file named by ENGINE below: anything else in its place
 The job's log is public too: it only ever prints counts, never games, plays, links or keys.
 
   run.py --check    is there a game to track? (writes work=yes/no for the workflow)
+  run.py --watch 330    the same, but keeps looking every 30 seconds for up to 330 minutes and stops at the first game
   run.py            track every game that is waiting
 """
 import hashlib
@@ -94,12 +95,15 @@ def waiting(cloud):
     """Finished uploads nobody has tracked yet, oldest first."""
     out = []
     for school in SCHOOLS:
-        for game, g in (cloud.get("schools/%s/gametape" % school) or {}).items():
+        tape = cloud.get("schools/%s/gametape" % school) or {}
+        for game, g in tape.items():
             if game.startswith("_") or not isinstance(g, dict) or not g.get("ready") or not isinstance(g.get("plays"), dict):
                 continue
             run = g.get("run") or {}
             if run.get("state") == "done" or (run.get("state") == "error" and (run.get("tries") or 0) >= MAX_TRIES):
                 continue
+            if run.get("engine") and now() - (run.get("at") or 0) < 3600 * 1000 and ((tape.get("_engine") or {}).get("at") or 0) <= (run.get("at") or 0):
+                continue                    # needs another tracker file: no use trying again until one is added
             if run.get("state") == "working" and now() - (run.get("at") or 0) < STALE * 1000:
                 continue
             if run.get("state") == "working" and (run.get("tries") or 0) >= MAX_TRIES:
@@ -216,6 +220,22 @@ def track(cloud, school, game, g, stop):
         log("%d play(s) tracked, %d left blank, %d not reached" % (good, blank, len(left)))
 
 
+def watch(cloud, minutes, every=30):
+    """Looks for a finished upload until there is one or the time is up."""
+    end, misses = time.time() + minutes * 60, 0
+    while True:
+        try:
+            work, misses = waiting(cloud), 0
+        except Exception as e:              # a short outage shouldn't end the watch
+            work, misses = [], misses + 1
+            log("couldn't look (%s)" % type(e).__name__)
+            if misses >= 10:
+                raise
+        if work or time.time() + every > end:
+            return work
+        time.sleep(every)
+
+
 def main(cloud=None):
     if cloud is None:
         if not os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip():
@@ -224,8 +244,9 @@ def main(cloud=None):
             cloud = False
         else:
             cloud = Cloud()
-    work = waiting(cloud) if cloud else []
-    if "--check" in sys.argv:
+    minutes = float(sys.argv[sys.argv.index("--watch") + 1]) if "--watch" in sys.argv else 0
+    work = (watch(cloud, minutes) if minutes else waiting(cloud)) if cloud else []
+    if "--check" in sys.argv or minutes:
         log("%d game(s) waiting" % len(work))
         if cloud:
             arrived(cloud)
@@ -243,7 +264,7 @@ def main(cloud=None):
         except Exception as e:
             why = str(e) if isinstance(e, RuntimeError) else "Something went wrong while tracking."
             tries = ((g.get("run") or {}).get("tries") or 0) + (0 if isinstance(e, NoEngine) else 1)
-            cloud.set("schools/%s/gametape/%s/run" % (school, game), dict(state="error", at=now(), tries=tries, err=why))
+            cloud.set("schools/%s/gametape/%s/run" % (school, game), dict(state="error", at=now(), tries=tries, err=why, engine=isinstance(e, NoEngine)))
             for play in g["plays"]:
                 cur = cloud.get("schools/%s/tracking/%s/%s" % (school, game, play)) or {}
                 if cur.get("status") not in ("done", "error"):

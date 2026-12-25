@@ -126,10 +126,22 @@ ok(not job.waiting(Fake(school({"p001": play(1)}, ready=None))), "an upload that
 ok(not job.waiting(Fake(school({"p001": play(1)}, run={"state": "working", "at": job.now(), "tries": 1}))), "a game being tracked is left alone")
 ok(len(job.waiting(Fake(school({"p001": play(1)}, run={"state": "working", "at": job.now() - 30 * 60000, "tries": 1})))) == 1, "a run that died is picked up again")
 
+c, naps = Fake(school({"p001": play(1)}, ready=None)), []
+sleep, job.time.sleep = job.time.sleep, lambda s: (naps.append(s), len(naps) == 3 and c.set("schools/melissa/gametape/filmabc/ready", 5))
+ok(len(job.watch(c, 300)) == 1 and naps == [30] * 3, "the watch sees an upload within a minute of it finishing")
+c, real, tries = Fake(school({"p001": play(1)})), Fake.get, []
+c.get = lambda path: real(c, path) if len(tries) > 2 else (tries.append(1), 1 / 0)
+ok(len(job.watch(c, 300)) == 1, "a short outage doesn't end the watch")
+t0, clock, job.time.sleep = [0], job.time.time, lambda s: t0.__setitem__(0, t0[0] + s)
+job.time.time = lambda: clock() + t0[0]
+ok(job.watch(Fake(school({"p001": play(1)}, ready=None)), 300) == [] and 290 * 60 < t0[0] <= 300 * 60, "with nothing to track it stops when its time is up")
+job.time.sleep, job.time.time = sleep, clock
+
 print("3. The tracker file")
 c, m = go(school({"p001": play(1)}, engine="/other"))
 ok("isn't the one" in m["tracking"]["filmabc"]["p001"]["err"] and not c.files, "a different file is refused and never run")
-m["gametape"]["_engine"]["url"] = U + "/engine"
+ok(not job.waiting(c), "it isn't tried over and over with the same file")
+m["gametape"]["_engine"].update(url=U + "/engine", at=job.now() + 1)
 job.main(c)
 ok(m["tracking"]["filmabc"]["p001"]["status"] == "done", "putting the right one in place gets the game tracked")
 

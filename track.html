@@ -157,7 +157,7 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   $("filmClear").onclick = function () { filmPick([]) };
   $("filmGo").onclick = function () {
     filmBusy(true); TrackFilm.send($("filmName").value, picked ? picked.plays : [], IO).then(function (r) {
-      up(r.plays + " play" + (r.plays === 1 ? "" : "s") + " uploaded. You can close this page. The whole game is tracked together, about 2 minutes a play."); filmPick([]); $("filmBox").hidden = true; $("filmOpen").setAttribute("aria-expanded", "false"); G.want = r.game; loadGames();
+      up(r.plays + " play" + (r.plays === 1 ? "" : "s") + " uploaded. You can close this page. Tracking starts by itself in a few minutes and takes about 2 minutes a play. The plays show up here."); filmPick([]); $("filmBox").hidden = true; $("filmOpen").setAttribute("aria-expanded", "false"); G.want = r.game; loadGames();
     }, function (e) { up(e.plain ? esc(e.message) : "The upload stopped. Check your connection, then tap Upload and track again and it carries on where it stopped.") }).then(function () { filmBusy(false) });
   };
   $("engFile").onchange = function () { var f = this.files && this.files[0]; this.value = ""; if (f) TrackFilm.addEngine(f, IO).then(function () { up("The tracker is ready. Now pick your film."); $("filmSetup").hidden = true; $("filmForm").hidden = false }, function (e) { up(e.plain ? esc(e.message) : "Couldn't add the tracker file. Check your connection and try again.") }) };

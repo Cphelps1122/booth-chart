@@ -5,7 +5,7 @@
 //   tracking/<game>, trackdata/<game>   written by the job, read by the page like any other game
 (function () {
   "use strict";
-  var ROOT = "gametape", MAX = 200e6;
+  var ROOT = "gametape", MAX = 60 * 1024 * 1024; // storage takes video under 60 MB
   function plain(m) { var e = new Error(m); e.plain = true; return e }
   function s(n, word) { return n + " " + word + (n === 1 ? "" : "s") }
   // "WIDE - CLIP_103.mp4" -> { cam: "wide", n: 103 }
@@ -13,26 +13,33 @@
     var base = String(name).replace(/\.[a-z0-9]+$/i, ""), cam = /(^|[^a-z])wide([^a-z]|$)/i.test(base) ? "wide" : /(^|[^a-z])tight([^a-z]|$)/i.test(base) ? "tight" : /(^|[^a-z])end[ _-]?zone([^a-z]|$)/i.test(base) ? "endzone" : null;
     var nums = base.match(/\d+/g); return { cam: cam, n: nums ? +nums[nums.length - 1] : null };
   }
+  // A phone hands over one folder at a time, so picks add up. The same file name picked again replaces the earlier one.
+  function add(before, more) {
+    var names = {}; more.forEach(function (f) { names[f.name] = 1 });
+    return before.filter(function (f) { return !names[f.name] }).concat(more);
+  }
   // Puts each play's two clips together by the clip number in the file name. Says plainly what doesn't fit.
   function pair(files) {
-    var by = {}, out = { plays: [], unnamed: [], twice: [], oneCam: [], big: [], endzone: 0 };
+    var by = {}, out = { plays: [], unnamed: [], twice: [], oneCam: [], big: [], endzone: 0, wide: 0, tight: 0 };
     files.forEach(function (f) {
       var r = read(f.name);
       if (!r.cam || r.n == null) { out.unnamed.push(f.name); return }
-      if (f.size > MAX) { out.big.push(f.name); return }
-      var p = by[r.n] = by[r.n] || { n: r.n }; if (p[r.cam]) out.twice.push(r.n); else p[r.cam] = f;
+      if (f.size >= MAX) { out.big.push(f.name); return }
+      var p = by[r.n] = by[r.n] || { n: r.n }; if (p[r.cam]) out.twice.push(r.n); else { p[r.cam] = f; if (r.cam !== "endzone") out[r.cam]++ }
     });
     Object.keys(by).map(Number).sort(function (a, b) { return a - b }).forEach(function (n) { if (by[n].wide && by[n].tight) { out.plays.push(by[n]); if (by[n].endzone) out.endzone++ } else out.oneCam.push(n) });
     return out;
   }
   function list(a) { return a.length > 6 ? a.slice(0, 6).join(", ") + " and " + (a.length - 6) + " more" : a.join(", ") }
   function tell(p) {
-    var o = [s(p.plays.length, "play") + " with both Wide and Tight."];
+    var o = [], next = !p.wide ? "Wide" : !p.tight ? "Tight" : null;
+    if (next) { if (p.oneCam.length) o.push(s(p.oneCam.length, "play") + " so far. Now pick the " + next + " clips; these stay.") }
+    else o.push(s(p.plays.length, "play") + " with both Wide and Tight.");
     if (p.endzone) o.push(p.endzone === p.plays.length ? "End Zone too, on every play. It helps most with the linemen." : "End Zone too, on " + p.endzone + " of them. The rest are tracked from Wide and Tight.");
-    if (p.oneCam.length) o.push("Left out, Wide or Tight is missing: clip " + list(p.oneCam) + ".");
+    if (!next && p.oneCam.length) o.push("Left out, Wide or Tight is missing: clip " + list(p.oneCam) + ".");
     if (p.twice.length) o.push("Picked twice, first one used: clip " + list(p.twice) + ".");
     if (p.unnamed.length) o.push("Left out, the file name has to say Wide, Tight or End Zone and the clip number: " + list(p.unnamed) + ".");
-    if (p.big.length) o.push("Left out, over 200 MB: " + list(p.big) + ".");
+    if (p.big.length) o.push("Left out, 60 MB or more: " + list(p.big) + ".");
     return o;
   }
   var id = function (n) { return "p" + ("00" + n).slice(-3) };
@@ -64,5 +71,5 @@
   // What the page lists: one entry per finished upload, and its plays in the shape games/<code>/clips has.
   function games(all) { return Object.keys(all || {}).filter(function (k) { return k[0] !== "_" && all[k] && all[k].plays && all[k].ready }).map(function (k) { return { code: k, name: all[k].name, at: all[k].at } }) }
   function clips(g) { var o = {}; Object.keys((g && g.plays) || {}).forEach(function (k) { var p = g.plays[k]; o[k] = { url: p.wide, at: p.at, type: "video/mp4", name: "Play " + p.n } }); return o }
-  window.TrackFilm = { ROOT: ROOT, read: read, pair: pair, tell: tell, send: send, addEngine: addEngine, games: games, clips: clips };
+  window.TrackFilm = { ROOT: ROOT, read: read, add: add, pair: pair, tell: tell, send: send, addEngine: addEngine, games: games, clips: clips };
 })();

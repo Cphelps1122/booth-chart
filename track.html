@@ -47,11 +47,11 @@ select { max-width: 100% }
     <div class="row"><select id="game" aria-label="Game"></select><label class="btn" for="fullFile" id="fullAdd" hidden style="display:inline-flex;align-items:center">Add tracked plays</label><input type="file" id="fullFile" accept=".zip,application/zip" hidden><button class="btn" id="filmOpen" type="button" aria-expanded="false" aria-controls="filmBox" hidden>Track Hudl film</button><label class="btn" for="upFile" style="display:inline-flex;align-items:center">Upload test clips</label><input type="file" id="upFile" accept="video/*" multiple hidden><a class="btn" href="app.html" style="text-decoration:none;display:inline-flex;align-items:center">Back to the app</a></div></div>
   <section class="panel film" id="filmBox" hidden>
     <h2>Track Hudl film</h2>
-    <p class="note" style="margin:0 0 10px">Every play needs its Wide clip and its Tight clip, named the way Hudl names them, like WIDE - CLIP_012 and TIGHT - CLIP_012. If you have End Zone, add it too: it keeps the linemen apart. The tracker finds the snap, yard line, hash and players by itself, and leaves a play blank when it isn't sure.</p>
+    <p class="note" style="margin:0 0 10px">Every play needs its Wide clip and its Tight clip, named the way Hudl names them, like WIDE - CLIP_012 and TIGHT - CLIP_012. If you have End Zone, add it too: it keeps the linemen apart. The tracker finds the snap, yard line, hash and players by itself, and leaves a play blank when it isn't sure. You can pick more than once, like Wide first and then Tight: the clips add up.</p>
     <div id="filmSetup" hidden><p>One-time setup: add the tracker file. It stays in your school's own storage.</p><label class="btn" for="engFile" style="display:inline-flex;align-items:center">Add tracker file</label><input type="file" id="engFile" accept=".zip,application/zip" hidden></div>
     <div id="filmForm"><label class="fld" for="filmName">Game</label><input id="filmName" type="text" maxlength="60" placeholder="Reedy, 2026" autocomplete="off">
       <div class="row" style="margin-top:10px"><label class="btn" for="filmFiles" style="display:inline-flex;align-items:center">Pick clips</label><input type="file" id="filmFiles" accept="video/*" multiple hidden><button class="btn pri" id="filmGo" type="button" disabled>Upload and track</button></div>
-      <div id="filmTell" aria-live="polite"></div></div>
+      <div id="filmTell" aria-live="polite"></div><button class="btn" id="filmClear" type="button" hidden>Clear picked clips</button></div>
   </section>
   <div class="panel" id="upNote" role="status" hidden></div>
   <div class="panel msg" id="msg">Loading…</div>
@@ -78,7 +78,7 @@ select { max-width: 100% }
 <script src="card.js"></script>
 <script src="trackfull.js?v=1"></script>
 <script src="trackimport.js?v=1"></script>
-<script src="trackfilm.js?v=1"></script>
+<script src="trackfilm.js?v=2"></script>
 <script>
 window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-rtdb.firebaseio.com", apiKey: "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME", bucket: "cardinal-booth.firebasestorage.app" };
 (function () {
@@ -143,16 +143,18 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
     }, function (e) { up(e.plain ? esc(e.message) : "Couldn't finish adding the plays. Check your connection, then pick the same file again and it carries on where it stopped.") }).then(function () { me.disabled = false; me.value = "" });
   };
   // Hudl film for the full tracker: Wide + Tight of every play, End Zone when there is one, kept apart from the clips today's tracking looks at (trackfilm.js)
-  var IO = { get: get, put: put, upload: store, say: function (t) { up(esc(t) + " Keep this page open.") } }, picked = null;
+  var IO = { get: get, put: put, upload: store, say: function (t) { up(esc(t) + " Keep this page open.") } }, picked = null, pool = [];
   $("filmOpen").hidden = (authGet() || {}).school !== "melissa";
   $("filmOpen").onclick = function () { var b = $("filmBox"); b.hidden = !b.hidden; this.setAttribute("aria-expanded", b.hidden ? "false" : "true") };
   function filmGo() { $("filmGo").disabled = !(picked && picked.plays.length && $("filmName").value.trim()) }
   $("filmName").oninput = filmGo;
-  $("filmFiles").onchange = function () { picked = TrackFilm.pair(Array.prototype.slice.call(this.files || [])); this.value = ""; $("filmTell").innerHTML = TrackFilm.tell(picked).map(function (t) { return "<p>" + esc(t) + "</p>" }).join(""); filmGo() };
+  function filmPick(files) { pool = files; picked = pool.length ? TrackFilm.pair(pool) : null; $("filmTell").innerHTML = picked ? TrackFilm.tell(picked).map(function (t) { return "<p>" + esc(t) + "</p>" }).join("") : ""; $("filmClear").hidden = !pool.length; filmGo() }
+  $("filmFiles").onchange = function () { var f = Array.prototype.slice.call(this.files || []); this.value = ""; if (f.length) filmPick(TrackFilm.add(pool, f)) };
+  $("filmClear").onclick = function () { filmPick([]) };
   $("filmGo").onclick = function () {
-    var me = this; me.disabled = true; TrackFilm.send($("filmName").value, picked.plays, IO).then(function (r) {
-      up(r.plays + " play" + (r.plays === 1 ? "" : "s") + " uploaded. You can close this page. The whole game is tracked together, about 2 minutes a play."); picked = null; $("filmTell").innerHTML = ""; $("filmBox").hidden = true; $("filmOpen").setAttribute("aria-expanded", "false"); G.want = r.game; loadGames();
-    }, function (e) { up(e.plain ? esc(e.message) : "The upload stopped. Check your connection, then tap Upload and track again and it carries on where it stopped.") }).then(filmGo);
+    var me = this; me.disabled = $("filmFiles").disabled = $("filmClear").disabled = true; TrackFilm.send($("filmName").value, picked.plays, IO).then(function (r) {
+      up(r.plays + " play" + (r.plays === 1 ? "" : "s") + " uploaded. You can close this page. The whole game is tracked together, about 2 minutes a play."); filmPick([]); $("filmBox").hidden = true; $("filmOpen").setAttribute("aria-expanded", "false"); G.want = r.game; loadGames();
+    }, function (e) { up(e.plain ? esc(e.message) : "The upload stopped. Check your connection, then tap Upload and track again and it carries on where it stopped.") }).then(function () { $("filmFiles").disabled = $("filmClear").disabled = false; filmGo() });
   };
   $("engFile").onchange = function () { var f = this.files && this.files[0]; this.value = ""; if (f) TrackFilm.addEngine(f, IO).then(function () { up("The tracker is ready. Now pick your film."); $("filmSetup").hidden = true; $("filmForm").hidden = false }, function (e) { up(e.plain ? esc(e.message) : "Couldn't add the tracker file. Check your connection and try again.") }) };
   $("upFile").onchange = function () {

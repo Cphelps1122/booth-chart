@@ -33,9 +33,10 @@ import requests
 
 from chains import chains
 
-ENGINES = ["f651b0f6fd58d50e95a7570f3917047e645dc25ac1914458bca0b66df229a200",      # tracker 3
+ENGINES = ["24e81242b860c7764b6787dfe05f2ee57104417e3e446813c4008dc23f552da7",      # tracker 4: any jersey colors, End Zone film with its own start
+           "f651b0f6fd58d50e95a7570f3917047e645dc25ac1914458bca0b66df229a200",      # tracker 3, until everyone has added 4
            "929bf56112f9734a2425dac9ae31806c31aa93575d6c85a06e5f9006b4254730",      # the first copy of 3: everything but gain and down
-           "2734e9c224fbadb6c9f346638b9600aaa8de4ce5b6fa17a19a5cac0882bccfd6"]      # tracker 2, until everyone has added 3
+           "2734e9c224fbadb6c9f346638b9600aaa8de4ce5b6fa17a19a5cac0882bccfd6"]      # tracker 2
 DB_URL = os.environ.get("FIREBASE_DB_URL", "https://cardinal-booth-default-rtdb.firebaseio.com")
 BUCKET = os.environ.get("FIREBASE_BUCKET", "cardinal-booth.firebasestorage.app")
 SCHOOLS = [s.strip() for s in os.environ.get("FILM_SCHOOLS", "melissa").split(",") if s.strip()]
@@ -248,8 +249,9 @@ def track(cloud, school, game, g, stop):
                 told.add(play)
                 if x["state"] == "done":
                     full, at = json.load(open(d + "play.json")), "schools/%s/clips/%s/%s_" % (school, game, play)
-                    film = dict(wide=cloud.upload(at + "wide_tracked.mp4", d + "wide.mp4", "video/mp4"), tight=cloud.upload(at + "tight_tracked.mp4", d + "tight.mp4", "video/mp4"),
-                                poster=cloud.upload(at + "poster.jpg", d + "poster.jpg", "image/jpeg"))
+                    film = dict(wide=cloud.upload(at + "wide_tracked.mp4", d + "wide.mp4", "video/mp4"), poster=cloud.upload(at + "poster.jpg", d + "poster.jpg", "image/jpeg"))
+                    if not full.get("alone"):         # alone: Tight didn't match Wide, so there is no tracked Tight film
+                        film["tight"] = cloud.upload(at + "tight_tracked.mp4", d + "tight.mp4", "video/mp4")
                     cloud.set(base + "trackdata/%s/%s" % (game, play), json.dumps(dict(v=3, film=film, full=full), separators=(",", ":")))
                     mark(play, "done", players=len(full["players"]))
                     good += 1

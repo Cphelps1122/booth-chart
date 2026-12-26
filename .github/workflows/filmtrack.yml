@@ -65,6 +65,30 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
+  why:                          # by hand on another branch only: runs the uploaded games again and logs why plays failed, saving nothing
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/filmtrack
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: tools/filmtrack/*requirements.txt
+      - name: Set up the tracker's libraries
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          pip install -q -r tools/filmtrack/requirements.txt -r tools/filmtrack/engine-requirements.txt
+          pip install -q --no-deps rapidocr-onnxruntime==1.2.3
+          opt_in_out --opt_out || true      # no usage reports
+      - name: Look
+        run: python tools/filmtrack/why.py
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
   next:                         # not after a failure, so a broken run can't start itself over and over: the timer does that
     needs: [watch, track]
     if: always() && github.ref == 'refs/heads/main' && needs.watch.result == 'success' && (needs.track.result == 'success' || needs.track.result == 'skipped')

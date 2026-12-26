@@ -10,6 +10,10 @@ on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
+    inputs:
+      why:
+        description: "On another branch: sizes = only log how long each clip is"
+        default: ""
 
 concurrency:
   group: film-tracking${{ github.ref != 'refs/heads/main' && '-check' || '' }}      # a check on another branch doesn't wait behind the watch
@@ -85,8 +89,9 @@ jobs:
           pip install -q --no-deps rapidocr-onnxruntime==1.2.3
           opt_in_out --opt_out || true      # no usage reports
       - name: Look
-        run: python tools/filmtrack/why.py
+        run: python tools/filmtrack/why.py $WHY
         env:
+          WHY: ${{ inputs.why }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
   next:                         # not after a failure, so a broken run can't start itself over and over: the timer does that

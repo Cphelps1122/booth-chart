@@ -1,7 +1,8 @@
 """Runs the tracker again on the uploaded games and logs which step failed and its error. Saves nothing: no film, names or results
 leave the machine, only step names, error text and a few scores. For finding out why a play was left blank.
 
-python tools/filmtrack/why.py   (needs FIREBASE_SERVICE_ACCOUNT, like run.py)
+python tools/filmtrack/why.py [sizes]   (needs FIREBASE_SERVICE_ACCOUNT, like run.py)
+"sizes" only logs how long each angle of each play is, and doesn't run the tracker.
 """
 import json
 import os
@@ -27,6 +28,13 @@ for school in run.SCHOOLS:
                     if rec.get(cam):
                         plays[play][cam] = "%s/film/%s_%s.mp4" % (tmp, play, cam)
                         run.fetch(rec[cam], plays[play][cam])
+            if sys.argv[1:] == ["sizes"]:
+                import cv2
+                run.log("upload %d: frames, frames a second and picture size of Wide, Tight, End Zone" % i)
+                for play, cams in plays.items():
+                    c = {k: cv2.VideoCapture(v) for k, v in cams.items()}
+                    run.log("  %s %s" % (play, {k: [int(v.get(7)), round(v.get(5), 2), int(v.get(3)), int(v.get(4))] for k, v in c.items()}))
+                continue
             json.dump(dict(root=tmp + "/out", plays=plays), open(tmp + "/game.json", "w"))
             env = {k: v for k, v in os.environ.items() if k != "FIREBASE_SERVICE_ACCOUNT"}
             subprocess.run([sys.executable, eng + "/game.py", tmp + "/game.json"], cwd=eng, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)

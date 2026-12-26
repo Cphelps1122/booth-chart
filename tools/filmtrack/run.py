@@ -138,6 +138,23 @@ def arrived(cloud):
                 tuple(sum(1 for n in film if ("_%s." % c) in n) for c in ("Wide", "Tight", "EndZone")) + (sum(1 for n in new if n.startswith("hudltest")), sum(1 for n in new if n.startswith("_engine")))))
 
 
+def reasons(cloud):
+    """Why each uploaded play came out the way it did: clip number, result, reason and clip sizes. No names, links or film."""
+    for school in SCHOOLS:
+        tape = cloud.get("schools/%s/gametape" % school) or {}
+        games = sorted((g.get("ready") or 0, k, g) for k, g in tape.items() if not k.startswith("_") and isinstance(g, dict))
+        for i, (_, game, g) in enumerate(games, 1):
+            st = cloud.get("schools/%s/tracking/%s" % (school, game)) or {}
+            for play, p in sorted((g.get("plays") or {}).items()):
+                s, size = st.get(play) or {}, []
+                for cam in ("wide", "tight", "endzone"):
+                    try:
+                        size.append(requests.head(p[cam], timeout=30).headers.get("Content-Length", "?") if p.get(cam) else "-")
+                    except requests.RequestException:
+                        size.append("?")
+                log("upload %d, clip %s: %s %s, bytes %s" % (i, p.get("n"), s.get("status") or "waiting", s.get("err") or "", "/".join(size)))
+
+
 def engine(cloud, school, folder):
     """The tracker's own files, only if they are exactly the ones this job was written for."""
     rec = cloud.get("schools/%s/gametape/_engine" % school) or {}
@@ -292,6 +309,8 @@ def main(cloud=None):
         log("%d game(s) waiting" % len(work))
         if cloud:
             arrived(cloud)
+            if not minutes:
+                reasons(cloud)
         if os.environ.get("GITHUB_OUTPUT"):
             open(os.environ["GITHUB_OUTPUT"], "a").write("work=%s\n" % ("yes" if work else "no"))
         return

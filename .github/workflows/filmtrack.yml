@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: film-tracking
+  group: film-tracking${{ github.ref != 'refs/heads/main' && '-check' || '' }}      # a check on another branch doesn't wait behind the watch
   cancel-in-progress: false
 
 permissions:

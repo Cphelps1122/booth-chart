@@ -238,7 +238,7 @@ def track(cloud, school, game, g, stop):
         log("tracking %d play(s)" % len(plays))
         json.dump(dict(root=tmp + "/out", plays=plays), open(tmp + "/game.json", "w"))
         proc = subprocess.Popen([sys.executable, eng + "/game.py", tmp + "/game.json"], cwd=eng, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                env={k: v for k, v in os.environ.items() if k != "FIREBASE_SERVICE_ACCOUNT"})
+                                env=dict({k: v for k, v in os.environ.items() if k != "FIREBASE_SERVICE_ACCOUNT"}, OPENVINO_TELEMETRY_OPTOUT="1"))      # no usage counts to Intel
         events, seen, good, blank, last = tmp + "/out/events.jsonl", 0, 0, 0, time.time()
         while True:
             over = proc.poll() is not None      # looked at first, so the last events are never missed

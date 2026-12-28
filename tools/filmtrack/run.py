@@ -33,7 +33,8 @@ import requests
 
 from chains import chains
 
-ENGINES = ["24e81242b860c7764b6787dfe05f2ee57104417e3e446813c4008dc23f552da7",      # tracker 4: any jersey colors, End Zone film with its own start
+ENGINES = ["00a8622f769cf760231091233f42219e8faccefb02f94b4a42e558a1a3aa0a44",      # tracker 5: draws the play on its film (routes, the throw), finds late-called snaps
+           "24e81242b860c7764b6787dfe05f2ee57104417e3e446813c4008dc23f552da7",      # tracker 4, until everyone has added 5
            "f651b0f6fd58d50e95a7570f3917047e645dc25ac1914458bca0b66df229a200",      # tracker 3, until everyone has added 4
            "929bf56112f9734a2425dac9ae31806c31aa93575d6c85a06e5f9006b4254730",      # the first copy of 3: everything but gain and down
            "2734e9c224fbadb6c9f346638b9600aaa8de4ce5b6fa17a19a5cac0882bccfd6"]      # tracker 2
@@ -235,6 +236,8 @@ def track(cloud, school, game, g, stop):
                     film = dict(wide=cloud.upload(at + "wide_tracked.mp4", d + "wide.mp4", "video/mp4"), poster=cloud.upload(at + "poster.jpg", d + "poster.jpg", "image/jpeg"))
                     if not full.get("alone"):         # alone: Tight didn't match Wide, so there is no tracked Tight film
                         film["tight"] = cloud.upload(at + "tight_tracked.mp4", d + "tight.mp4", "video/mp4")
+                    if os.path.exists(d + "routes.json") and os.path.exists(d + "routes.mp4"):      # the play drawn up on Wide; a play is fine without it
+                        film["routes"] = cloud.upload(at + "routes.mp4", d + "routes.mp4", "video/mp4")
                     cloud.set(base + "trackdata/%s/%s" % (game, play), json.dumps(dict(v=3, film=film, full=full), separators=(",", ":")))
                     mark(play, "done", players=len(full["players"]))
                     good += 1

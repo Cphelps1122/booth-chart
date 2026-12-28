@@ -37,6 +37,7 @@ for p, x in G["plays"].items():
     else:
         json.dump({"auto": True, "players": {str(i): {} for i in range(22)}, "key": "FIREBASE_SERVICE_ACCOUNT" in os.environ, "cams": sorted(set(x) - {"name"})}, open(R + "/" + p + "/play.json", "w"))
         for f in ("wide.mp4", "tight.mp4", "poster.jpg"): open(R + "/" + p + "/" + f, "w").write("x")
+        if p == sorted(G["plays"])[0]: open(R + "/" + p + "/routes.mp4", "w").write("x"); open(R + "/" + p + "/routes.json", "w").write("{}")      # drawn up on one play only
     open(R + "/events.jsonl", "a").write(json.dumps({"play": p, "state": "blank" if why else "done", "why": why}) + "\\n")
 '''
 b = io.BytesIO()
@@ -107,7 +108,9 @@ c, m = go(school({"p001": play(1), "p002": play(2), "p003": play(3, "/gone")}))
 t = m["tracking"]["filmabc"]
 ok(t["p001"]["status"] == "done" and t["p001"]["players"] == 22, "a tracked play is marked done")
 d = json.loads(m["trackdata"]["filmabc"]["p001"])
-ok(d["v"] == 3 and set(d["film"]) == {"wide", "tight", "poster"} and d["full"]["auto"], "its tracking and film are saved for the page")
+ok(d["v"] == 3 and set(d["film"]) == {"wide", "tight", "poster", "routes"} and d["full"]["auto"], "its tracking and film are saved for the page")
+_, two = go(school({"p001": play(1), "p004": play(4)}))
+ok(set(json.loads(two["trackdata"]["filmabc"]["p004"])["film"]) == {"wide", "tight", "poster"}, "a play that couldn't be drawn up is still saved")
 ok(d["full"]["key"] is False, "the tracker never sees the Firebase key")
 ok(t["p002"]["status"] == "error" and t["p002"]["err"] == "Couldn't find the snap.", "a blank play says why")
 ok(t["p003"]["status"] == "error" and "download" in t["p003"]["err"], "a clip that won't download doesn't stop the others")

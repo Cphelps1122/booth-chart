@@ -33,7 +33,8 @@ import requests
 
 from chains import chains
 
-ENGINES = ["00a8622f769cf760231091233f42219e8faccefb02f94b4a42e558a1a3aa0a44",      # tracker 5: draws the play on its film (routes, the throw), finds late-called snaps
+ENGINES = ["7e3ddd5e6ebbe32913f212d9650e0eb21b7ed21587ad2586a5aad47267aca9e4",      # tracker 6: more throws found, drawn on the real ball, and dim film no longer comes out blank
+           "00a8622f769cf760231091233f42219e8faccefb02f94b4a42e558a1a3aa0a44",      # tracker 5, until everyone has added 6
            "24e81242b860c7764b6787dfe05f2ee57104417e3e446813c4008dc23f552da7",      # tracker 4, until everyone has added 5
            "f651b0f6fd58d50e95a7570f3917047e645dc25ac1914458bca0b66df229a200",      # tracker 3, until everyone has added 4
            "929bf56112f9734a2425dac9ae31806c31aa93575d6c85a06e5f9006b4254730",      # the first copy of 3: everything but gain and down

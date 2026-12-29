@@ -11,7 +11,8 @@
   var FPS = 30, UNIT = [" yd", " mph"], C = { off: "#f5f5f2", def: "#1c8050", blitz: "#d6282e", ball: "#ff7a1a", bg: "#181e22", los: "#60b0ff", fd: "#ffd640" };
   var FONT = "Barlow, system-ui, sans-serif";
   var CSS = ".ft { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0 } .ft h3 { margin: 0 0 6px; font: 800 17px/1.1 var(--f-display); letter-spacing: .06em; text-transform: uppercase } .ft p { margin: 0 0 6px }" +
-    ".ft .views { display: grid; grid-template-columns: minmax(0, 1fr); background: #101416; border-radius: 8px; overflow: hidden } .ft .film { position: relative; aspect-ratio: 16/9; background: #000 } .ft .film video { position: absolute; inset: 0; width: 100%; height: 100% }" +
+    ".ft .views { display: grid; grid-template-columns: minmax(0, 1fr); background: #101416; border-radius: 8px; overflow: hidden } .ft .film { position: relative; aspect-ratio: 16/9; background: #000 } .ft .film video, .ft .film canvas { position: absolute; inset: 0; width: 100%; height: 100% } .ft .film canvas { pointer-events: none }" +
+    ".ft .trl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px } .ft .trl b { font: 800 15px/1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) } @media (max-width: 480px) { .ft .trl { gap: 6px } .ft .trl b { flex-basis: 100% } .ft .trl .btn { flex: 1 1 auto; padding-left: 5px; padding-right: 5px; font-size: 13px; letter-spacing: .01em } }" +
     ".ft .fmap { display: block; width: 100%; aspect-ratio: 1080/620 } .ft input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--gold) }" +
     ".ft .now { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px } .ft .now div { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px } .ft .now small { display: block; color: var(--muted) } .ft .now b { font: 800 21px/1.1 var(--f-display) }" +
     ".ft .key { font-size: 13px; color: var(--muted) } .ft .key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin: 0 5px 0 10px; vertical-align: -1px } .ft .key i:first-child { margin-left: 0 }" +
@@ -30,6 +31,17 @@
   function num(label) { return /^\d/.test(label) ? "No. " + label : label }
   function canvas(c) { var r = c.getBoundingClientRect(), p = Math.min(3, window.devicePixelRatio || 1), w = Math.round(r.width * p), h = Math.round(r.height * p); if (c.width !== w || c.height !== h) { c.width = w; c.height = h } var g = c.getContext("2d"); g.setTransform(p, 0, 0, p, 0, 0); g.clearRect(0, 0, r.width, r.height); return { g: g, w: r.width, h: r.height } }
 
+  // Whose trails are drawn, kept from play to play and on this device.
+  var TRAILS = [["Off", ""], ["Everyone", "all"], ["Offense", "off"], ["Defense", "def"]], trails = "";
+  try { trails = localStorage.getItem("solutions-trails") || "" } catch (e) {}
+  // One trail as pieces of line: [[from, to, hidden, unsure]], frames counted from the start of the play. A man who drops out of sight for a moment gets a dashed piece there; longer than that stays a gap.
+  function pieces(xy, from, to, sure) {
+    var out = [], i, last = null;
+    for (i = from; i <= to; i++) { var a = xy[i]; if (!a || !a[3]) continue; var u = !sure(i), p = out[out.length - 1]; if (last == null || i - last > 20) out.push([i, i, false, u]); else if (i - last > 1) out.push([last, i, true, u]); else if (p[2] || p[3] !== u) out.push([last, i, false, u]); else p[1] = i; last = i }
+    return out.filter(function (p) { return p[1] > p[0] });
+  }
+  function smooth(xy) { return xy.map(function (a, i) { if (!a) return null; var x = 0, y = 0, n = 0, j; for (j = Math.max(0, i - 4); j <= Math.min(xy.length - 1, i + 4); j++) if (xy[j]) { x += xy[j][0]; y += xy[j][1]; n++ } return [x / n, y / n, 0, a[3]] }) }
+
   var live = null;      // the play on screen; opening another one shuts it down first
   function close() { if (!live) return; live.dead = true; live.vids.forEach(function (v) { v.pause(); v.removeAttribute("src"); v.load() }); window.removeEventListener("resize", live.draw); live.box.replaceChildren(); live = null }
 
@@ -44,6 +56,9 @@
     // ----- film and field -----
     var CAMS = ["Wide", "Tight", "Routes"], vids = [film.wide, film.tight, film.routes].map(function (src, i) { var v = el("video"); v.playsInline = true; v.muted = true; v.preload = i === cur ? "auto" : "metadata"; v.hidden = i !== cur; if (i === cur && film.poster) v.poster = film.poster; if (src) v.src = src; return v });
     var map = el("canvas", null, "fmap"); map.setAttribute("role", "img"); map.setAttribute("aria-label", "Field from above with every player and the ball");
+    var over = el("canvas"), paths = {}, view = D.cam || {}, spots = [view.wide, view.tight, view.wide]; over.setAttribute("aria-hidden", "true"); Object.keys(D.players).forEach(function (k) { paths[k] = smooth(D.players[k].xy) });
+    var who = TRAILS.map(function (t) { return btn(t[0], function () { trails = t[1]; try { localStorage.setItem("solutions-trails", trails) } catch (e) {} press(who, who[TRAILS.indexOf(t)]); tnote.hidden = !trails; draw() }) }), tnote = el("p", "Trails start at the snap." + (D.cam ? "" : " On this play they show on the field from above only.") + " Dashed = he was hidden for a moment. Faint = less sure it\u2019s the same man.", "key");
+    press(who, who[TRAILS.map(function (t) { return t[1] }).indexOf(trails)] || who[0]); tnote.hidden = !trails;
     var play = btn("Play", toggle, "pri"), cams = CAMS.map(function (n, i) { return btn(n, function () { camera(i) }) }), speeds = [["1×", 1], ["½×", 0.5], ["¼×", 0.25]].map(function (s) { var b = btn(s[0], function () { rate = s[1]; vids.forEach(function (v) { v.playbackRate = rate }); press(speeds, b) }); return b });
     press(cams, cams[cur]); press(speeds, speeds[1]); cams[1].hidden = !film.tight; cams[2].hidden = !film.routes;
     var slider = el("input"); slider.type = "range"; slider.min = D.first; slider.max = D.last; slider.step = 1; slider.setAttribute("aria-label", "Move through the play"); slider.oninput = function () { vids[cur].pause(); seek(+slider.value) };
@@ -51,7 +66,7 @@
     var tiles = (all ? [["t", "Time from snap"], ["ball", "Ball"], ["kept", "Players on the field"]] : auto ? [["t", "Time from snap"], ["kept", "Players followed"]] : [["t", "Time from snap"], ["ball", "Ball"], ["mph", "Speed"], ["near", "Closest to " + main], ["last", pass ? "Rusher to QB" : "From the line"]]).reduce(function (o, x) { o[x[0]] = { name: el("small", x[1]), val: el("b") }; return o }, {});
     var now = el("div", null, "now"); Object.keys(tiles).forEach(function (k) { now.append(add(el("div"), tiles[k].name, tiles[k].val)) });
     var key = el("p", null, "key"); [[T.off, us], [T.def, them]].concat(all ? [[C.ball, "Ball"]] : auto ? [] : [[C.blitz, "Blitzer"], [C.ball, "Ball or ball carrier"]]).forEach(function (x) { var i = el("i"); i.style.background = x[0]; key.append(i, x[1]) }); key.append((D.alone ? ". Tight didn't match Wide on this play, so it was tracked from Wide only" : "") + ". Hollow = hidden, position filled in. Blue = line of scrimmage." + (all ? " No number = a player is there, but it isn't sure which one." : auto ? " A player disappears when the tracker is no longer sure who he is." : " Yellow = first down."));
-    add(root, add(el("div", null, "views"), add(el("div", null, "film"), vids[0], vids[1], vids[2]), map), add(el("div", null, "row"), play, cams[2], cams[0], cams[1], speeds[0], speeds[1], speeds[2]), slider, jumps, now, key);
+    add(root, add(el("div", null, "views"), add(el("div", null, "film"), vids[0], vids[1], vids[2], over), map), add(el("div", null, "row"), play, cams[2], cams[0], cams[1], speeds[0], speeds[1], speeds[2]), add(el("div", null, "trl"), el("b", "Trails"), who[0], who[1], who[2], who[3]), tnote, slider, jumps, now, key);
 
     // ----- the play drawn up: every route's numbers at this moment, and the summary -----
     var drawn = D.drawn && D.drawn.rec.length ? D.drawn : null, cells = [];
@@ -105,6 +120,18 @@
     function xy(k, f) { return D.players[k].xy[f - A] }
     function sure(k, f) { var s = D.players[k].sure; return !s || s.some(function (r) { return f - A >= r[0] && f - A < r[1] }) }
     function carrier(f) { if (all) { var b = D.ball[f - A]; return b && (b[0] === "with" || b[0] === "center") ? b[1] : null } if (auto) return null; if (pass) return f < D.throw ? "QB" : D.tgt; var c = D.cars[0][0]; D.cars.forEach(function (x) { if (f >= x[1]) c = x[0] }); return c }
+    function trailed(k) { return !!trails && (trails === "all" || (trails === "off") === !!D.players[k].off) }
+    // Trails from the snap to this moment. at(x, y) puts a spot on the field on the canvas, or gives null when it is behind the camera.
+    function drawTrails(g, at, w) {
+      g.save(); g.lineJoin = g.lineCap = "round";
+      Object.keys(paths).filter(trailed).forEach(function (k) { var P = paths[k], col = D.players[k].off ? T.off : T.def, L = pieces(P, D.snap - A, frame - A, function (i) { return sure(k, A + i) });
+        [["rgba(12,16,18,.55)", w + 2.2], [col, w]].forEach(function (s) { g.strokeStyle = s[0]; g.lineWidth = s[1]; L.forEach(function (p) { var on = false, i, q; g.globalAlpha = p[3] ? 0.6 : 1; g.setLineDash(p[2] ? [w * 1.5, w * 2.5] : []); g.beginPath(); for (i = p[0]; i <= p[1]; i += p[2] ? p[1] - p[0] : 1) { q = P[i] && at(P[i][0], P[i][1]); if (!q) { on = false; continue } if (on) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); on = true } g.stroke() }) }) });
+      g.restore();
+    }
+    function drawFilm() {
+      var m = canvas(over), H = (spots[cur] || [])[frame - A]; if (!trails || !H || hold || vids[cur].readyState < 2) return;      // nothing over the cover picture while the film loads
+      drawTrails(m.g, function (x, y) { var z = H[6] * x + H[7] * y + H[8]; return z > 0 ? [(H[0] * x + H[1] * y + H[2]) / z * m.w, (H[3] * x + H[4] * y + H[5]) / z * m.h] : null }, Math.max(1.6, m.w / 420));
+    }
     function drawMap() {
       var m = canvas(map), g = m.g, W = m.w, H = m.h, x0 = D.win[frame - A], span = 28.5, x1 = x0 + span, c = carrier(frame), X, i;
       var at = function (x, y) { return [y * W / 53.3, (x - x0) * H / span] }, line = function (x, col, w) { var y = at(x, 0)[1]; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke() };
@@ -113,6 +140,7 @@
       g.strokeStyle = "#59646a"; g.lineWidth = 1; for (X = Math.max(0, Math.ceil(x0)); X < x1; X++) [17.8, 35.5].forEach(function (y) { var q = at(X, y); g.beginPath(); g.moveTo(q[0], q[1] - 2); g.lineTo(q[0], q[1] + 2); g.stroke() });
       line(D.los, C.los, 2); if (D.fd != null) line(D.fd, C.fd, 2);
       var keys = Object.keys(D.players).sort(function (a, b) { return (a === c) - (b === c) }), r = Math.max(8.5, Math.min(13, W / 46)), isB = function (k) { return blitz.indexOf(k) >= 0 };
+      if (trails) drawTrails(g, at, 2); else
       keys.forEach(function (k) { if (!xy(k, frame)) return; var on = false; g.beginPath(); for (i = Math.max(A, frame - FPS); i <= frame; i++) { var a = xy(k, i); if (!a) continue; if (all && !a[3]) { on = false; continue } var q = at(a[0], a[1]); if (on) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); on = true } g.strokeStyle = k === c && !all ? C.ball : isB(k) ? "#e8484d" : T.own ? (D.players[k].off ? T.off : T.def) + "8c" : D.players[k].off ? "#969ca0" : "#2e7852"; g.lineWidth = 2; g.stroke() });
       if (D.throw && frame >= D.throw) { var s = D.ball[D.throw - A], e = D.ball[Math.min(frame, D.catch) - A], p = at(s[0], s[1]), z = at(e[0], e[1]); g.setLineDash([7, 6]); g.strokeStyle = C.ball; g.lineWidth = 2.5; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(z[0], z[1]); g.stroke(); g.setLineDash([]) }
       keys.forEach(function (k) { var a = xy(k, frame), p = D.players[k]; if (!a) return; var q = at(a[0], a[1]), R = k === c || isB(k) ? r * 1.2 : r, col = k === c ? C.ball : isB(k) ? C.blitz : p.off ? T.off : T.def, seen = a[3], named = sure(k, frame); if (!named && k !== c) R *= 0.8;
@@ -134,7 +162,7 @@
     }
     function draw() {
       if (me.dead || !map.isConnected) return;
-      drawMap(); slider.value = frame; if (drawn) drawRoutes(); tiles.t.val.textContent = ((frame - D.snap) / FPS).toFixed(1) + " s";
+      drawMap(); drawFilm(); slider.value = frame; if (drawn) drawRoutes(); tiles.t.val.textContent = ((frame - D.snap) / FPS).toFixed(1) + " s";
       if (all) { var B = D.ball[frame - A]; tiles.ball.val.textContent = !B ? "Not seen" : B[0] === "air" ? "In the air" : B[0] === "center" ? "Center" : B[0] === "at" ? "Seen, no name" : !sure(B[1], frame) ? "Seen, no name" : /^\d/.test(D.players[B[1]].label) ? "No. " + D.players[B[1]].label : D.players[B[1]].name || D.players[B[1]].label; tiles.kept.val.textContent = Object.keys(D.players).filter(function (k) { return xy(k, frame) }).length + ", " + Object.keys(D.players).filter(function (k) { return xy(k, frame) && sure(k, frame) }).length + " named"; return }
       if (auto) { tiles.kept.val.textContent = Object.keys(D.players).filter(function (k) { return xy(k, frame) }).length + " of 22"; return }
       drawChart(0); drawChart(1);
@@ -152,16 +180,24 @@
 
     // ----- playing -----
     function clamp(f) { return Math.max(D.first, Math.min(D.last, f)) }
-    function seek(f) { frame = clamp(f); try { vids[cur].currentTime = (frame - A + 0.5) / FPS } catch (e) {} draw() }
+    var hold = false, turns = 0;      // hold: the Routes film is past the play, showing its summary
+    function seek(f) { frame = clamp(f); hold = false; try { vids[cur].currentTime = (frame - A + 0.5) / FPS } catch (e) {} draw() }
     function toggle() { var v = vids[cur]; if (!v.paused) { v.pause(); return } if (v.ended || frame >= D.last - 1) seek(D.snap - 12); v.playbackRate = rate; v.play().catch(function () {}) }
     function camera(i) { if (i === cur) return; var going = !vids[cur].paused; vids[cur].pause(); vids[cur].hidden = true; cur = i; vids[cur].hidden = false; seek(frame); vids[cur].playbackRate = rate; if (going) vids[cur].play().catch(function () {}); press(cams, cams[i]) }
-    function loop() { var v = vids[cur]; if (me.dead || v.paused) return; var f = clamp(A + Math.floor(v.currentTime * FPS + 0.01)); if (f !== frame) { frame = f; draw() } requestAnimationFrame(loop) }
+    // While it plays: which picture is on screen. A browser that can say so exactly is asked, so the trails sit still on the grass.
+    function loop(turn) {
+      var v = vids[cur], step = function (now, info) {
+        if (me.dead || v.paused || turn !== turns || v !== vids[cur]) return; var t = info && info.mediaTime != null ? info.mediaTime : v.currentTime, i = Math.floor(t * FPS + 0.01), f = clamp(A + i), h = A + i > D.last; if (f !== frame || h !== hold) { frame = f; hold = h; draw() } next() },
+        next = function () { if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(step); else requestAnimationFrame(step) };
+      step();
+    }
     vids.forEach(function (v, i) {
-      v.addEventListener("play", function () { if (i === cur) { play.textContent = "Pause"; loop() } }); v.addEventListener("pause", function () { if (i === cur) play.textContent = "Play" });
+      v.addEventListener("play", function () { if (i === cur) { play.textContent = "Pause"; loop(++turns) } }); v.addEventListener("pause", function () { if (i === cur) play.textContent = "Play" });
       v.addEventListener("loadedmetadata", function () { if (i === cur && v.paused) { v.playbackRate = rate; seek(frame) } });
+      ["loadeddata", "seeked"].forEach(function (e) { v.addEventListener(e, function () { if (i === cur && !me.dead && v.paused) draw() }) });
       v.addEventListener("error", function () { if (!me.dead && v.getAttribute("src")) key.textContent = "Couldn't load the " + CAMS[i] + " film. Check your connection and refresh." });
     });
-    var me = live = { box: box, vids: vids, draw: draw, dead: false, seek: seek, info: function () { return { frame: frame, cam: cur, time: vids[cur].currentTime, ready: vids[cur].readyState, dur: vids[cur].duration, frames: D.last - D.first + 1, throwAt: auto ? D.snap : clamp(D.throw || D.cars[D.cars.length - 1][1]) } } };
+    var me = live = { box: box, vids: vids, draw: draw, dead: false, seek: seek, info: function () { return { trails: trails, frame: frame, cam: cur, time: vids[cur].currentTime, ready: vids[cur].readyState, dur: vids[cur].duration, frames: D.last - D.first + 1, throwAt: auto ? D.snap : clamp(D.throw || D.cars[D.cars.length - 1][1]) } } };
     box.replaceChildren(root); window.addEventListener("resize", draw); draw();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
     return me;

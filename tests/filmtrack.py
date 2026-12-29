@@ -177,7 +177,20 @@ for n, togo, dark in ((1, 50, True), (2, 75, False), (3, 71, False)):
     c.set("schools/melissa/tracking/filmabc/p%03d" % n, dict(status="done"))
 job.spots(c, "melissa", "filmabc", c.get("schools/melissa/gametape/filmabc/plays"))
 R = [[r[1] for r in json.loads(c.get("schools/melissa/trackdata/filmabc/p%03d" % n))["full"]["rows"][1:]] for n in (1, 2, 3)]
-ok(R == [["Not filled in yet"] * 2, ["1st and 10", "4"], ["2nd and 6", "Not filled in yet"]], "they are written into the plays: %s" % R)
+ok(R == [["Not filled in yet"] * 4, ["1st and 10", "4", "Yes", "-0.1"], ["2nd and 6"] + ["Not filled in yet"] * 3], "they are written into the plays: %s" % R)
+S = c.get("schools/melissa/tracking/filmabc/p002")
+ok(S["status"] == "done" and S["sum"] == dict(dd="1st and 10", gain=4, ok=True, pts=-0.1, dark=False), "and in short next to the status: %s" % S)
+c.wrote.clear()
+job.spots(c, "melissa", "filmabc", c.get("schools/melissa/gametape/filmabc/plays"))
+ok(not c.wrote, "a second look writes nothing new")
+suc = lambda *L: [(o["success"], o["points"] is not None) for _, o in sorted(job.chains(list(L)).items())]
+ok(suc(P(1, 60, True), P(2, 75), P(3, 72), P(4, 68), P(5, 64), P(6, 60)) == [(None, False), (False, True), (False, True), (True, True), (True, True), (None, False)], "3 on 1st and 10 and 4 on 2nd and 7 are not a success, a first down always is")
+ok(suc(P(1, 60, True), P(2, 75), P(3, 65.3), P(4, 60))[1:] == [(None, False)] * 3, "no call when the spot is too close to the marker")
+ok(suc(P(4, 70), P(5, 58), P(7, 60), P(8, 60.2), P(9, 65.3), P(10, 61)) == [(True, False), (None, False), (False, False), (None, False), (None, False), (None, False)], "without a down only 10 yards or more and no gain are called, and a loss of 5 may be a flag")
+ok(suc(P(1, 60, True), P(2, 75), P(3, 72), P(4, 70), P(5, None, kick=True), P(6, 80, True))[3] == (False, False) and suc(P(1, 60), P(2, 57), P(3, None, kick=True))[1] == (None, False), "a 3rd down right before a punt was no success")
+from points import value, worth
+ok(value(1, 75, 10) < value(1, 40, 10) < value(1, 5, 5) and value(3, 50, 10) < value(2, 50, 10) < value(1, 50, 10), "a spot is worth more closer to the goal and on an earlier down")
+ok(worth((3, 50, 4), (1, 45, 10))[1] and not worth((1, 75, 10), (2, 75, 10))[1], "a first down adds points, no gain takes them away")
 
 print("5. The tracker breaks")
 c, m = go(school({"p001": play(1), "p009": play(9)}))

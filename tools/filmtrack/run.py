@@ -33,7 +33,8 @@ import requests
 
 from chains import chains
 
-ENGINES = ["c2c0f250a2874b8758adaf5f2781e36ee8d7636b26c6f8f94bef6ff15a97182e",      # tracker 8: follows every play until it is over instead of 5 seconds, and says where each camera looks so the page can draw trails
+ENGINES = ["c36292ef9f0fad0a9d433f44fea572d9cd681c9497fbc8ee7dc3a13957c79db6",      # tracker 9: says how each corner played his receiver and how deep the safeties stood
+           "c2c0f250a2874b8758adaf5f2781e36ee8d7636b26c6f8f94bef6ff15a97182e",      # tracker 8, until everyone has added 9
            "948c18760408dc3e1012693ee171c4689f510a247a3b39273f9eb0ce3d38a50b",      # tracker 7, until everyone has added 8
            "7e3ddd5e6ebbe32913f212d9650e0eb21b7ed21587ad2586a5aad47267aca9e4",      # tracker 6, until everyone has added 7
            "00a8622f769cf760231091233f42219e8faccefb02f94b4a42e558a1a3aa0a44",      # tracker 5, until everyone has added 6
@@ -158,7 +159,7 @@ def engine(cloud, school, folder):
 
 
 def spots(cloud, school, game, plays):
-    """Once a game is through: gain, down and distance, from where each play starts (chains.py). Returns how many gains."""
+    """Once a game is through: gain, down and distance, from where each play starts (chains.py), and whether the play was a success. Returns how many gains."""
     st, data = cloud.get("schools/%s/tracking/%s" % (school, game)) or {}, {}
     row, L = lambda p: int(plays[p].get("n") or 0), []
     for play in plays:
@@ -173,13 +174,21 @@ def spots(cloud, school, game, plays):
         full, o = rec.get("full") or {}, got[row(play)]
         if not full.get("side"):
             continue
-        dd = o["down"] and "%s%s and %s" % ("~" if o["guess"] else "", ("1st", "2nd", "3rd", "4th")[o["down"] - 1], "goal" if o["goal"] else max(int(round(o["dist"])), 1))
-        new = {"Gain": None if o["gain"] is None else str(int(round(o["gain"]))), "Down and distance": dd or None}
-        gains += o["gain"] is not None
-        rows = [[r[0], new[r[0]] or "Not filled in yet"] + r[2:] if r[0] in new else r for r in full["rows"]]
+        about = "~" if o["guess"] else ""
+        dd = o["down"] and "%s%s and %s" % (about, ("1st", "2nd", "3rd", "4th")[o["down"] - 1], "goal" if o["goal"] else max(int(round(o["dist"])), 1))
+        gain, good, pts = None if o["gain"] is None else int(round(o["gain"])), o["success"], None if o["points"] is None else round(o["points"], 1) + 0.0
+        new = {"Gain": None if gain is None else str(gain), "Down and distance": dd or None,
+               "Successful play": None if good is None else about + ("Yes" if good else "No"), "Points added": None if pts is None else about + ("%+.1f" % pts if pts else "0.0")}
+        gains += gain is not None
+        rows = [r for r in full["rows"]] + [[k, "", "\u2013", None] for k in new if k not in [r[0] for r in full["rows"]]]
+        rows = [[r[0], new[r[0]] or "Not filled in yet"] + r[2:] if r[0] in new else r for r in rows]
         if rows != full["rows"]:
             full["rows"] = rows
             cloud.set("schools/%s/trackdata/%s/%s" % (school, game, play), json.dumps(rec, separators=(",", ":")))
+        # the same in short, for the list of plays and the success rate of the game
+        short = {k: v for k, v in dict(dd=dd or None, gain=gain, ok=good, pts=pts, dark=bool(full["side"].get("dark")), color=(full.get("colors") or {}).get("off")).items() if v is not None}
+        if short != (st.get(play) or {}).get("sum"):
+            cloud.set("schools/%s/tracking/%s/%s/sum" % (school, game, play), short)
     return gains
 
 

@@ -23,6 +23,7 @@ select { max-width: 100% }
 .btn { cursor: pointer; font: 700 14px var(--f-display); letter-spacing: .08em; text-transform: uppercase } .btn.pri { background: var(--green); border-color: var(--green); color: #10140f } .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg) }
 .btn:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; align-items: start } @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr) } }
+.rate { margin: 0 0 12px } .rate h3 { margin: 0 0 6px; font: 700 14px/1.2 var(--f-body) } .rate div { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 0 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line) } .rate i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #cfd6d2 } .rate b { font: 800 18px/1 var(--f-display) } .rate small { grid-column: 2 / -1; color: var(--muted); font-size: 13px }
 .plays { display: grid; gap: 4px; max-height: 60vh; overflow-y: auto }
 .plays button { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; width: 100%; font: 500 14px var(--f-body); color: var(--ink); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; cursor: pointer }
 .plays button[aria-current="true"] { border-color: var(--green); background: #26301f }
@@ -74,14 +75,14 @@ select { max-width: 100% }
       <p class="note">Trails are automatic estimates. Players can swap in piles and when they cross; receivers and DBs track best. Solid lines are your offense, dashed are the defense.</p>
       </div>
     </section>
-    <section class="panel" id="playList"><h2>Plays</h2><div class="plays" id="plays"></div><p class="note" id="plNote"></p></section>
+    <section class="panel" id="playList"><h2>Plays</h2><div class="rate" id="rate" hidden></div><div class="plays" id="plays"></div><p class="note" id="plNote"></p></section>
   </div>
 </div>
 
 <script src="card.js"></script>
 <script src="trackfull.js?v=5"></script>
 <script src="trackimport.js?v=1"></script>
-<script src="trackfilm.js?v=9"></script>
+<script src="trackfilm.js?v=10"></script>
 <script>
 window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-rtdb.firebaseio.com", apiKey: "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME", bucket: "cardinal-booth.firebasestorage.app" };
 (function () {
@@ -203,17 +204,28 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
     }).catch(function () { msg("Couldn't load this game. Check your connection and refresh.") });
   }
   function playOrder() { return Object.keys(G.clips).sort(function (a, b) { var x = G.snaps[a] || {}, y = G.snaps[b] || {}; return (x.t || G.clips[a].at || 0) - (y.t || G.clips[b].at || 0) }) }
-  function playLabel(k) { var s = G.snaps[k] || {}, p = []; if (G.code === TEST || G.code === FULL || isFilm(G.code)) return (G.clips[k] && G.clips[k].name) || "Test clip";
+  function playLabel(k) { var s = G.snaps[k] || {}, p = []; if (isFilm(G.code)) { var u = (G.status[k] || {}).sum || {}; return [(G.clips[k] && G.clips[k].name) || "Play"].concat(u.dd || [], u.gain != null ? (u.gain > 0 ? "+" : "") + u.gain : []).join(" · ") }
+    if (G.code === TEST || G.code === FULL) return (G.clips[k] && G.clips[k].name) || "Test clip";
     if (s.dn) p.push(ord(+s.dn) + " & " + (s.dist != null ? s.dist : "?"));
     if (s.def) p.push("Defense"); if (s.call) p.push(s.call);
     var r = s.res || ""; if (s.gain != null && !/inc|int/i.test(r)) r = (r ? r + " " : "") + (s.gain > 0 ? "+" : "") + s.gain;
     if (r) p.push(r); return p.join(" · ") || "Play" }
-  function stChip(k) { var s = G.status[k] || {}; return s.status === "done" ? ["done", "Tracked"] : s.status === "working" ? ["working", "Working"] : s.status === "error" ? ["error", isFilm(G.code) ? "Left blank" : "Couldn't track"] : ["", "Waiting"] }
+  function stChip(k) { var s = G.status[k] || {}; return s.status === "done" ? s.sum && s.sum.ok != null && isFilm(G.code) ? s.sum.ok ? ["done", "Success"] : ["", "No success"] : ["done", "Tracked"] : s.status === "working" ? ["working", "Working"] : s.status === "error" ? ["error", isFilm(G.code) ? "Left blank" : "Couldn't track"] : ["", "Waiting"] }
   function drawPlays() {
-    var L = playOrder(), done = L.filter(function (k) { return (G.status[k] || {}).status === "done" }).length;
+    var L = playOrder(); if (isFilm(G.code)) drawRate(L); else $("rate").hidden = true;
+    var done = L.filter(function (k) { return (G.status[k] || {}).status === "done" }).length;
     $("plays").innerHTML = L.map(function (k, i) { var c = stChip(k); return "<button type='button' data-k='" + esc(k) + "'" + (k === G.cur ? " aria-current='true'" : "") + "><b>" + (i + 1) + "</b><span>" + esc(playLabel(k)) + "</span><span class='chip " + c[0] + "'>" + c[1] + "</span></button>" }).join("");
     $("plays").querySelectorAll("button").forEach(function (b) { b.onclick = function () { openPlay(b.dataset.k) } });
     $("plNote").textContent = G.code === FULL ? L.length + " plays with every player tracked." : isFilm(G.code) ? done + " of " + L.length + " plays tracked. A play is left blank when the tracker isn't sure of it. This list refreshes on its own." : done + " of " + L.length + " clips tracked. New clips are picked up every few minutes; this list refreshes on its own.";
+  }
+
+  // How often each team's offense had a successful play, from the plays where the tracker knows the down and the gain.
+  function drawRate(L) {
+    var T = {}; L.forEach(function (k) { var u = (G.status[k] || {}).sum; if (!u || u.ok == null) return; var t = T[u.dark ? 1 : 0] = T[u.dark ? 1 : 0] || { n: 0, ok: 0, pts: 0, color: u.color }; t.n++; t.ok += u.ok ? 1 : 0; t.pts += u.pts || 0 });
+    var K = Object.keys(T); $("rate").hidden = !K.length; if (!K.length) return;
+    $("rate").innerHTML = "<h3>Success rate</h3>" + K.map(function (k) { var t = T[k], c = /^#[0-9a-f]{6}$/i.test(t.color || "") ? t.color : k === "1" ? "#2b3a55" : "#ffffff", p = Math.round(t.pts * 10) / 10;
+      return "<div><i style='background:" + c + "'></i><span>Offense in " + (k === "1" ? "the darker" : "the lighter") + " jersey</span><b>" + Math.round(100 * t.ok / t.n) + "%</b><small>" + t.ok + " of " + t.n + " plays, " + (p > 0 ? "+" : "") + p.toFixed(1) + " points</small></div>" }).join("") +
+      "<p class='note'>Success is 40% of the yards needed on 1st down, 60% on 2nd, and all of them on 3rd or 4th. Only plays it could work out are counted. Points show how much those plays helped the drive, by NFL averages.</p>";
   }
 
   // ---------- one play ----------

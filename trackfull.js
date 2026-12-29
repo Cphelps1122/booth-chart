@@ -135,8 +135,8 @@
     function drawMap() {
       var m = canvas(map), g = m.g, W = m.w, H = m.h, x0 = D.win[frame - A], span = 28.5, x1 = x0 + span, c = carrier(frame), X, i;
       var at = function (x, y) { return [y * W / 53.3, (x - x0) * H / span] }, line = function (x, col, w) { var y = at(x, 0)[1]; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke() };
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, H); g.textAlign = "center"; g.textBaseline = "middle";
-      for (X = Math.max(0, Math.ceil(x0 / 5) * 5); X < x1 && X <= 100; X += 5) { line(X, X === 0 ? "#c8cdcf" : "#4a545a", X === 0 ? 3 : 1); if (X % 10 === 0 && X > 0) { g.font = "700 " + Math.max(15, W * 0.034) + "px " + FONT; g.fillStyle = "#5b686e"; [9, 44.3].forEach(function (y) { var q = at(X, y); g.fillText(X > 50 ? 100 - X : X, q[0], q[1]) }) } }
+      g.fillStyle = C.bg; g.fillRect(0, 0, W, H); g.fillStyle = "#26323a"; [-10, 100].forEach(function (x) { var y = at(x, 0)[1]; g.fillRect(0, y, W, at(x + 10, 0)[1] - y) }); g.textAlign = "center"; g.textBaseline = "middle";
+      for (X = Math.max(0, Math.ceil(x0 / 5) * 5); X < x1 && X <= 100; X += 5) { line(X, X % 100 ? "#4a545a" : "#c8cdcf", X % 100 ? 1 : 3); if (X % 10 === 0 && X % 100) { g.font = "700 " + Math.max(15, W * 0.034) + "px " + FONT; g.fillStyle = "#5b686e"; [9, 44.3].forEach(function (y) { var q = at(X, y); g.fillText(X > 50 ? 100 - X : X, q[0], q[1]) }) } }
       g.strokeStyle = "#59646a"; g.lineWidth = 1; for (X = Math.max(0, Math.ceil(x0)); X < x1; X++) [17.8, 35.5].forEach(function (y) { var q = at(X, y); g.beginPath(); g.moveTo(q[0], q[1] - 2); g.lineTo(q[0], q[1] + 2); g.stroke() });
       line(D.los, C.los, 2); if (D.fd != null) line(D.fd, C.fd, 2);
       var keys = Object.keys(D.players).sort(function (a, b) { return (a === c) - (b === c) }), r = Math.max(8.5, Math.min(13, W / 46)), isB = function (k) { return blitz.indexOf(k) >= 0 };

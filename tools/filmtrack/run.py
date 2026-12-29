@@ -33,7 +33,8 @@ import requests
 
 from chains import chains
 
-ENGINES = ["948c18760408dc3e1012693ee171c4689f510a247a3b39273f9eb0ce3d38a50b",      # tracker 7: finds the ball by its movement (more throws), names the receiver only when sure, and waits for the whole line before calling the snap
+ENGINES = ["167305176823942d89bccee62f6bcb098d47ba66f7c77cf655566f97e9a097fe",      # tracker 8: follows every play until it is over instead of 5 seconds, and says where each camera looks so the page can draw trails
+           "948c18760408dc3e1012693ee171c4689f510a247a3b39273f9eb0ce3d38a50b",      # tracker 7, until everyone has added 8
            "7e3ddd5e6ebbe32913f212d9650e0eb21b7ed21587ad2586a5aad47267aca9e4",      # tracker 6, until everyone has added 7
            "00a8622f769cf760231091233f42219e8faccefb02f94b4a42e558a1a3aa0a44",      # tracker 5, until everyone has added 6
            "24e81242b860c7764b6787dfe05f2ee57104417e3e446813c4008dc23f552da7",      # tracker 4, until everyone has added 5

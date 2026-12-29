@@ -43,7 +43,7 @@ select { max-width: 100% }
 </style>
 
 <div class="wrap">
-  <div class="top"><div><h1><span data-school-name hidden style="color:inherit"></span> Play <span>Tracking</span></h1><p class="note" style="margin:2px 0 0">Automatic player trails from your game film. Beta.</p><nav class="sitenav" data-solnav="track"></nav></div>
+  <div class="top"><div><h1><span data-school-name hidden style="color:inherit"></span> Play <span>Tracking</span></h1><p class="note" style="margin:2px 0 0">Automatic player trails from your game film. Beta.</p><p class="note" id="engNow" role="status" style="margin:2px 0 0" hidden></p><nav class="sitenav" data-solnav="track"></nav></div>
     <div class="row"><select id="game" aria-label="Game"></select><label class="btn" for="fullFile" id="fullAdd" hidden style="display:inline-flex;align-items:center">Add tracked plays</label><input type="file" id="fullFile" accept=".zip,application/zip" hidden><button class="btn" id="filmOpen" type="button" aria-expanded="false" aria-controls="filmBox" hidden>Track Hudl film</button><label class="btn" for="upFile" style="display:inline-flex;align-items:center">Upload test clips</label><input type="file" id="upFile" accept="video/*" multiple hidden><a class="btn" href="app.html" style="text-decoration:none;display:inline-flex;align-items:center">Back to the app</a></div></div>
   <section class="panel film" id="filmBox" hidden>
     <h2>Track Hudl film</h2>
@@ -162,9 +162,10 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   };
   function engineTell(e) {      // asked for once, and again when there is a better one
     var old = e && e.size !== TrackFilm.ENGINE.size; $("filmSetup").hidden = !!e && !old; $("filmForm").hidden = !e;
+    $("engNow").hidden = !e; $("engNow").textContent = old ? "An older tracker is on. Tap Track Hudl film to add the newest one." : "Tracker " + TrackFilm.ENGINE.name.match(/\d+/)[0] + " is on.";
     $("filmSetupTell").textContent = old ? "There's a better tracker. Add " + TrackFilm.ENGINE.name + " and the games you already uploaded are tracked again by themselves." : "One-time setup: add the tracker file. It stays in your school's own storage.";
   }
-  $("engFile").onchange = function () { var f = this.files && this.files[0]; this.value = ""; if (f) TrackFilm.addEngine(f, IO).then(function () { var had = !$("filmForm").hidden; up(had ? "The new tracker is ready. Your games are tracked again in a few minutes." : "The tracker is ready. Now pick your film."); $("filmSetup").hidden = true; $("filmForm").hidden = false }, function (e) { up(e.plain ? esc(e.message) : "Couldn't add the tracker file. Check your connection and try again.") }) };
+  $("engFile").onchange = function () { var f = this.files && this.files[0]; this.value = ""; if (f) TrackFilm.addEngine(f, IO).then(function () { var had = !$("filmForm").hidden; up(had ? "The new tracker is ready. Your games are tracked again in a few minutes." : "The tracker is ready. Now pick your film."); engineTell({ size: f.size }) }, function (e) { up(e.plain ? esc(e.message) : "Couldn't add the tracker file. Check your connection and try again.") }) };
   $("upFile").onchange = function () {
     var files = Array.prototype.slice.call(this.files || []); this.value = ""; if (!files.length) return;
     var a = authGet(); if (!a || !a.school) { msg("Sign in on the <a href='app.html'>Solutions app</a> first."); return }

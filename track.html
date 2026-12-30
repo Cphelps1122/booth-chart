@@ -39,13 +39,14 @@ select { max-width: 100% }
 .film p { margin: 0 0 6px } .film .fld { display: block; font: 600 13px var(--f-body); color: var(--muted); margin-bottom: 4px } .film input[type=text] { width: 100%; max-width: 420px; font: 500 16px var(--f-body); color: var(--ink); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-height: 44px } .film input[type=text]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px } .film .btn:disabled { opacity: .45; cursor: default } #filmTell { margin-top: 10px }
 /* full tracking: the play list sits above the film on a phone, because the play runs long */
 .layout.isfull .plays .chip { display: none } .layout.isfull .plays button { grid-template-columns: 34px minmax(0, 1fr) } .layout.isfull .plays span { white-space: normal }
-@media (max-width: 900px) { .layout.isfull #playList { order: -1 } .layout.isfull .plays { max-height: 232px } }
+@media (max-width: 900px) { .layout.isfull #playList, .layout.isfilm #playList { order: -1 } .layout.isfull .plays, .layout.isfilm .plays { max-height: 232px } }
+.log { max-height: 70vh; overflow: auto } .log th { position: sticky; top: 0; background: var(--panel); z-index: 1 } .log td:first-child, .log th:first-child { padding-left: 0; position: sticky; left: 0; background: var(--panel); z-index: 1 } .log th:first-child { z-index: 2 } .log button { font: 700 14px var(--f-body); color: var(--green); background: none; border: 0; padding: 6px 10px 6px 0; min-width: 44px; text-align: left; cursor: pointer; text-decoration: underline } .log .num { text-align: right } .log .off td { color: var(--muted); white-space: normal }
 .msg { padding: 18px; text-align: center; color: var(--muted) } a { color: var(--green) }
 </style>
 
 <div class="wrap">
   <div class="top"><div><h1><span data-school-name hidden style="color:inherit"></span> Play <span>Tracking</span></h1><p class="note" style="margin:2px 0 0">Automatic player trails from your game film. Beta.</p><p class="note" id="engNow" role="status" style="margin:2px 0 0" hidden></p><nav class="sitenav" data-solnav="track"></nav></div>
-    <div class="row"><select id="game" aria-label="Game"></select><label class="btn" for="fullFile" id="fullAdd" hidden style="display:inline-flex;align-items:center">Add tracked plays</label><input type="file" id="fullFile" accept=".zip,application/zip" hidden><button class="btn" id="filmOpen" type="button" aria-expanded="false" aria-controls="filmBox" hidden>Track Hudl film</button><label class="btn" for="upFile" style="display:inline-flex;align-items:center">Upload test clips</label><input type="file" id="upFile" accept="video/*" multiple hidden><a class="btn" href="app.html" style="text-decoration:none;display:inline-flex;align-items:center">Back to the app</a></div></div>
+    <div class="row"><select id="game" aria-label="Game"></select><button class="btn" id="logOpen" type="button" aria-expanded="false" aria-controls="logBox" hidden>Play log</button><label class="btn" for="fullFile" id="fullAdd" hidden style="display:inline-flex;align-items:center">Add tracked plays</label><input type="file" id="fullFile" accept=".zip,application/zip" hidden><button class="btn" id="filmOpen" type="button" aria-expanded="false" aria-controls="filmBox" hidden>Track Hudl film</button><label class="btn" for="upFile" style="display:inline-flex;align-items:center">Upload test clips</label><input type="file" id="upFile" accept="video/*" multiple hidden><a class="btn" href="app.html" style="text-decoration:none;display:inline-flex;align-items:center">Back to the app</a></div></div>
   <section class="panel film" id="filmBox" hidden>
     <h2>Track Hudl film</h2>
     <p class="note" style="margin:0 0 10px">Every play needs its Wide clip and its Tight clip. If you have End Zone, add it too: it keeps the linemen apart. For more than one play, keep Hudl's file names, like WIDE - CLIP_012, so the angles can be matched. The tracker finds the snap, yard line, hash and players by itself, and leaves a play blank when it isn't sure. Pick each angle with its own button; the clips add up.</p>
@@ -59,6 +60,14 @@ select { max-width: 100% }
   </section>
   <div class="panel" id="upNote" role="status" hidden></div>
   <div class="panel msg" id="msg">Loading…</div>
+  <section class="panel" id="logBox" hidden>
+    <h2>Play log</h2>
+    <p class="note" style="margin:0 0 10px">Filled in by the tracker, only your play call is missing. ~ is a likely guess. An empty box means it couldn't tell. Tap a play to see it.</p>
+    <div class="row" id="logUs" role="group" aria-label="Your team's jersey" style="margin:0 0 10px"><span class="note" style="margin:0">Your jersey:</span><button class="btn" type="button" data-us="light" aria-pressed="false">lighter</button><button class="btn" type="button" data-us="dark" aria-pressed="false">darker</button></div>
+    <div class="nums"><div class="tbl log" id="logTbl" tabindex="0" role="region" aria-label="Play log"></div></div>
+    <div class="row" style="margin:10px 0 14px"><button class="btn" id="logSave" type="button">Save as a spreadsheet</button></div>
+    <div class="rate" id="rate" hidden></div>
+  </section>
   <div class="layout" id="main" hidden>
     <section class="panel">
       <p class="info" id="info"></p>
@@ -75,14 +84,14 @@ select { max-width: 100% }
       <p class="note">Trails are automatic estimates. Players can swap in piles and when they cross; receivers and DBs track best. Solid lines are your offense, dashed are the defense.</p>
       </div>
     </section>
-    <section class="panel" id="playList"><h2>Plays</h2><div class="rate" id="rate" hidden></div><div class="plays" id="plays"></div><p class="note" id="plNote"></p></section>
+    <section class="panel" id="playList"><h2>Plays</h2><div class="plays" id="plays"></div><p class="note" id="plNote"></p></section>
   </div>
 </div>
 
 <script src="card.js"></script>
 <script src="trackfull.js?v=5"></script>
 <script src="trackimport.js?v=1"></script>
-<script src="trackfilm.js?v=11"></script>
+<script src="trackfilm.js?v=12"></script>
 <script>
 window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-rtdb.firebaseio.com", apiKey: "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME", bucket: "cardinal-booth.firebasestorage.app" };
 (function () {
@@ -204,33 +213,72 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
     }).catch(function () { msg("Couldn't load this game. Check your connection and refresh.") });
   }
   function playOrder() { return Object.keys(G.clips).sort(function (a, b) { var x = G.snaps[a] || {}, y = G.snaps[b] || {}; return (x.t || G.clips[a].at || 0) - (y.t || G.clips[b].at || 0) }) }
-  function playLabel(k) { var s = G.snaps[k] || {}, p = []; if (isFilm(G.code)) { var u = (G.status[k] || {}).sum || {}; return [(G.clips[k] && G.clips[k].name) || "Play"].concat(u.dd || [], u.gain != null ? (u.gain > 0 ? "+" : "") + u.gain : []).join(" · ") }
+  function playLabel(k) { var s = G.snaps[k] || {}, p = []; if (isFilm(G.code)) { var u = (G.status[k] || {}).sum || {}; return [(G.clips[k] && G.clips[k].name) || "Play"].concat(kickOf(k) || [], u.dd || (u.pat ? "Two-point try" : []), u.res === "inc" ? "Incomplete" : u.gain != null ? (u.res === "sack" ? "Sack " : u.gain > 0 ? "+" : "") + u.gain + (u.res === "td" ? ", touchdown" : "") : []).join(" · ") }
     if (G.code === TEST || G.code === FULL) return (G.clips[k] && G.clips[k].name) || "Test clip";
     if (s.dn) p.push(ord(+s.dn) + " & " + (s.dist != null ? s.dist : "?"));
     if (s.def) p.push("Defense"); if (s.call) p.push(s.call);
     var r = s.res || ""; if (s.gain != null && !/inc|int/i.test(r)) r = (r ? r + " " : "") + (s.gain > 0 ? "+" : "") + s.gain;
     if (r) p.push(r); return p.join(" · ") || "Play" }
-  function stChip(k) { var s = G.status[k] || {}; return s.status === "done" ? s.sum && s.sum.ok != null && isFilm(G.code) ? s.sum.ok ? ["done", "Success"] : ["", "No success"] : ["done", "Tracked"] : s.status === "working" ? ["working", "Working"] : s.status === "error" ? ["error", isFilm(G.code) ? "Left blank" : "Couldn't track"] : ["", "Waiting"] }
+  function stChip(k) { var s = G.status[k] || {}; return s.status === "done" ? s.sum && s.sum.ok != null && isFilm(G.code) ? s.sum.ok ? ["done", "Success"] : ["", "No success"] : ["done", "Tracked"] : s.status === "working" ? ["working", "Working"] : s.status === "error" ? isFilm(G.code) && kickOf(k) ? ["", "Kick"] : ["error", isFilm(G.code) ? "Left blank" : "Couldn't track"] : ["", "Waiting"] }
   function drawPlays() {
-    var L = playOrder(); if (isFilm(G.code)) drawRate(L); else $("rate").hidden = true;
+    var L = playOrder(); if (isFilm(G.code)) drawRate(L); else $("rate").hidden = true; drawLog(L);
     var done = L.filter(function (k) { return (G.status[k] || {}).status === "done" }).length;
     $("plays").innerHTML = L.map(function (k, i) { var c = stChip(k); return "<button type='button' data-k='" + esc(k) + "'" + (k === G.cur ? " aria-current='true'" : "") + "><b>" + (i + 1) + "</b><span>" + esc(playLabel(k)) + "</span><span class='chip " + c[0] + "'>" + c[1] + "</span></button>" }).join("");
     $("plays").querySelectorAll("button").forEach(function (b) { b.onclick = function () { openPlay(b.dataset.k) } });
     $("plNote").textContent = G.code === FULL ? L.length + " plays with every player tracked." : isFilm(G.code) ? done + " of " + L.length + " plays tracked. A play is left blank when the tracker isn't sure of it. This list refreshes on its own." : done + " of " + L.length + " clips tracked. New clips are picked up every few minutes; this list refreshes on its own.";
   }
 
+  // The play log of a game: what the tracker filled in, a row for each play, and the same as a spreadsheet with the column names Hudl uses.
+  var KICKS = [["a punt", "Punt", "Punt"], ["a kickoff", "Kickoff", "KO"], ["a field goal", "Field goal or extra point", "FG"]];
+  function kickOf(k, short) { var e = (G.status[k] || {}).err || "", x = KICKS.filter(function (y) { return e.indexOf("looks like " + y[0]) >= 0 })[0]; return x ? x[short ? 2 : 1] : "" }
+  function logOf(k) {
+    var st = G.status[k] || {}, u = st.sum || {}, d = /^(~?)(\d)\w+ and (\w+)/.exec(u.dd || "") || ["", "", "", ""], pass = u.type === "Pass", kick = kickOf(k), td = u.res === "td";
+    var us = (G.film[G.code] || {}).us, odk = kick ? "K" : st.status === "done" && us ? (us === "dark") === !!u.dark ? "O" : "D" : "";
+    return { odk: odk, n: String((G.clips[k] || {}).name || "").replace(/^Play /, ""), done: st.status === "done", why: st.status === "error" ? st.err || "" : "", kick: kick, color: /^#[0-9a-f]{6}$/i.test(u.color || "") ? u.color : u.dark ? "#2b3a55" : "#ffffff", dark: u.dark,
+      about: d[1], dn: d[2], dist: d[3], pat: u.pat, yl: u.yl || "", hash: u.hash || "", type: u.type === "Run" || pass ? u.type : "", who: u.who || "", gain: u.gain == null ? "" : u.gain, ok: u.ok,
+      res: u.res === "sack" ? "Sack" : u.res === "inc" ? "Incomplete" : (u.type === "Run" ? "Rush" : u.res === "comp" || pass && td ? "Complete" : "") + (td ? ", TD" : "") };
+  }
+  function drawLog(L) {
+    var any = isFilm(G.code) && L.some(function (k) { var s = G.status[k] || {}; return s.status === "done" || s.status === "error" }); $("logOpen").hidden = !any; if (!any) { logShow(false); return }
+    var us = G.film[G.code].us, H = ["Play"].concat(us ? "ODK" : [], "Down", "Yard line", "Hash", "Type", "Ball", "Gain", "Result", "Success"), T = $("logTbl"), had = [T.scrollLeft, T.scrollTop];
+    T.innerHTML = "<table><tr>" + H.map(function (h) { return "<th scope='col'>" + h + "</th>" }).join("") + "</tr>" + L.map(function (k) {
+      var r = logOf(k), go = "<td><button type='button' data-k='" + esc(k) + "' aria-label='Open play " + esc(r.n) + "'>" + esc(r.n) + "</button></td>" + (us ? "<td>" + r.odk + "</td>" : "");
+      if (!r.done) return "<tr class='off'>" + go + "<td colspan='8'>" + esc(r.kick || (r.why ? "Left blank. " + r.why : "Waiting")) + "</td></tr>";
+      return "<tr>" + go + "<td><span class='sw' style='background:" + r.color + "'></span>" + (r.dn ? r.about + ord(+r.dn) + " & " + esc(r.dist) : r.pat ? "2-pt try" : "") + "</td><td>" + esc(r.yl) + "</td><td>" + esc(r.hash) + "</td><td>" + r.type + "</td><td>" + esc(r.who) + "</td><td>" + (r.gain > 0 ? "+" : "") + r.gain + "</td><td>" + r.res + "</td><td>" + (r.ok == null ? "" : r.ok ? "Yes" : "No") + "</td></tr>" }).join("") + "</table>";
+    $("logUs").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.us === us)) });
+    T.scrollLeft = had[0]; T.scrollTop = had[1]; T.querySelectorAll("button").forEach(function (b) { b.onclick = function () { openPlay(b.dataset.k); $("info").scrollIntoView({ block: "start" }) } });
+  }
+  $("logUs").querySelectorAll("button").forEach(function (b) { b.onclick = function () {
+    var g = G.film[G.code]; if (!g) return; g.us = b.dataset.us; drawPlays();
+    put(TrackFilm.ROOT + "/" + encodeURIComponent(G.code) + "/us", g.us).catch(function () { msg("Your jersey is set on this device, but it didn't save online. Check your connection.") });
+  } });
+  function logShow(on) { $("logBox").hidden = !on; $("logOpen").setAttribute("aria-expanded", String(on)) }
+  $("logOpen").onclick = function () { var on = $("logBox").hidden; logShow(on); if (on) $("logBox").scrollIntoView({ block: "start" }) };
+  function logSheet() {
+    var num = function (yl) { var m = /^(Own )?(\d+)$/.exec(yl); return m ? (m[1] ? -1 : 1) * m[2] : "" };
+    return [["PLAY #", "ODK", "DN", "DIST", "YARD LN", "HASH", "PLAY TYPE", "RESULT", "GN/LS", "BALL CARRIER", "TARGET", "OFFENSE JERSEY", "SUCCESS", "CHECK"]].concat(playOrder().map(function (k) {
+      var r = logOf(k), y = num(r.yl), guess = /^~/.test(r.who), w = r.who.replace(/^~/, ""), pass = r.type === "Pass";
+      if (!r.done) return [r.n, r.odk, "", "", "", "", kickOf(k, true), "", "", "", "", "", "", r.kick ? "" : r.why];
+      return [r.n, r.odk, r.dn, r.dist === "goal" ? y : r.dist, y, r.hash, r.type, r.res, r.gain, pass ? "" : w, pass ? w : "", r.dark ? "darker" : "lighter", r.ok == null ? "" : r.ok ? "Yes" : "No", [r.about ? "down" : "", guess ? "target" : ""].filter(Boolean).join(", ")];
+    }));
+  }
+  $("logSave").onclick = function () {
+    var text = "\ufeff" + logSheet().map(function (r) { return r.map(function (x) { x = String(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x }).join(",") }).join("\r\n"), a = document.createElement("a"), g = G.list.filter(function (x) { return x.code === G.code })[0] || {};
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = "play-log-" + String(g.own || "game").replace(/ film$/, "").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + ".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href) }, 5000);
+  };
+
   // How often each team's offense had a successful play, from the plays where the tracker knows the down and the gain.
   function drawRate(L) {
     var T = {}; L.forEach(function (k) { var u = (G.status[k] || {}).sum; if (!u || u.ok == null) return; var t = T[u.dark ? 1 : 0] = T[u.dark ? 1 : 0] || { n: 0, ok: 0, pts: 0, color: u.color }; t.n++; t.ok += u.ok ? 1 : 0; t.pts += u.pts || 0 });
-    var K = Object.keys(T); $("rate").hidden = !K.length; if (!K.length) return;
+    var K = Object.keys(T), us = (G.film[G.code] || {}).us; $("rate").hidden = !K.length; if (!K.length) return;
     $("rate").innerHTML = "<h3>Success rate</h3>" + K.map(function (k) { var t = T[k], c = /^#[0-9a-f]{6}$/i.test(t.color || "") ? t.color : k === "1" ? "#2b3a55" : "#ffffff", p = Math.round(t.pts * 10) / 10;
-      return "<div><i style='background:" + c + "'></i><span>Offense in " + (k === "1" ? "the darker" : "the lighter") + " jersey</span><b>" + Math.round(100 * t.ok / t.n) + "%</b><small>" + t.ok + " of " + t.n + " plays, " + (p > 0 ? "+" : "") + p.toFixed(1) + " points</small></div>" }).join("") +
+      return "<div><i style='background:" + c + "'></i><span>" + (us ? (us === "dark") === (k === "1") ? "Your offense, " : "Their offense, " : "Offense in the ") + (k === "1" ? "darker" : "lighter") + " jersey</span><b>" + Math.round(100 * t.ok / t.n) + "%</b><small>" + t.ok + " of " + t.n + " plays, " + (p > 0 ? "+" : "") + p.toFixed(1) + " points</small></div>" }).join("") +
       "<p class='note'>Success is 40% of the yards needed on 1st down, 60% on 2nd, and all of them on 3rd or 4th. Only plays it could work out are counted. Points show how much those plays helped the drive, by NFL averages.</p>";
   }
 
   // ---------- one play ----------
   var V = $("vid"), CV = $("cv"), CX = CV.getContext("2d");
-  function fullMode(on) { $("simple").hidden = on || G.code === FULL; $("full").hidden = !on; $("main").classList.toggle("isfull", G.code === FULL); if (!on) FullTrack.close() }
+  function fullMode(on) { $("simple").hidden = on || G.code === FULL; $("full").hidden = !on; $("main").classList.toggle("isfull", G.code === FULL); $("main").classList.toggle("isfilm", isFilm(G.code)); if (!on) FullTrack.close() }
   function openPlay(k) {
     G.cur = k; G.data = null; drawPlays(); var rec = G.clips[k] || {}, st = G.status[k] || {};
     $("info").innerHTML = esc(playLabel(k)) + "<small>" + (st.status === "done" ? "" : st.status === "error" ? (isFilm(G.code) ? "Left blank. " : "Couldn't track this clip: ") + esc(st.err || "unknown problem") : st.status === "working" ? esc(st.note || "Tracking this clip now…") : isFilm(G.code) ? "Waiting to be tracked. The whole game is tracked together, about 5 minutes a play." : "Waiting to be tracked. The job checks for new clips every few minutes.") + "</small>";

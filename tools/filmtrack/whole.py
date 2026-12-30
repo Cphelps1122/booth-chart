@@ -139,7 +139,7 @@ def track(job, cloud, school, game, g, stop, eng, by, tries, beat, mark):
     def blank(part):
         def event(x):
             if x["state"] == "blank" and not told(x["play"], part):
-                say(x["play"], "error", part, err=x.get("why") or "The tracker wasn't sure of this play.")
+                say(x["play"], "error", part, err=x.get("why") or "The tracker wasn't sure of this play.", **({"kick": x["at"]} if x.get("at") else {}))
         return event
 
     def first():

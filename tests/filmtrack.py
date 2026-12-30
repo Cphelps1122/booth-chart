@@ -43,7 +43,39 @@ for p, x in G["plays"].items():
 b = io.BytesIO()
 with zipfile.ZipFile(b, "w") as z:
     z.writestr("game.py", TRACKER)
-FILES = {"/engine": b.getvalue(), "/film": b"film", "/other": b"PK not the tracker"}
+# one that can work in parts, like tracker 10: p002 is blank by itself, p004 when the game is looked at as a whole, and it stops on p005 without a word
+STAGED = '''
+import json, os, sys
+G = json.load(open(sys.argv[1])); R, S = G["root"], G.get("stage"); os.makedirs(R, exist_ok=True); go = []
+open(os.environ["PARTS_LOG"], "a").write("%s %s\\n" % (S, " ".join(G["plays"])))
+assert not os.path.exists(R + "/events.jsonl") and not os.path.exists(R + "/go.json")
+if os.path.exists(os.environ["PARTS_LOG"] + ".break"): sys.exit(1)
+def tell(p, why=None): open(R + "/events.jsonl", "a").write(json.dumps({"play": p, "state": "blank" if why else "done", "why": why}) + "\\n")
+for p, x in G["plays"].items():
+    d, there = R + "/" + p, lambda f: os.path.exists(R + "/" + p + "/" + f)
+    assert open(x["wide"]).read() == "film" and open(x["tight"]).read() == "film"
+    if S in (None, "first"):
+        assert not os.path.exists(d); os.makedirs(d + "/W/out0"); os.makedirs(d + "/W/out")
+        for f in ("one", "cut.mp4", "a.log", "W/out0/x", "W/out/map"): open(d + "/" + f, "w").write(x["wide"])
+        if p == "p002": tell(p, "Couldn't find the snap."); continue
+    if S == "middle":
+        assert there("one") and there("W/out/map") and open(d + "/one").read() == x["wide"]        # the same place on every computer
+        assert not there("cut.mp4") and not there("a.log") and not there("W/out0")
+    if S in (None, "middle"):
+        open(d + "/all", "w").write(str(len(G["plays"])))
+        if p == "p004": tell(p, "Couldn't line up the two cameras."); continue
+    if S in (None, "last"):
+        if p == "p005": continue
+        json.dump({"auto": True, "players": {str(i): {} for i in range(22)}, "all": open(d + "/all").read()}, open(d + "/play.json", "w"))
+        for f in ("wide.mp4", "tight.mp4", "poster.jpg"): open(d + "/" + f, "w").write("x")
+        tell(p)
+    go.append(p)
+if S in ("first", "middle"): json.dump(go, open(R + "/go.json", "w"))
+'''
+b2 = io.BytesIO()
+with zipfile.ZipFile(b2, "w") as z:
+    z.writestr("game.py", STAGED)
+FILES = {"/engine": b.getvalue(), "/staged": b2.getvalue(), "/film": b"film", "/other": b"PK not the tracker"}
 
 
 class Web(http.server.BaseHTTPRequestHandler):
@@ -64,7 +96,7 @@ U = "http://127.0.0.1:%d" % web.server_port
 
 class Fake:
     def __init__(self, db):
-        self.d, self.files, self.wrote = db, {}, []
+        self.d, self.files, self.wrote, self.box = db, {}, [], {}
 
     def get(self, path):
         o = self.d
@@ -84,6 +116,18 @@ class Fake:
         self.files[name] = kind
         return "link:" + name
 
+    def keep(self, name, path):
+        self.box[name] = open(path, "rb").read()
+
+    def kept(self, prefix):
+        return {k[len(prefix):] for k in self.box if k.startswith(prefix)}
+
+    def bring(self, name, path):
+        open(path, "wb").write(self.box[name])
+
+    def drop(self, prefix):
+        self.box = {k: v for k, v in self.box.items() if not k.startswith(prefix)}
+
 
 def play(n, film="/film"):
     return {"n": n, "wide": U + "/film", "tight": U + film, "at": n}
@@ -100,6 +144,8 @@ def go(db):
     return c, c.d["schools"]["melissa"]
 
 
+nap = time.sleep
+time.sleep = lambda s: nap(min(s, .05))       # the job looks every 2 seconds; a stand-in tracker is through at once
 FILES["/newer"] = FILES["/engine"] + b" "
 job.ENGINES = [hashlib.sha256(FILES[f]).hexdigest() for f in ("/engine", "/newer")]
 
@@ -199,6 +245,87 @@ job.main(c)
 job.main(c)
 r = m["gametape"]["filmabc"]["run"]
 ok(r["state"] == "error" and r["tries"] == 2, "it stops after two tries")
+
+print("6. A game too long for one run")
+job.ENGINES.append(hashlib.sha256(FILES["/staged"]).hexdigest())
+job.PARTS, job.FIT, job.whole.BATCH = {job.ENGINES[-1][:12]}, 3, 2
+notes = os.environ["PARTS_LOG"] = os.path.join(tempfile.mkdtemp(), "log")
+late, clock, drive, sleep = [0], time.time, job.drive, time.sleep
+
+
+def slow(*a):       # every part takes an hour and a half
+    r = drive(*a)
+    late[0] += 5400
+    return r
+
+
+def through(c, most=9):
+    """Runs the job until nothing is waiting. Returns the state after each run."""
+    out = []
+    while job.waiting(c) and len(out) < most:
+        job.main(c)
+        out.append(copy.deepcopy(c.d["schools"]["melissa"]["gametape"]["filmabc"]["run"]))
+    return out
+
+
+def parts():
+    x = [ln.split() for ln in open(notes)] if os.path.exists(notes) else []
+    if x:
+        os.remove(notes)
+    return x
+
+
+job.time.time, job.drive = lambda: clock() + late[0], slow
+long = lambda n=7: school({"p%03d" % i: play(i) for i in range(1, n + 1)}, engine="/staged")
+c = Fake(long())
+m, runs = c.d["schools"]["melissa"], through(c)
+t, x = m["tracking"]["filmabc"], parts()
+ok(runs[-1]["state"] == "done" and len(runs) > 1 and all(r["state"] == "paused" and r["tries"] == 0 for r in runs[:-1]), "it carries on in the next run until it is through: %s" % [r["state"] for r in runs])
+ok([y[0] for y in x] == ["first"] * 4 + ["middle"] + ["last"] * 3 and sorted(sum((y[1:] for y in x if y[0] == "first"), [])) == sorted(m["gametape"]["filmabc"]["plays"]), "nothing is done twice: %s" % [" ".join(y) for y in x])
+ok({p for p in t if t[p]["status"] == "done"} == {"p001", "p003", "p006", "p007"} and all(json.loads(m["trackdata"]["filmabc"][p])["full"]["all"] == "6" for p in ("p001", "p007")), "every play was looked at together with all the others")
+ok((t["p002"]["err"], t["p004"]["err"], t["p005"]["err"]) == ("Couldn't find the snap.", "Couldn't line up the two cameras.", "The tracker stopped on this play."), "a blank play says why, wherever it happened")
+ok((runs[-1]["tracked"], runs[-1]["blank"]) == (4, 3) and not c.box and not os.path.exists(os.path.join(tempfile.gettempdir(), "filmtrack-parts")), "what was kept between the runs is gone when the game is through")
+
+c = Fake(long())
+m = c.d["schools"]["melissa"]
+job.main(c)
+t = m["tracking"]["filmabc"]
+ok(t["p001"]["status"] == "working" and "waits for the other plays" in t["p001"]["note"] and t["p007"]["status"] == "waiting" and "p007" not in m.get("trackdata", {}).get("filmabc", {}), "in between, the page can say how far each play is")
+ok(c.box and all(k.startswith("schools/melissa/work/filmabc/") for k in c.box) and not any("work/" in k for k in c.files), "what is kept has no link and stays in the school's own storage")
+x = parts()
+m["gametape"]["filmabc"]["plays"]["p001"]["at"] = 99
+through(c)
+y = [y for y in parts() if y[0] != "last"]
+ok(m["gametape"]["filmabc"]["run"]["state"] == "done" and m["tracking"]["filmabc"]["p001"]["clipAt"] == 99 and y == [["first", "p001", "p007"], ["middle", "p001", "p003", "p004", "p005", "p006", "p007"]], "a clip replaced in between is looked at again, the others aren't: %s" % y)
+
+c = Fake(long())
+m = c.d["schools"]["melissa"]
+job.main(c)
+open(notes + ".break", "w").close()
+runs = through(c)
+ok([(r["state"], r["tries"]) for r in runs] == [("error", 1), ("error", 2)] and m["tracking"]["filmabc"]["p001"]["err"] == "The tracker stopped before it was through.", "a tracker that keeps breaking is given up after two tries: %s" % [(r["state"], r["tries"]) for r in runs])
+os.remove(notes + ".break")
+parts()
+m["gametape"]["filmabc"]["run"].update(state="error", tries=1)
+runs, x = through(c), parts()
+ok(runs[-1]["state"] == "done" and "p001" not in sum((y for y in x if y[0] == "first"), []), "and when it works again, what was done before it broke isn't done twice")
+
+db = long(4)
+db["schools"]["melissa"]["tracking"] = {"filmabc": {"p001": {"status": "done", "by": "an older one"}, "p003": {"status": "error", "by": "an older one", "err": "x"}}}
+c = Fake(db)
+m, seen = c.d["schools"]["melissa"], []
+job.drive = lambda *a: (seen.append(copy.deepcopy(m["tracking"]["filmabc"])), slow(*a))[1]
+through(c)
+ok(all(s["p001"]["status"] == "done" for s in seen) and seen[0]["p003"]["status"] != "error" and m["tracking"]["filmabc"]["p001"]["by"] == job.ENGINES[-1][:12], "a play tracked before keeps its result until the new one is there")
+job.drive = slow
+parts()
+
+go(long(3))
+ok([y[0] for y in parts()] == ["None"], "a game that fits is tracked in one go, as before")
+job.PARTS = set()
+go(long(5))
+ok([y[0] for y in parts()] == ["None"], "and so is every game with a tracker that can't work in parts")
+job.time.time, job.drive = clock, drive
 
 print("\n%d passed, %d failed" % (good, bad))
 sys.exit(1 if bad else 0)

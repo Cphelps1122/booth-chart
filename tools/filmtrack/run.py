@@ -31,9 +31,11 @@ from urllib.parse import quote
 
 import requests
 
+import whole
 from chains import chains
 
-ENGINES = ["c36292ef9f0fad0a9d433f44fea572d9cd681c9497fbc8ee7dc3a13957c79db6",      # tracker 9: says how each corner played his receiver and how deep the safeties stood
+ENGINES = ["a99d54d29d66900a33627b77fb826155afe337bae5f9cc6a4bef2248eab8a2d1",      # tracker 10: finds the men in the pile by their helmets, and puts them where the lines of sight from the sideline and from behind cross
+           "c36292ef9f0fad0a9d433f44fea572d9cd681c9497fbc8ee7dc3a13957c79db6",      # tracker 9, until everyone has added 10
            "c2c0f250a2874b8758adaf5f2781e36ee8d7636b26c6f8f94bef6ff15a97182e",      # tracker 8, until everyone has added 9
            "948c18760408dc3e1012693ee171c4689f510a247a3b39273f9eb0ce3d38a50b",      # tracker 7, until everyone has added 8
            "7e3ddd5e6ebbe32913f212d9650e0eb21b7ed21587ad2586a5aad47267aca9e4",      # tracker 6, until everyone has added 7
@@ -48,6 +50,8 @@ SCHOOLS = [s.strip() for s in os.environ.get("FILM_SCHOOLS", "melissa").split(",
 MAX_TRIES = 2
 STALE = 20 * 60              # a run that hasn't said anything for this long has died
 HOURS = float(os.environ.get("FILM_HOURS", "5.3"))
+FIT = int(os.environ.get("FILM_FIT", "40"))      # a game with more plays than this doesn't fit in one run: it is tracked in parts (whole.py)
+PARTS = {e[:12] for e in ENGINES[:[e[:12] for e in ENGINES].index("c36292ef9f0f")]}      # the trackers that can work in parts: everything newer than 9
 
 
 def log(msg):
@@ -88,6 +92,20 @@ class Cloud:
         b.metadata = {"firebaseStorageDownloadTokens": token}
         b.upload_from_filename(path, content_type=kind)
         return "https://firebasestorage.googleapis.com/v0/b/%s/o/%s?alt=media&token=%s" % (BUCKET, quote(name, safe=""), token)
+
+    # what the job keeps for itself between two runs (whole.py). These files have no link, so nobody else can open them.
+    def keep(self, name, path):
+        self.bucket.blob(name).upload_from_filename(path, content_type="application/octet-stream")
+
+    def kept(self, prefix):
+        return {b.name[len(prefix):] for b in self.bucket.list_blobs(prefix=prefix)}
+
+    def bring(self, name, path):
+        self.bucket.blob(name).download_to_filename(path)
+
+    def drop(self, prefix):
+        for b in list(self.bucket.list_blobs(prefix=prefix)):
+            b.delete()
 
 
 def fetch(url, path):
@@ -192,91 +210,117 @@ def spots(cloud, school, game, plays):
     return gains
 
 
+def clips(rec, play, folder):
+    """Downloads a play's clips. Wide and Tight have to be there; End Zone helps with the linemen, but the play is tracked without it too."""
+    files = {}
+    for cam in ("wide", "tight"):
+        files[cam] = "%s/%s_%s.mp4" % (folder, play, cam)
+        fetch(rec[cam], files[cam])
+    if rec.get("endzone"):
+        try:
+            fetch(rec["endzone"], "%s/%s_endzone.mp4" % (folder, play))
+            files["endzone"] = "%s/%s_endzone.mp4" % (folder, play)
+        except RuntimeError:
+            pass
+    return dict(files, name="Play %s" % rec.get("n"))
+
+
+def drive(eng, conf, stop, beat, event):
+    """Runs the tracker and hands over what it says about each play as soon as it says it. False when the time was up first."""
+    root = conf["root"]
+    json.dump(conf, open(root + ".json", "w"))
+    proc = subprocess.Popen([sys.executable, eng + "/game.py", root + ".json"], cwd=eng, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            env=dict({k: v for k, v in os.environ.items() if k != "FIREBASE_SERVICE_ACCOUNT"}, OPENVINO_TELEMETRY_OPTOUT="1"))      # no usage counts to Intel
+    events, seen, last = root + "/events.jsonl", 0, time.time()
+    while True:
+        over = proc.poll() is not None      # looked at first, so the last events are never missed
+        lines = open(events).read().split("\n")[:-1] if os.path.exists(events) else []
+        for x in map(json.loads, lines[seen:]):
+            event(x)
+        seen = len(lines)
+        if over:
+            return True
+        if time.time() > stop:
+            proc.kill()
+            proc.wait()
+            return False
+        if time.time() - last > 60:
+            last = time.time()
+            beat()
+        time.sleep(2)
+
+
+def save(cloud, school, game, play, d):
+    """Puts a tracked play where the page finds it. Returns how many players it has."""
+    full, at = json.load(open(d + "play.json")), "schools/%s/clips/%s/%s_" % (school, game, play)
+    film = dict(wide=cloud.upload(at + "wide_tracked.mp4", d + "wide.mp4", "video/mp4"), poster=cloud.upload(at + "poster.jpg", d + "poster.jpg", "image/jpeg"))
+    if not full.get("alone"):         # alone: Tight didn't match Wide, so there is no tracked Tight film
+        film["tight"] = cloud.upload(at + "tight_tracked.mp4", d + "tight.mp4", "video/mp4")
+    if os.path.exists(d + "routes.json") and os.path.exists(d + "routes.mp4"):      # the play drawn up on Wide; a play is fine without it
+        film["routes"] = cloud.upload(at + "routes.mp4", d + "routes.mp4", "video/mp4")
+    cloud.set("schools/%s/trackdata/%s/%s" % (school, game, play), json.dumps(dict(v=3, film=film, full=full), separators=(",", ":")))
+    return len(full["players"])
+
+
 def track(cloud, school, game, g, stop):
-    base, st = "schools/%s/" % school, "schools/%s/tracking/%s/" % (school, game)
-    run = base + "gametape/%s/run" % game
-    tries = ((g.get("run") or {}).get("tries") or 0) + 1
+    st = "schools/%s/tracking/%s/" % (school, game)
+    run = "schools/%s/gametape/%s/run" % (school, game)
+    tries = [((g.get("run") or {}).get("tries") or 0) + 1]
     have = cloud.get("schools/%s/tracking/%s" % (school, game)) or {}
     by = [(g.get("run") or {}).get("by")]
-    beat = lambda state="working", **k: cloud.set(run, dict(k, state=state, at=now(), tries=tries, by=by[0]))
+    beat = lambda state="working", **k: cloud.set(run, dict(k, state=state, at=now(), tries=tries[0], by=by[0]))
     beat()
 
     def mark(play, status, **k):
-        cloud.set(st + play, dict(k, status=status, at=now(), clipAt=g["plays"][play].get("at") or 0, tries=tries, by=by[0]))
+        cloud.set(st + play, dict(k, status=status, at=now(), clipAt=g["plays"][play].get("at") or 0, tries=tries[0], by=by[0]))
 
     with tempfile.TemporaryDirectory() as tmp:
         eng, by[0] = engine(cloud, school, tmp)
+        if len(g["plays"]) > FIT and by[0] in PARTS:
+            return whole.track(sys.modules[__name__], cloud, school, game, g, stop, eng, by[0], tries, beat, mark)
         done = {k for k, v in have.items() if isinstance(v, dict) and v.get("status") == "done" and v.get("by") == by[0]}      # with this same tracker
-        plays, told = {}, set(done)
+        plays, told, n = {}, set(done), dict(done=0, blank=0)
         os.makedirs(tmp + "/film")
         for play in sorted(g["plays"]):         # plays already done are still loaded: they help place the others
-            rec, files = g["plays"][play], {}
             try:
-                for cam in ("wide", "tight"):
-                    files[cam] = "%s/film/%s_%s.mp4" % (tmp, play, cam)
-                    fetch(rec[cam], files[cam])
+                plays[play] = clips(g["plays"][play], play, tmp + "/film")
             except (RuntimeError, KeyError):
                 if play not in done:
                     mark(play, "error", err="The clip wouldn't download.")
                 told.add(play)
                 continue
-            if rec.get("endzone"):              # helps with the linemen, but the play is tracked without it too
-                try:
-                    fetch(rec["endzone"], "%s/film/%s_endzone.mp4" % (tmp, play))
-                    files["endzone"] = "%s/film/%s_endzone.mp4" % (tmp, play)
-                except RuntimeError:
-                    pass
-            plays[play] = dict(files, name="Play %s" % rec.get("n"))
             if play not in done:
                 mark(play, "working")
             beat()
         log("tracking %d play(s)" % len(plays))
-        json.dump(dict(root=tmp + "/out", plays=plays), open(tmp + "/game.json", "w"))
-        proc = subprocess.Popen([sys.executable, eng + "/game.py", tmp + "/game.json"], cwd=eng, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                env=dict({k: v for k, v in os.environ.items() if k != "FIREBASE_SERVICE_ACCOUNT"}, OPENVINO_TELEMETRY_OPTOUT="1"))      # no usage counts to Intel
-        events, seen, good, blank, last = tmp + "/out/events.jsonl", 0, 0, 0, time.time()
-        while True:
-            over = proc.poll() is not None      # looked at first, so the last events are never missed
-            lines = open(events).read().split("\n")[:-1] if os.path.exists(events) else []
-            for x in map(json.loads, lines[seen:]):
-                play, d = x["play"], "%s/out/%s/" % (tmp, x["play"])
-                if play in told:
-                    continue
-                told.add(play)
-                if x["state"] == "done":
-                    full, at = json.load(open(d + "play.json")), "schools/%s/clips/%s/%s_" % (school, game, play)
-                    film = dict(wide=cloud.upload(at + "wide_tracked.mp4", d + "wide.mp4", "video/mp4"), poster=cloud.upload(at + "poster.jpg", d + "poster.jpg", "image/jpeg"))
-                    if not full.get("alone"):         # alone: Tight didn't match Wide, so there is no tracked Tight film
-                        film["tight"] = cloud.upload(at + "tight_tracked.mp4", d + "tight.mp4", "video/mp4")
-                    if os.path.exists(d + "routes.json") and os.path.exists(d + "routes.mp4"):      # the play drawn up on Wide; a play is fine without it
-                        film["routes"] = cloud.upload(at + "routes.mp4", d + "routes.mp4", "video/mp4")
-                    cloud.set(base + "trackdata/%s/%s" % (game, play), json.dumps(dict(v=3, film=film, full=full), separators=(",", ":")))
-                    mark(play, "done", players=len(full["players"]))
-                    good += 1
-                else:
-                    mark(play, "error", err=x.get("why") or "The tracker wasn't sure of this play.")
-                    blank += 1
-            seen = len(lines)
-            if over:
-                break
-            if time.time() > stop:
-                proc.kill()
-                proc.wait()
-                break
-            if time.time() - last > 60:
-                last = time.time()
-                beat()
-            time.sleep(2)
+
+        def event(x):
+            play = x["play"]
+            if play in told:
+                return
+            told.add(play)
+            if x["state"] == "done":
+                mark(play, "done", players=save(cloud, school, game, play, "%s/out/%s/" % (tmp, play)))
+                n["done"] += 1
+            else:
+                mark(play, "error", err=x.get("why") or "The tracker wasn't sure of this play.")
+                n["blank"] += 1
+
+        drive(eng, dict(root=tmp + "/out", plays=plays), stop, beat, event)
         left = [p for p in plays if p not in told]
         for play in left:
             mark(play, "error", err="Tracking stopped before it got to this play.")
         if not left:
-            try:
-                log("gain filled in on %d play(s)" % spots(cloud, school, game, g["plays"]))
-            except Exception as e:              # the tracking stands without it
-                log("couldn't fill in gains (%s)" % type(e).__name__)
-        beat("error" if left else "done", tracked=len(done) + good, blank=blank)
-        log("%d play(s) tracked, %d left blank, %d not reached" % (good, blank, len(left)))
+            gains(cloud, school, game, g)
+        beat("error" if left else "done", tracked=len(done) + n["done"], blank=n["blank"])
+        log("%d play(s) tracked, %d left blank, %d not reached" % (n["done"], n["blank"], len(left)))
+
+
+def gains(cloud, school, game, g):
+    try:
+        log("gain filled in on %d play(s)" % spots(cloud, school, game, g["plays"]))
+    except Exception as e:              # the tracking stands without it
+        log("couldn't fill in gains (%s)" % type(e).__name__)
 
 
 def watch(cloud, minutes, every=30):

@@ -82,7 +82,7 @@ select { max-width: 100% }
 <script src="card.js"></script>
 <script src="trackfull.js?v=5"></script>
 <script src="trackimport.js?v=1"></script>
-<script src="trackfilm.js?v=10"></script>
+<script src="trackfilm.js?v=11"></script>
 <script>
 window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-rtdb.firebaseio.com", apiKey: "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME", bucket: "cardinal-booth.firebasestorage.app" };
 (function () {
@@ -158,7 +158,7 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   $("filmClear").onclick = function () { filmPick([]) };
   $("filmGo").onclick = function () {
     filmBusy(true); TrackFilm.send($("filmName").value, picked ? picked.plays : [], IO).then(function (r) {
-      up(r.plays + " play" + (r.plays === 1 ? "" : "s") + " uploaded. You can close this page. Tracking starts by itself in a few minutes and takes about 2 minutes a play. The plays show up here."); filmPick([]); $("filmBox").hidden = true; $("filmOpen").setAttribute("aria-expanded", "false"); G.want = r.game; loadGames();
+      up(r.plays + " play" + (r.plays === 1 ? "" : "s") + " uploaded. You can close this page. Tracking starts by itself in a few minutes and takes about 5 minutes a play, so a whole game goes on overnight. The plays show up here."); filmPick([]); $("filmBox").hidden = true; $("filmOpen").setAttribute("aria-expanded", "false"); G.want = r.game; loadGames();
     }, function (e) { up(e.plain ? esc(e.message) : "The upload stopped. Check your connection, then tap Upload and track again and it carries on where it stopped.") }).then(function () { filmBusy(false) });
   };
   function engineTell(e) {      // asked for once, and again when there is a better one
@@ -233,7 +233,7 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   function fullMode(on) { $("simple").hidden = on || G.code === FULL; $("full").hidden = !on; $("main").classList.toggle("isfull", G.code === FULL); if (!on) FullTrack.close() }
   function openPlay(k) {
     G.cur = k; G.data = null; drawPlays(); var rec = G.clips[k] || {}, st = G.status[k] || {};
-    $("info").innerHTML = esc(playLabel(k)) + "<small>" + (st.status === "done" ? "" : st.status === "error" ? (isFilm(G.code) ? "Left blank. " : "Couldn't track this clip: ") + esc(st.err || "unknown problem") : st.status === "working" ? "Tracking this clip now…" : isFilm(G.code) ? "Waiting to be tracked. The whole game is tracked together, about 2 minutes a play." : "Waiting to be tracked. The job checks for new clips every few minutes.") + "</small>";
+    $("info").innerHTML = esc(playLabel(k)) + "<small>" + (st.status === "done" ? "" : st.status === "error" ? (isFilm(G.code) ? "Left blank. " : "Couldn't track this clip: ") + esc(st.err || "unknown problem") : st.status === "working" ? esc(st.note || "Tracking this clip now…") : isFilm(G.code) ? "Waiting to be tracked. The whole game is tracked together, about 5 minutes a play." : "Waiting to be tracked. The job checks for new clips every few minutes.") + "</small>";
     fullMode(false); V.pause(); if (G.code === FULL) V.removeAttribute("src"); else V.src = rec.url || ""; V.playbackRate = +$("speed").value; $("read").innerHTML = ""; $("nums").innerHTML = ""; $("cardBox").hidden = true; relLabel(); $("tag").hidden = true; paint();
     if (st.status !== "done") return;
     get("trackdata/" + encodeURIComponent(G.code) + "/" + encodeURIComponent(k)).then(function (d) {

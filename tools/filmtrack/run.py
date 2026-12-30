@@ -34,7 +34,8 @@ import requests
 import whole
 from chains import chains
 
-ENGINES = ["a99d54d29d66900a33627b77fb826155afe337bae5f9cc6a4bef2248eab8a2d1",      # tracker 10: finds the men in the pile by their helmets, and puts them where the lines of sight from the sideline and from behind cross
+ENGINES = ["bd52a748c886c78b134d9c7ec69f2bb73c5e5c709f8d42e5452eca3c26942637",      # tracker 11: places every man by how high he holds his head, finds the exact snap, says run or pass, who had the ball and the gain
+           "a99d54d29d66900a33627b77fb826155afe337bae5f9cc6a4bef2248eab8a2d1",      # tracker 10, until everyone has added 11
            "c36292ef9f0fad0a9d433f44fea572d9cd681c9497fbc8ee7dc3a13957c79db6",      # tracker 9, until everyone has added 10
            "c2c0f250a2874b8758adaf5f2781e36ee8d7636b26c6f8f94bef6ff15a97182e",      # tracker 8, until everyone has added 9
            "948c18760408dc3e1012693ee171c4689f510a247a3b39273f9eb0ce3d38a50b",      # tracker 7, until everyone has added 8
@@ -185,8 +186,10 @@ def spots(cloud, school, game, plays):
         if s.get("status") == "done":
             rec = cloud.get("schools/%s/trackdata/%s/%s" % (school, game, play))
             data[play] = json.loads(rec) if rec else {}
-        full = (data.get(play) or {}).get("full") or {}
-        L.append(dict(n=row(play), togo=full.get("los") if full.get("side") else None, team=(full.get("side") or {}).get("dark"), kick="punt" in (s.get("err") or "")))
+        full, err = (data.get(play) or {}).get("full") or {}, s.get("err") or ""
+        L.append(dict(n=row(play), togo=full.get("los") if full.get("side") else None, team=(full.get("side") or {}).get("dark"), kick="punt" if "a punt" in err else "kick" if "a kickoff" in err or "a field goal" in err else False,
+                      ran=(full.get("ran") or {}).get("yards"), side=full.get("by", (s.get("kick") or {}).get("by")), spot=(s.get("kick") or {}).get("los"), to=bool(full.get("to")), still="Nobody on the line moved" in err,
+                      type=next((r[1] for r in full.get("rows") or [] if r[0] == "Run or pass"), None)))
     got, gains = chains(L), 0
     for play, rec in data.items():
         full, o = rec.get("full") or {}, got[row(play)]
@@ -195,16 +198,22 @@ def spots(cloud, school, game, plays):
         about = "~" if o["guess"] else ""
         dd = o["down"] and "%s%s and %s" % (about, ("1st", "2nd", "3rd", "4th")[o["down"] - 1], "goal" if o["goal"] else max(int(round(o["dist"])), 1))
         gain, good, pts = None if o["gain"] is None else int(round(o["gain"])), o["success"], None if o["points"] is None else round(o["points"], 1) + 0.0
-        new = {"Gain": None if gain is None else str(gain), "Down and distance": dd or None,
+        new = {"Gain": None if gain is None else ("~" if o["ran"] else "") + str(gain) + (", touchdown" if o["td"] else ""), "Down and distance": dd or None,
                "Successful play": None if good is None else about + ("Yes" if good else "No"), "Points added": None if pts is None else about + ("%+.1f" % pts if pts else "0.0")}
+        if o["pass"]:                       # caught or not, from where the next play starts. "~": it isn't seen, only worked out
+            new["Pass result"] = "~" + o["pass"]
         gains += gain is not None
-        rows = [r for r in full["rows"]] + [[k, "", "\u2013", None] for k in new if k not in [r[0] for r in full["rows"]]]
+        rows = [r for r in full["rows"] if r[0] != "Pass result" or r[0] in new]
+        rows += [[k, "", "\u2013", None] for k in new if k not in [r[0] for r in rows]]
         rows = [[r[0], new[r[0]] or "Not filled in yet"] + r[2:] if r[0] in new else r for r in rows]
         if rows != full["rows"]:
             full["rows"] = rows
             cloud.set("schools/%s/trackdata/%s/%s" % (school, game, play), json.dumps(rec, separators=(",", ":")))
-        # the same in short, for the list of plays and the success rate of the game
-        short = {k: v for k, v in dict(dd=dd or None, gain=gain, ok=good, pts=pts, dark=bool(full["side"].get("dark")), color=(full.get("colors") or {}).get("off")).items() if v is not None}
+        # the same in short, for the list of plays, the success rate and the play log of the game
+        say, act = {r[0]: r[1] for r in rows}, dict(x[:2] for t in (full.get("facts") or [])[:1] for x in t[1])
+        who = act.get("Ran with it") or act.get("Thrown to") or act.get("Likely thrown to") and "~" + act["Likely thrown to"] or None
+        short = {k: v for k, v in dict(dd=dd or None, gain=gain, res="td" if o["td"] else {"Incomplete": "inc", "Complete": "comp", "Sack": "sack"}.get(o["pass"]), ok=good, pts=pts, dark=bool(full["side"].get("dark")), color=(full.get("colors") or {}).get("off"),
+                                       yl=say.get("Yard line"), hash=say.get("Hash"), type=say.get("Run or pass"), who=who, pat=o.get("try")).items() if v is not None}
         if short != (st.get(play) or {}).get("sum"):
             cloud.set("schools/%s/tracking/%s/%s/sum" % (school, game, play), short)
     return gains
@@ -303,7 +312,7 @@ def track(cloud, school, game, g, stop):
                 mark(play, "done", players=save(cloud, school, game, play, "%s/out/%s/" % (tmp, play)))
                 n["done"] += 1
             else:
-                mark(play, "error", err=x.get("why") or "The tracker wasn't sure of this play.")
+                mark(play, "error", err=x.get("why") or "The tracker wasn't sure of this play.", **({"kick": x["at"]} if x.get("at") else {}))
                 n["blank"] += 1
 
         drive(eng, dict(root=tmp + "/out", plays=plays), stop, beat, event)

@@ -217,23 +217,45 @@ ok(got(P(1, 60, True), P(2, 75), P(3, 65.3)) == [(None, None, None), (10, 1, 10)
 ok(got(P(1, 60, True), P(2, 75), P(3, 85), P(4, 80))[2:] == [(5, None, None), (None, None, None)], "a loss of exactly 10 may be a flag, so the count stops")
 ok(got(P(1, 20), P(2, 75))[0][0] is None, "a big move back is a score or a turnover, not a loss")
 c = Fake(school({"p%03d" % n: play(n) for n in (1, 2, 3)}))
-rows = [["Yard line", "x", "-", None], ["Down and distance", "Not filled in yet", "-", None], ["Gain", "Not filled in yet", "-", None]]
+rows = [["Yard line", "Own 25", "-", None], ["Down and distance", "Not filled in yet", "-", None], ["Gain", "Not filled in yet", "-", None], ["Hash", "L", "-", None], ["Run or pass", "Pass", "-", None]]
 for n, togo, dark in ((1, 50, True), (2, 75, False), (3, 71, False)):
-    c.set("schools/melissa/trackdata/filmabc/p%03d" % n, json.dumps(dict(full=dict(los=togo, side=dict(dark=dark), rows=rows))))
+    c.set("schools/melissa/trackdata/filmabc/p%03d" % n, json.dumps(dict(full=dict(los=togo, side=dict(dark=dark), rows=rows, facts=[["On this play", [["Run or pass", "Pass"], ["Likely thrown to", "WR left"]]]]))))
     c.set("schools/melissa/tracking/filmabc/p%03d" % n, dict(status="done"))
 job.spots(c, "melissa", "filmabc", c.get("schools/melissa/gametape/filmabc/plays"))
-R = [[r[1] for r in json.loads(c.get("schools/melissa/trackdata/filmabc/p%03d" % n))["full"]["rows"][1:]] for n in (1, 2, 3)]
+R = [[r[1] for r in json.loads(c.get("schools/melissa/trackdata/filmabc/p%03d" % n))["full"]["rows"][1:] if r[0] not in ("Hash", "Run or pass")] for n in (1, 2, 3)]
 ok(R == [["Not filled in yet"] * 4, ["1st and 10", "4", "Yes", "-0.1"], ["2nd and 6"] + ["Not filled in yet"] * 3], "they are written into the plays: %s" % R)
 S = c.get("schools/melissa/tracking/filmabc/p002")
-ok(S["status"] == "done" and S["sum"] == dict(dd="1st and 10", gain=4, ok=True, pts=-0.1, dark=False), "and in short next to the status: %s" % S)
+ok(S["status"] == "done" and S["sum"] == dict(dd="1st and 10", gain=4, ok=True, pts=-0.1, dark=False, yl="Own 25", hash="L", type="Pass", who="~WR left"), "and in short next to the status, for the list of plays and the play log: %s" % S)
 c.wrote.clear()
 job.spots(c, "melissa", "filmabc", c.get("schools/melissa/gametape/filmabc/plays"))
 ok(not c.wrote, "a second look writes nothing new")
+inc = lambda n, togo, side=20.: dict(P(n, togo), type="Pass", side=side)
+ok([(o["down"], o["down"] and round(o["dist"]), o["pass"], o["gain"]) for _, o in sorted(job.chains([P(1, 60, True), inc(2, 75.), inc(3, 75.6), inc(4, 76.1), P(5, 60, True)]).items())][1:4] == [(1, 10, "Incomplete", 0), (2, 10, "Incomplete", 0), (3, 10, None, None)], "after two incomplete passes it is 3rd and 10, though the two starts were read half a yard apart")
 suc = lambda *L: [(o["success"], o["points"] is not None) for _, o in sorted(job.chains(list(L)).items())]
 ok(suc(P(1, 60, True), P(2, 75), P(3, 72), P(4, 68), P(5, 64), P(6, 60)) == [(None, False), (False, True), (False, True), (True, True), (True, True), (None, False)], "3 on 1st and 10 and 4 on 2nd and 7 are not a success, a first down always is")
-ok(suc(P(1, 60, True), P(2, 75), P(3, 65.3), P(4, 60))[1:] == [(None, False)] * 3, "no call when the spot is too close to the marker")
+ok(suc(P(1, 60, True), P(2, 75), P(3, 65.3), P(4, 60))[1:] == [(True, False), (None, False), (None, False)], "9.7 yards on 1st and 10 are a success, but no call after it when the spot is too close to the marker")
+dn = lambda *L: [(o["down"], o["down"] and round(o["dist"]), o["guess"]) for _, o in sorted(job.chains(list(L)).items())]
+ok(dn(P(1, 60, True), P(2, 75), P(3, 65.3), P(4, 62), P(5, 59.5), P(6, None, kick="punt"))[2:5] == [(1, 10, False), (2, 7, False), (3, 4, False)], "a close first down is settled by the punt three plays later")
+ok(dn(P(1, 60, True), P(2, 75), P(3, 65.3), P(4, 62), P(5, 59.5), P(6, 57), P(7, None, kick="punt"))[2:6] == [(2, 0, False), (1, 10, False), (2, 8, False), (3, 5, False)], "and with one more play before the punt it wasn't one")
+ok(dn(P(1, 60, True), P(2, 75), dict(P(3, None), still=True), P(4, 80), P(5, 71))[3:] == [(1, 15, False), (2, 6, False)], "a clip where nobody moves and 5 yards back: a flag before the snap, still 1st down")
+ok(dn(P(1, 60, True), P(2, 75), P(3, None), P(4, 68), P(5, 61))[3:] == [(3, 3, False), (1, 10, False)] and dn(P(1, 60, True), P(2, 75), P(3, None), P(4, 68), P(5, 64), P(6, None, kick="punt"))[3][0] is None, "one clip that was left blank in a drive: the down is known only when the rest of the drive fits")
+ok([x[0] for x in dn(P(1, 60, True), dict(P(2, 75), ran=-4.6), P(3, 80), P(4, 76), P(5, 71))] [2] in (None, 2) and dn(P(1, 60, True), dict(P(2, 75), ran=3.), P(3, 80), P(4, 76), P(5, 71))[2] == (1, 15, True), "5 yards back though the runner got 3: a flag")
 ok(suc(P(4, 70), P(5, 58), P(7, 60), P(8, 60.2), P(9, 65.3), P(10, 61)) == [(True, False), (None, False), (False, False), (None, False), (None, False), (None, False)], "without a down only 10 yards or more and no gain are called, and a loss of 5 may be a flag")
 ok(suc(P(1, 60, True), P(2, 75), P(3, 72), P(4, 70), P(5, None, kick=True), P(6, 80, True))[3] == (False, False) and suc(P(1, 60), P(2, 57), P(3, None, kick=True))[1] == (None, False), "a 3rd down right before a punt was no success")
+run_ = lambda *L: [(o["gain"], o["ran"], o["success"]) for _, o in sorted(job.chains([dict(P(n, togo), team=n == 1, ran=ran) for n, togo, ran in L]).items())]
+ok(run_((1, 60, None), (2, 75, 20), (3, 71, 7.6))[1:] == [(4, False, True), (7.6, True, True)], "no next play: the gain is where the runner was stopped, but the next play's start always comes first")
+ok(run_((1, 60, None), (2, 4, 6.2))[1:] == [(4, True, True)] and run_((1, 60, None), (2, 75, 2.2))[1:] == [(2.2, True, False)], "into the end zone is a success and no more than the yards that were left, 2 yards on 1st and 10 isn't")
+res_ = lambda after, side, to=True, kind="Pass", team=True: job.chains([dict(P(1, 60), team=True, type=kind, side=20., to=to), dict(P(2, after), team=team, type="Run", side=side)])[1]["pass"]
+ok([res_(60.3, 20.6), res_(52, 20.4), res_(60.1, 33.), res_(61.4, 20.)] == ["Incomplete", "Complete", "Complete", "Complete"], "a pass is incomplete when the ball goes back to the very same place, along and across the field")
+ok([res_(66, 21, to=False), res_(66, 21), res_(62, 21, to=False), res_(60, 20, kind="Run"), res_(60, 20, kind=None), res_(60, None), res_(60, 20, team=False)] == ["Sack", None, None, None, None, None, None], "a big loss with nobody to throw to is a sack, and nothing is said about a run, an unclear play or a new team")
+td_ = lambda *L: [(o["gain"], o["td"], o["success"], o["down"]) for _, o in sorted(job.chains([dict(P(n, togo, team, kick), ran=ran) for n, togo, team, kick, ran in L]).items())]
+ok(td_((1, None, False, "kick", None), (2, 60, True, False, 54), (3, 6, True, False, 5.3), (4, 3.1, True, False, None), (5, None, False, "kick", None), (6, 70, False, False, 2))[1:] == [(54, False, True, 1), (6, True, True, 1), (None, False, None, None), (None, False, None, None), (2, False, False, 1)], "a runner who gets to the goal line scores, the try after it from the 3 is no down and hides nothing, and after a kickoff it is 1st and 10")
+ok(td_((1, 60, False, False, None), (2, 9, True, False, 6.1), (3, 3, True, False, None))[1:] == [(6, False, True, 1), (None, False, None, 2)] and td_((1, 60, False, False, None), (2, 4, True, False, 3.4), (3, 1, True, False, None))[1:] == [(3, False, True, 1), (None, False, None, 2)], "stopped at the 3 or at the 1 he didn't score")
+ok(td_((1, 60, False, False, None), (2, 4, True, False, 3.4), (3, None, False, "kick", None))[1][:3] == (4, True, True) and suc(P(1, 60, True), P(2, 75), P(3, 72), P(4, 70), P(5, None, kick="kick"))[3][0] is None, "an extra point after it says the same, and a field goal on 4th down leaves the 3rd down open")
+kick_ = lambda *L: [(o["gain"] if o["gain"] is None else round(o["gain"], 1), o["td"], o["success"], o["pass"]) for _, o in sorted(job.chains([dict(P(n, None if k else togo, n > 1, k), type="Pass", to=True, side=side, spot=togo if k else None) for n, togo, side, k in L]).items())]
+ok(kick_((1, None, None, "kick"), (2, 75, 33, False), (3, 75.2, 33.2, False), (4, 72.9, 33, False), (5, 69.3, 20.3, "punt"))[1:4] == [(0, False, False, "Incomplete"), (2.2, False, False, "Complete"), (3.6, False, False, "Complete")], "where a punt starts says what the play before it gained")
+ok(kick_((1, None, None, "kick"), (2, 30, 33, False), (3, 3.1, 26, "kick"))[1] == (30, True, True, "Complete") and kick_((1, 60, 20, False), (2, 15.2, 33.3, False), (3, 15.5, 33.5, "kick"))[1] == (0, False, None, "Incomplete"), "an extra point after a pass is a touchdown, a field goal is not")
+ok(kick_((1, None, None, "kick"), (2, 8, 26, False), (3, 7, 26, False), (4, 6, 26, False), (5, 3, 26, "kick"))[3][:3] == (None, False, None), "3rd down inside the 10 and then a kick from the 3: it could be either, so nothing is said")
 from points import value, worth
 ok(value(1, 75, 10) < value(1, 40, 10) < value(1, 5, 5) and value(3, 50, 10) < value(2, 50, 10) < value(1, 50, 10), "a spot is worth more closer to the goal and on an earlier down")
 ok(worth((3, 50, 4), (1, 45, 10))[1] and not worth((1, 75, 10), (2, 75, 10))[1], "a first down adds points, no gain takes them away")

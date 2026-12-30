@@ -40,7 +40,7 @@ select { max-width: 100% }
 /* full tracking: the play list sits above the film on a phone, because the play runs long */
 .layout.isfull .plays .chip { display: none } .layout.isfull .plays button { grid-template-columns: 34px minmax(0, 1fr) } .layout.isfull .plays span { white-space: normal }
 @media (max-width: 900px) { .layout.isfull #playList, .layout.isfilm #playList { order: -1 } .layout.isfull .plays, .layout.isfilm .plays { max-height: 232px } }
-.log { max-height: 70vh; overflow: auto } .log th { position: sticky; top: 0; background: var(--panel); z-index: 1 } .log td:first-child, .log th:first-child { padding-left: 0; position: sticky; left: 0; background: var(--panel); z-index: 1 } .log th:first-child { z-index: 2 } .log button { font: 700 14px var(--f-body); color: var(--green); background: none; border: 0; padding: 6px 10px 6px 0; min-width: 44px; text-align: left; cursor: pointer; text-decoration: underline } .log .num { text-align: right } .log .off td { color: var(--muted); white-space: normal }
+.log { max-height: 70vh; overflow: auto } .log th { position: sticky; top: 0; background: var(--panel); z-index: 1 } .log th, .log td { padding: 5px 10px 5px 0 } .log th { font-size: 11px; letter-spacing: .04em } .log .sw { margin-right: 4px } .log td:first-child, .log th:first-child { padding-left: 0; padding-right: 6px; position: sticky; left: 0; background: var(--panel); z-index: 1 } .log th:first-child { z-index: 2 } .log button { font: 700 14px var(--f-body); color: var(--green); background: none; border: 0; padding: 6px 4px 6px 0; min-width: 32px; min-height: 32px; text-align: left; cursor: pointer; text-decoration: underline } .log .num { text-align: right } .log .off td { color: var(--muted); white-space: normal }
 .msg { padding: 18px; text-align: center; color: var(--muted) } a { color: var(--green) }
 </style>
 
@@ -240,11 +240,11 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   }
   function drawLog(L) {
     var any = isFilm(G.code) && L.some(function (k) { var s = G.status[k] || {}; return s.status === "done" || s.status === "error" }); $("logOpen").hidden = !any; if (!any) { logShow(false); return }
-    var us = G.film[G.code].us, H = ["Play"].concat(us ? "ODK" : [], "Down", "Yard line", "Hash", "Type", "Ball", "Gain", "Result", "Success"), T = $("logTbl"), had = [T.scrollLeft, T.scrollTop];
+    var us = G.film[G.code].us, H = ["Play", "Down", "Ball on", "Hash", "Type", "Gain", "Result", "Who", "Success"].concat(us ? "ODK" : []), T = $("logTbl"), had = [T.scrollLeft, T.scrollTop];
     T.innerHTML = "<table><tr>" + H.map(function (h) { return "<th scope='col'>" + h + "</th>" }).join("") + "</tr>" + L.map(function (k) {
-      var r = logOf(k), go = "<td><button type='button' data-k='" + esc(k) + "' aria-label='Open play " + esc(r.n) + "'>" + esc(r.n) + "</button></td>" + (us ? "<td>" + r.odk + "</td>" : "");
-      if (!r.done) return "<tr class='off'>" + go + "<td colspan='8'>" + esc(r.kick || (r.why ? "Left blank. " + r.why : "Waiting")) + "</td></tr>";
-      return "<tr>" + go + "<td><span class='sw' style='background:" + r.color + "'></span>" + (r.dn ? r.about + ord(+r.dn) + " & " + esc(r.dist) : r.pat ? "2-pt try" : "") + "</td><td>" + esc(r.yl) + "</td><td>" + esc(r.hash) + "</td><td>" + r.type + "</td><td>" + esc(r.who) + "</td><td>" + (r.gain > 0 ? "+" : "") + r.gain + "</td><td>" + r.res + "</td><td>" + (r.ok == null ? "" : r.ok ? "Yes" : "No") + "</td></tr>" }).join("") + "</table>";
+      var r = logOf(k), go = "<td><button type='button' data-k='" + esc(k) + "' aria-label='Open play " + esc(r.n) + "'>" + esc(r.n) + "</button></td>", side = us ? "<td>" + r.odk + "</td>" : "";
+      if (!r.done) return "<tr class='off'>" + go + "<td colspan='8'>" + esc(r.kick || (r.why ? "Left blank. " + r.why : "Waiting")) + "</td>" + side + "</tr>";
+      return "<tr>" + go + "<td><span class='sw' style='background:" + r.color + "'></span>" + (r.dn ? r.about + ord(+r.dn) + " & " + esc(r.dist) : r.pat ? "2-pt try" : "") + "</td><td>" + esc(r.yl) + "</td><td>" + esc(r.hash) + "</td><td>" + r.type + "</td><td>" + (r.gain > 0 ? "+" : "") + r.gain + "</td><td>" + r.res + "</td><td>" + esc(r.who) + "</td><td>" + (r.ok == null ? "" : r.ok ? "Yes" : "No") + "</td>" + side + "</tr>" }).join("") + "</table>";
     $("logUs").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.us === us)) });
     T.scrollLeft = had[0]; T.scrollTop = had[1]; T.querySelectorAll("button").forEach(function (b) { b.onclick = function () { openPlay(b.dataset.k); $("info").scrollIntoView({ block: "start" }) } });
   }

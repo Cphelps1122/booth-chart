@@ -15,6 +15,8 @@ import zipfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "filmtrack"))
 import run as job  # noqa: E402
 
+tempfile.tempdir = tempfile.mkdtemp(prefix="filmtrack-test-")      # a folder of its own: a real job on this computer keeps its parts in the usual one
+
 good = bad = 0
 
 

@@ -51,7 +51,7 @@ SCHOOLS = [s.strip() for s in os.environ.get("FILM_SCHOOLS", "melissa").split(",
 MAX_TRIES = 2
 STALE = 20 * 60              # a run that hasn't said anything for this long has died
 HOURS = float(os.environ.get("FILM_HOURS", "5.3"))
-FIT = int(os.environ.get("FILM_FIT", "40"))      # a game with more plays than this doesn't fit in one run: it is tracked in parts (whole.py)
+FIT = int(os.environ.get("FILM_FIT", "24"))      # a game with more plays than this is tracked in parts (whole.py): a play takes 5 to 8 minutes, and one run has to be enough
 PARTS = {e[:12] for e in ENGINES[:[e[:12] for e in ENGINES].index("c36292ef9f0f")]}      # the trackers that can work in parts: everything newer than 9
 
 

@@ -231,6 +231,20 @@ ok(S["status"] == "done" and S["sum"] == dict(dd="1st and 10", gain=4, ok=True, 
 c.wrote.clear()
 job.spots(c, "melissa", "filmabc", c.get("schools/melissa/gametape/filmabc/plays"))
 ok(not c.wrote, "a second look writes nothing new")
+ok(c.get("schools/melissa/trackdata/filmabc/_players") is None, "no numbers on any play, so no table of players")
+who = lambda n, *r: [n] + list(r)
+full = lambda dark, qb, *T: dict(los=75, side=dict(dark=dark), rows=rows, players=dict(QB=dict(pos="QB", label=qb), L1=dict(pos="OL", label="57")), groups=[dict(title=t, cols=[], rows=R) for t, R in T])
+one = full(False, "~2", ("Offensive line", [who("~No. 57 (LT)", "+1.4", "~+2.0"), who("LG", "+1.0", "+1.0"), who("No. 70 (RG)", None, "-0.3")]), ("Linebackers", [who("No. 7 (LB left 1)", "3.5", "0.9 s", "6 mph", None, "12")]), ("Something new", [who("No. 9 (X)", "1")]))
+two = full(True, "QB", ("Receivers and backs", [who("No. 7 (WR left 2)", "15", "22", "4.8", "3.1", None, "4.1")]), ("Defensive backs", [who("No. 20 (DB left)", "6.9", "9", "10"), who("No. 20 (DB right)", "5.0", "11", "12")]))
+for n, f in ((1, one), (2, two)):
+    c.set("schools/melissa/trackdata/filmabc/p%03d" % n, json.dumps(dict(full=f)))
+job.spots(c, "melissa", "filmabc", c.get("schools/melissa/gametape/filmabc/plays"))
+W = json.loads(c.get("schools/melissa/trackdata/filmabc/_players"))["plays"]
+ok(W["p001"] == [dict(n="57", t=0, g="OL", p="LT", m1=1.4), dict(n="70", t=0, g="OL", p="RG", m2=-0.3), dict(n="7", t=1, g="LB", p="LB left 1", o=3.5, f=0.9, h=6.0, v=12.0), dict(n="2", t=0, g="QB", p="QB")], "every player with a number is written down for the whole game, without guesses and without men nobody could name: %s" % W["p001"])
+ok(W["p002"] == [dict(n="7", t=1, g="REC", p="WR left 2", v=15.0, r=22.0, s1=4.8, s2=3.1, d2=4.1)] and "p003" not in W, "the same number twice in one team is misread and left out, and number 7 is the same man on offense and defense: %s" % W["p002"])
+c.wrote.clear()
+job.spots(c, "melissa", "filmabc", c.get("schools/melissa/gametape/filmabc/plays"))
+ok(not any("_players" in w for w in c.wrote), "and it is only written again when something changed")
 inc = lambda n, togo, side=20.: dict(P(n, togo), type="Pass", side=side)
 ok([(o["down"], o["down"] and round(o["dist"]), o["pass"], o["gain"]) for _, o in sorted(job.chains([P(1, 60, True), inc(2, 75.), inc(3, 75.6), inc(4, 76.1), P(5, 60, True)]).items())][1:4] == [(1, 10, "Incomplete", 0), (2, 10, "Incomplete", 0), (3, 10, None, None)], "after two incomplete passes it is 3rd and 10, though the two starts were read half a yard apart")
 suc = lambda *L: [(o["success"], o["points"] is not None) for _, o in sorted(job.chains(list(L)).items())]

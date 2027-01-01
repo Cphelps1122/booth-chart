@@ -5,6 +5,7 @@ Reads:   schools/<school>/gametape/<game>                a finished upload: {nam
 Writes:  schools/<school>/gametape/<game>/run            who is working on it and when it finished
          schools/<school>/tracking/<game>/<play>         waiting -> working -> done, or error with a plain reason (the play is left blank)
          schools/<school>/trackdata/<game>/<play>        the tracked play, as one text value
+         schools/<school>/trackdata/<game>/_players      what every player with a number did on each play, as one text value
          film with the players marked, in the school's own storage
 It never touches games/, so the chart and today's clip tracking (tools/track) carry on as they are.
 
@@ -33,6 +34,7 @@ import requests
 
 import whole
 from chains import chains
+from people import men
 
 ENGINES = ["4e6536d9d7f34d5f002a1b46c039b7abe197d8132b489e88366a40f9b243588e",      # tracker 11: places every man by how high he holds his head, finds the exact snap, says run or pass, who had the ball and the gain
            "a99d54d29d66900a33627b77fb826155afe337bae5f9cc6a4bef2248eab8a2d1",      # tracker 10, until everyone has added 11
@@ -233,6 +235,10 @@ def spots(cloud, school, game, plays):
                                        yl=say.get("Yard line"), hash=say.get("Hash"), type=say.get("Run or pass"), who=who, pat=o.get("try")).items() if v is not None}
         if short != (st.get(play) or {}).get("sum"):
             cloud.set("schools/%s/tracking/%s/%s/sum" % (school, game, play), short)
+    did = {play: m for play, rec in data.items() for m in [men(rec.get("full") or {})] if m}      # every player with a number, play by play, for the table of the whole game
+    at, did = "schools/%s/trackdata/%s/_players" % (school, game), did and json.dumps(dict(v=1, plays=did), separators=(",", ":"))
+    if did and did != cloud.get(at):
+        cloud.set(at, did)
     return gains
 
 

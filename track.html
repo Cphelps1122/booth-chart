@@ -41,12 +41,13 @@ select { max-width: 100% }
 .layout.isfull .plays .chip { display: none } .layout.isfull .plays button { grid-template-columns: 34px minmax(0, 1fr) } .layout.isfull .plays span { white-space: normal }
 @media (max-width: 900px) { .layout.isfull #playList, .layout.isfilm #playList { order: -1 } .layout.isfull .plays, .layout.isfilm .plays { max-height: 232px } }
 .log { max-height: 70vh; overflow: auto } .log th { position: sticky; top: 0; background: var(--panel); z-index: 1 } .log th, .log td { padding: 5px 10px 5px 0 } .log th { font-size: 11px; letter-spacing: .04em } .log .sw { margin-right: 4px } .log td:first-child, .log th:first-child { padding-left: 0; padding-right: 6px; position: sticky; left: 0; background: var(--panel); z-index: 1 } .log th:first-child { z-index: 2 } .log button { font: 700 14px var(--f-body); color: var(--green); background: none; border: 0; padding: 6px 4px 6px 0; min-width: 32px; min-height: 32px; text-align: left; cursor: pointer; text-decoration: underline } .log .num { text-align: right } .log .off td { color: var(--muted); white-space: normal }
+.ppl h3 { font: 800 17px var(--f-display); margin: 14px 0 2px } .ppl .log { max-height: none } .ppl td small { color: var(--muted); font-weight: 500 } .ppl td.n, .ppl th.n { text-align: right; padding-right: 14px } .ppl .his td { white-space: normal; position: static }
 .msg { padding: 18px; text-align: center; color: var(--muted) } a { color: var(--green) }
 </style>
 
 <div class="wrap">
   <div class="top"><div><h1><span data-school-name hidden style="color:inherit"></span> Play <span>Tracking</span></h1><p class="note" style="margin:2px 0 0">Automatic player trails from your game film. Beta.</p><p class="note" id="engNow" role="status" style="margin:2px 0 0" hidden></p><nav class="sitenav" data-solnav="track"></nav></div>
-    <div class="row"><select id="game" aria-label="Game"></select><button class="btn" id="logOpen" type="button" aria-expanded="false" aria-controls="logBox" hidden>Play log</button><label class="btn" for="fullFile" id="fullAdd" hidden style="display:inline-flex;align-items:center">Add tracked plays</label><input type="file" id="fullFile" accept=".zip,application/zip" hidden><button class="btn" id="filmOpen" type="button" aria-expanded="false" aria-controls="filmBox" hidden>Track Hudl film</button><label class="btn" for="upFile" style="display:inline-flex;align-items:center">Upload test clips</label><input type="file" id="upFile" accept="video/*" multiple hidden><a class="btn" href="app.html" style="text-decoration:none;display:inline-flex;align-items:center">Back to the app</a></div></div>
+    <div class="row"><select id="game" aria-label="Game"></select><button class="btn" id="logOpen" type="button" aria-expanded="false" aria-controls="logBox" hidden>Play log</button><button class="btn" id="pplOpen" type="button" aria-expanded="false" aria-controls="pplBox" hidden>Players</button><label class="btn" for="fullFile" id="fullAdd" hidden style="display:inline-flex;align-items:center">Add tracked plays</label><input type="file" id="fullFile" accept=".zip,application/zip" hidden><button class="btn" id="filmOpen" type="button" aria-expanded="false" aria-controls="filmBox" hidden>Track Hudl film</button><label class="btn" for="upFile" style="display:inline-flex;align-items:center">Upload test clips</label><input type="file" id="upFile" accept="video/*" multiple hidden><a class="btn" href="app.html" style="text-decoration:none;display:inline-flex;align-items:center">Back to the app</a></div></div>
   <section class="panel film" id="filmBox" hidden>
     <h2>Track Hudl film</h2>
     <p class="note" style="margin:0 0 10px">Every play needs its Wide clip and its Tight clip. If you have End Zone, add it too: it keeps the linemen apart. For more than one play, keep Hudl's file names, like WIDE - CLIP_012, so the angles can be matched. The tracker finds the snap, yard line, hash and players by itself, and leaves a play blank when it isn't sure. Pick each angle with its own button; the clips add up.</p>
@@ -67,6 +68,13 @@ select { max-width: 100% }
     <div class="nums"><div class="tbl log" id="logTbl" tabindex="0" role="region" aria-label="Play log"></div></div>
     <div class="row" style="margin:10px 0 14px"><button class="btn" id="logSave" type="button">Save as a spreadsheet</button></div>
     <div class="rate" id="rate" hidden></div>
+  </section>
+  <section class="panel" id="pplBox" hidden>
+    <h2>Players</h2>
+    <p class="note" style="margin:0 0 10px">Every player whose number the tracker knows, over the whole game. Averages count only the moments where it saw him clearly. Tap a number to see his plays.</p>
+    <div class="row" id="pplTeam" role="group" aria-label="Team" style="margin:0 0 10px"></div>
+    <div id="pplTbl" aria-live="polite"></div>
+    <div class="row" style="margin:10px 0 4px"><button class="btn" id="pplSave" type="button" hidden>Save as a spreadsheet</button></div>
   </section>
   <div class="layout" id="main" hidden>
     <section class="panel">
@@ -199,7 +207,7 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
 
   function isFilm(code) { return !!(G.film && G.film[code] && code[0] !== "_") }
   function openGame(code) {
-    G.code = code; G.cur = null; G.data = null; clearInterval(G.poll); msg("Loading plays…"); $("main").hidden = true;
+    G.code = code; G.cur = null; G.data = null; G.ppl = null; pplShow(false); clearInterval(G.poll); msg("Loading plays…"); $("main").hidden = true;
     var g = "games/" + encodeURIComponent(code);
     Promise.all([isFilm(code) ? Promise.resolve(TrackFilm.clips(G.film[code])) : get(g + "/clips"), get("tracking/" + encodeURIComponent(code)).catch(function () { return {} }), get(g + "/snaps").catch(function () { return {} }), get(g + "/defense/snaps").catch(function () { return {} }), get("trackmarks/" + encodeURIComponent(code)).catch(function () { return {} })]).then(function (r) {
       if (G.code !== code) return;
@@ -239,7 +247,7 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
       res: u.res === "sack" ? "Sack" : u.res === "inc" ? "Incomplete" : (u.type === "Run" ? "Rush" : u.res === "comp" || pass && td ? "Complete" : "") + (td ? ", TD" : "") };
   }
   function drawLog(L) {
-    var any = isFilm(G.code) && L.some(function (k) { var s = G.status[k] || {}; return s.status === "done" || s.status === "error" }); $("logOpen").hidden = !any; if (!any) { logShow(false); return }
+    var any = isFilm(G.code) && L.some(function (k) { var s = G.status[k] || {}; return s.status === "done" || s.status === "error" }); $("logOpen").hidden = !any; $("pplOpen").hidden = !(isFilm(G.code) && L.some(function (k) { return (G.status[k] || {}).status === "done" })); if ($("pplOpen").hidden) pplShow(false); if (!any) { logShow(false); return }
     var us = G.film[G.code].us, H = ["Play", "Down", "Ball on", "Hash", "Type", "Gain", "Result", "Who", "Success"].concat(us ? "ODK" : []), T = $("logTbl"), had = [T.scrollLeft, T.scrollTop];
     T.innerHTML = "<table><tr>" + H.map(function (h) { return "<th scope='col'>" + h + "</th>" }).join("") + "</tr>" + L.map(function (k) {
       var r = logOf(k), go = "<td><button type='button' data-k='" + esc(k) + "' aria-label='Open play " + esc(r.n) + "'>" + esc(r.n) + "</button></td>", side = us ? "<td>" + r.odk + "</td>" : "";
@@ -262,10 +270,65 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
       return [r.n, r.odk, r.dn, r.dist === "goal" ? y : r.dist, y, r.hash, r.type, r.res, r.gain, pass ? "" : w, pass ? w : "", r.dark ? "darker" : "lighter", r.ok == null ? "" : r.ok ? "Yes" : "No", [r.about ? "down" : "", guess ? "target" : ""].filter(Boolean).join(", ")];
     }));
   }
-  $("logSave").onclick = function () {
-    var text = "\ufeff" + logSheet().map(function (r) { return r.map(function (x) { x = String(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x }).join(",") }).join("\r\n"), a = document.createElement("a"), g = G.list.filter(function (x) { return x.code === G.code })[0] || {};
-    a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = "play-log-" + String(g.own || "game").replace(/ film$/, "").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + ".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href) }, 5000);
+  $("logSave").onclick = function () { saveSheet("play-log", logSheet()) };
+
+  // Every player with a number over the whole game. The job writes down what he did on each play when the game is through (trackdata/<game>/_players); who ran or caught the ball comes from the play log.
+  var mean = function (L, f, when) { var v = L.filter(function (x) { return x[f] != null && (!when || when(x)) }).map(function (x) { return x[f] }); return v.length ? v.reduce(function (a, b) { return a + b }, 0) / v.length : null };
+  var most = function (L, f) { var v = L.map(function (x) { return x[f] }).filter(function (x) { return x != null }); return v.length ? Math.max.apply(null, v) : null };
+  var onRun = function (x) { return x.type === "Run" }, onPass = function (x) { return x.type === "Pass" };
+  var one = function (x) { return x == null ? "" : x.toFixed(1) }, sign = function (x) { return x == null ? "" : (x > 0.05 ? "+" : "") + (Math.abs(x) < 0.05 ? "0.0" : x.toFixed(1)) }, whole = function (x) { return x == null ? "" : String(Math.round(x)) };
+  var moved = [["Runs, 1 s", "RUNS MOVED 1 S", function (L) { return sign(mean(L, "m1", onRun)) }], ["Runs, 2 s", "RUNS MOVED 2 S", function (L) { return sign(mean(L, "m2", onRun)) }], ["Passes, 1 s", "PASSES MOVED 1 S", function (L) { return sign(mean(L, "m1", onPass)) }], ["Passes, 2 s", "PASSES MOVED 2 S", function (L) { return sign(mean(L, "m2", onPass)) }]];
+  var top = ["Top mph", "TOP MPH", function (L) { return whole(most(L, "v")) }], off = ["Off the ball", "YARDS OFF THE BALL", function (L) { return one(mean(L, "o")) }];
+  var PPL = [
+    ["REC", "Receivers and backs", "Closest defender on passes, in yards, 1, 2 and 3 seconds after the snap.", [top, ["Open 1 s", "OPEN 1 S", function (L) { return one(mean(L, "s1", onPass)) }], ["Open 2 s", "OPEN 2 S", function (L) { return one(mean(L, "s2", onPass)) }], ["Open 3 s", "OPEN 3 S", function (L) { return one(mean(L, "s3", onPass)) }]]],
+    ["OL", "Offensive line", "Yards moved after the snap. + is forward, into the defense.", moved],
+    ["DL", "Defensive line", "Yards moved after the snap. + is into the backfield.", moved],
+    ["LB", "Linebackers", "How fast they come downhill on runs.", [off, ["First step", "FIRST STEP S", function (L) { var x = mean(L, "f", onRun); return x == null ? "" : one(x) + " s" }], ["Downhill mph", "DOWNHILL MPH", function (L) { return whole(mean(L, "h", onRun)) }], ["At the line", "REACHED THE LINE", function (L) { var r = L.filter(onRun); return r.length ? r.filter(function (x) { return x.l != null }).length + " of " + r.length : "" }], top]],
+    ["DB", "Defensive backs", "", [off, top]],
+    ["QB", "Quarterbacks", "", []]];
+  function pplRows() {      // team (1 = darker jersey) -> group -> number -> his plays
+    var T = {}; Object.keys((G.ppl || {}).plays || {}).forEach(function (k) { var u = (G.status[k] || {}).sum || {}; if (!G.clips[k]) return; (G.ppl.plays[k] || []).forEach(function (x) { var t = T[x.t] = T[x.t] || {}, g = t[x.g] = t[x.g] || {}; (g[x.n] = g[x.n] || []).push(Object.assign({ k: k, type: u.type }, x)) }) });
+    return T }
+  function pplBall(dark) {      // who had the ball, from the play log
+    var B = {}; playOrder().forEach(function (k) { var u = (G.status[k] || {}).sum || {}, m = /^~?No\. (\d+) \(([^ )]+)/.exec(u.who || ""); if (!m || !!u.dark !== !!dark || u.res === "sack") return;
+      var b = B[m[1]] = B[m[1]] || { n: m[1], p: m[2], k: [], runs: 0, yds: 0, far: null, to: 0, got: 0, air: 0 }; b.k.push(k);
+      if (u.type === "Run") { b.runs++; b.yds += u.gain || 0; if (u.gain != null) b.far = b.far == null ? u.gain : Math.max(b.far, u.gain) } else if (u.type === "Pass") { b.to++; if (u.res === "comp" || u.res === "td") { b.got++; b.air += u.gain || 0 } } });
+    return Object.keys(B).map(function (n) { return B[n] }).sort(function (a, b) { return b.runs + b.to - a.runs - a.to }) }
+  function place(L) { var c = {}, b = ""; L.forEach(function (x) { var p = String(x.p).split(" ")[0]; c[p] = (c[p] || 0) + 1; if (!b || c[p] > c[b]) b = p }); return b }
+  function pplTeams() { var T = pplRows(), us = (G.film[G.code] || {}).us; return Object.keys(T).sort(function (a, b) { return us ? (b === (us === "dark" ? "1" : "0")) - (a === (us === "dark" ? "1" : "0")) : a - b }).map(function (t) { return { t: t, g: T[t], name: us ? (us === "dark") === (t === "1") ? "Your players" : "Their players" : (t === "1" ? "Darker" : "Lighter") + " jersey" } }) }
+  function drawPpl() {
+    if ($("pplBox").hidden) return; var B = $("pplTbl"), S = pplTeams(); $("pplSave").hidden = !S.length; $("pplTeam").hidden = !S.length;
+    if (!S.length) { B.innerHTML = "<p class='note'>" + (G.ppl ? "No numbers yet. This table is made when every play of the game is through. A game from an older tracker gets it when it's tracked again." : "Loading…") + "</p>"; return }
+    var cur = S.filter(function (x) { return x.t === G.pplT })[0] || S[0], done = playOrder().filter(function (k) { return (G.status[k] || {}).status === "done" }).length, few = done >= 6 ? 2 : 1;
+    $("pplTeam").innerHTML = S.map(function (x) { return "<button class='btn' type='button' data-t='" + x.t + "' aria-pressed='" + (x === cur) + "'>" + x.name + "</button>" }).join("");
+    $("pplTeam").querySelectorAll("button").forEach(function (b) { b.onclick = function () { G.pplT = b.dataset.t; G.pplN = null; drawPpl() } });
+    var head = function (H) { return "<tr><th scope='col'>No.</th>" + H.map(function (h) { return "<th class='n' scope='col'>" + h + "</th>" }).join("") + "</tr>" };
+    var row = function (id, n, p, ks, C) { var open = G.pplN === id; return "<tr><td><button type='button' data-p='" + id + "' aria-expanded='" + open + "'>" + n + "</button><small>" + esc(p) + "</small></td>" + C.map(function (c) { return "<td class='n'>" + c + "</td>" }).join("") + "</tr>" + (open ? "<tr class='his'><td colspan='" + (C.length + 1) + "'>Plays: " + ks.map(function (k) { return "<button type='button' data-k='" + esc(k) + "'>" + esc(String((G.clips[k] || {}).name || "").replace(/^Play /, "")) + "</button>" }).join(" ") + "</td></tr>" : "") };
+    var box = function (t, note, H, R) { return R.length ? "<h3>" + t + "</h3>" + (note ? "<p class='note' style='margin:0 0 4px'>" + note + "</p>" : "") + "<div class='nums'><div class='tbl log' tabindex='0' role='region' aria-label='" + t + "'><table>" + head(H) + R.join("") + "</table></div></div>" : "" };
+    var ball = pplBall(cur.t === "1"), once = [];
+    var html = box("With the ball", "From the play log.", ["Runs", "Yards", "Longest", "Passes to him", "Caught", "Yards"], ball.map(function (b) { return row("b" + b.n, b.n, b.p, b.k, b.runs ? [b.runs, b.yds, b.far == null ? "" : b.far, b.to || "", b.to ? b.got : "", b.to ? b.air : ""] : ["", "", "", b.to, b.got, b.air]) }));
+    PPL.forEach(function (d) { var g = cur.g[d[0]] || {}, N = Object.keys(g).filter(function (n) { if (g[n].length >= few) return true; once.push(n); return false }).sort(function (a, b) { return g[b].length - g[a].length || a - b });
+      html += box(d[1], d[2], ["Plays"].concat(d[3].map(function (c) { return c[0] })), N.map(function (n) { return row(d[0] + n, n, place(g[n]), g[n].map(function (x) { return x.k }), [g[n].length].concat(d[3].map(function (c) { return c[2](g[n]) }))) })) });
+    once = once.filter(function (n, i) { return once.indexOf(n) === i && !PPL.some(function (d) { return ((cur.g[d[0]] || {})[n] || []).length >= few }) }).sort(function (a, b) { return a - b });
+    B.innerHTML = "<div class='ppl'>" + html + (once.length ? "<p class='note'>Read on one play only and left out: " + once.join(", ") + ".</p>" : "") + "</div>";
+    B.querySelectorAll("button[data-p]").forEach(function (b) { b.onclick = function () { G.pplN = G.pplN === b.dataset.p ? null : b.dataset.p; var y = B.querySelectorAll(".tbl"), at = Array.prototype.map.call(y, function (x) { return x.scrollLeft }); drawPpl(); B.querySelectorAll(".tbl").forEach(function (x, i) { x.scrollLeft = at[i] || 0 }); var f = B.querySelector("button[data-p='" + b.dataset.p + "']"); if (f) f.focus({ preventScroll: true }) } });
+    B.querySelectorAll("button[data-k]").forEach(function (b) { b.onclick = function () { openPlay(b.dataset.k); $("info").scrollIntoView({ block: "start" }) } });
+  }
+  function pplShow(on) { $("pplBox").hidden = !on; $("pplOpen").setAttribute("aria-expanded", String(on)) }
+  $("pplOpen").onclick = function () {
+    var on = $("pplBox").hidden, code = G.code; pplShow(on); if (!on) return; drawPpl(); $("pplBox").scrollIntoView({ block: "start" });
+    get("trackdata/" + encodeURIComponent(code) + "/_players").then(function (d) { if (G.code !== code) return; G.ppl = parse(d) || {}; drawPpl() }, function () { if (G.code === code) $("pplTbl").innerHTML = "<p class='note'>Couldn't load the players. Check your connection, then tap Players twice.</p>" });
   };
+  function pplSheet() {
+    var H = [], C = {}; PPL.forEach(function (d) { d[3].forEach(function (c) { if (H.indexOf(c[1]) < 0) H.push(c[1]); C[d[0] + c[1]] = c[2] }) }); var L = [["JERSEY", "NUMBER", "GROUP", "POSITION", "PLAYS"].concat(H, ["RUNS", "RUN YARDS", "PASSES TO HIM", "CAUGHT", "CATCH YARDS"])];
+    pplTeams().forEach(function (x) { var ball = {}; pplBall(x.t === "1").forEach(function (b) { ball[b.n] = b }); PPL.forEach(function (d) { var g = x.g[d[0]] || {}; Object.keys(g).sort(function (a, b) { return g[b].length - g[a].length || a - b }).forEach(function (n) { var b = /REC|QB/.test(d[0]) && ball[n]; if (b) delete ball[n];
+      L.push([x.t === "1" ? "darker" : "lighter", n, d[1], place(g[n]), g[n].length].concat(H.map(function (h) { var f = C[d[0] + h]; return f ? f(g[n]).replace(/ s$/, "").replace(/^\+/, "") : "" }), b ? [b.runs, b.yds, b.to, b.got, b.air] : ["", "", "", "", ""])) }) }) });
+    return L }
+  function saveSheet(name, L) {
+    var text = "\ufeff" + L.map(function (r) { return r.map(function (x) { x = String(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x }).join(",") }).join("\r\n"), a = document.createElement("a"), g = G.list.filter(function (x) { return x.code === G.code })[0] || {};
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = name + "-" + String(g.own || "game").replace(/ film$/, "").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + ".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href) }, 5000);
+  }
+  $("pplSave").onclick = function () { saveSheet("players", pplSheet()) };
 
   // How often each team's offense had a successful play, from the plays where the tracker knows the down and the gain.
   function drawRate(L) {

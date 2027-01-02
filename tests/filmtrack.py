@@ -282,6 +282,14 @@ ok(S["status"] == "done" and S["sum"] == dict(dd="1st and 10", gain=4, ok=True, 
 c.wrote.clear()
 job.spots(c, "melissa", "filmabc", c.get("schools/melissa/gametape/filmabc/plays"))
 ok(not c.wrote, "a second look writes nothing new")
+k_ = "schools/melissa/trackdata/filmabc/p002"
+was = c.get(k_)
+c.set(k_, json.dumps(dict(full=dict(json.loads(was)["full"], scramble=True, ran=dict(who="QB", yards=3.8), facts=[["On this play", [["Run or pass", "Pass"], ["Ran with it", "No. 2 (QB)"]]]]))))
+job.spots(c, "melissa", "filmabc", c.get("schools/melissa/gametape/filmabc/plays"))
+S = c.get("schools/melissa/tracking/filmabc/p002")["sum"]
+ok((S["type"], S["scr"], S["who"], S["gain"], "res" in S) == ("Pass", True, "No. 2 (QB)", 4, False) and ["Pass result", "Scramble"] in [r[:2] for r in json.loads(c.get(k_))["full"]["rows"]], "a scramble goes into the play log as a pass play the quarterback ran himself: %s" % S)
+c.set(k_, was)
+job.spots(c, "melissa", "filmabc", c.get("schools/melissa/gametape/filmabc/plays"))
 ok(c.get("schools/melissa/trackdata/filmabc/_players") is None, "no numbers on any play, so no table of players")
 who = lambda n, *r: [n] + list(r)
 full = lambda dark, qb, *T: dict(los=75, side=dict(dark=dark), rows=rows, players=dict(QB=dict(pos="QB", label=qb), L1=dict(pos="OL", label="57")), groups=[dict(title=t, cols=[], rows=R) for t, R in T])
@@ -338,6 +346,8 @@ ok(run_((1, 60, None), (2, 4, 6.2))[1:] == [(4, True, True)] and run_((1, 60, No
 res_ = lambda after, side, to=True, kind="Pass", team=True: job.chains([dict(P(1, 60), team=True, type=kind, side=20., to=to), dict(P(2, after), team=team, type="Run", side=side)])[1]["pass"]
 ok([res_(60.3, 20.6), res_(52, 20.4), res_(60.1, 33.), res_(61.4, 20.)] == ["Incomplete", "Complete", "Complete", "Complete"], "a pass is incomplete when the ball goes back to the very same place, along and across the field")
 ok([res_(66, 21, to=False), res_(66, 21), res_(62, 21, to=False), res_(60, 20, kind="Run"), res_(60, 20, kind=None), res_(60, None), res_(60, 20, team=False)] == ["Sack", None, None, None, None, None, None], "a big loss with nobody to throw to is a sack, and nothing is said about a run, an unclear play or a new team")
+scr_ = lambda after, side=20.3, team=True, ran=None, togo=60: [job.chains([dict(P(1, togo), team=True, type="Pass", side=20., to=False, scr=True, ran=ran), dict(P(2, after), team=team, type="Run", side=side)])[1][k] for k in ("pass", "gain", "td")]
+ok([scr_(53), scr_(64), scr_(60, 20.1), scr_(None, ran=6.2), scr_(75, team=False, ran=11.6, togo=12)] == [["Scramble", 7, False], ["Scramble", -4, False], ["Scramble", 0, False], ["Scramble", 6.2, False], ["Scramble", 12, True]], "a scramble stays a scramble, whatever it gained, also with no next play and for a touchdown")
 td_ = lambda *L: [(o["gain"], o["td"], o["success"], o["down"]) for _, o in sorted(job.chains([dict(P(n, togo, team, kick), ran=ran) for n, togo, team, kick, ran in L]).items())]
 ok(td_((1, None, False, "kick", None), (2, 60, True, False, 54), (3, 6, True, False, 5.3), (4, 3.1, True, False, None), (5, None, False, "kick", None), (6, 70, False, False, 2))[1:] == [(54, False, True, 1), (6, True, True, 1), (None, False, None, None), (None, False, None, None), (2, False, False, 1)], "a runner who gets to the goal line scores, the try after it from the 3 is no down and hides nothing, and after a kickoff it is 1st and 10")
 ok(td_((1, 60, False, False, None), (2, 9, True, False, 6.1), (3, 3, True, False, None))[1:] == [(6, False, True, 1), (None, False, None, 2)] and td_((1, 60, False, False, None), (2, 4, True, False, 3.4), (3, 1, True, False, None))[1:] == [(3, False, True, 1), (None, False, None, 2)], "stopped at the 3 or at the 1 he didn't score")

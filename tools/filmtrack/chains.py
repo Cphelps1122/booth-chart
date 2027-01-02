@@ -5,7 +5,7 @@ chains([{n, togo, team, kick}, ...]) -> {n: {"gain", "down", "dist", "goal", "gu
   team  which side has the ball (light or dark shirts)        kick  the clip is a kick: "punt", or "kick" for any other        spot  where that kick started, as togo (side counts for it too)
   ran   yards the runner made until he was stopped, when the tracker could tell (None: it couldn't, or the play is a pass)
   type  "Run" or "Pass" (None: not sure)        side  where the ball lies between the sidelines, in yards
-  to    the pass was thrown to somebody (False: nobody was seen to be the target)
+  to    the pass was thrown to somebody (False: nobody was seen to be the target)        scr  a pass play the quarterback ran himself
 Gain is how far the next play's line of scrimmage moved, so a penalty in between counts in it. It needs the very next
 clip, with the same team on offense. Without that a run counts how far the tracker saw the runner get (ran), and says so. Down and distance
 come from the whole drive, read forward and back (downs.py), and guess says they are only likely.
@@ -16,7 +16,7 @@ A punt and a field goal start where the play before them ended, so they say its 
 td: the runner got to the goal line, and the next clip isn't a normal play of the same team. The try after it starts at the 3, so that
 start says nothing about the gain, and the try has no down. An extra point right after a play says it too, but for a 3rd down that
 started inside the 10: that can also be a short field goal.
-pass: "Incomplete", "Complete" or "Sack". After an incomplete pass the ball goes back to the very same place, also from side to
+pass: "Incomplete", "Complete", "Sack" or "Scramble". After an incomplete pass the ball goes back to the very same place, also from side to
 side. In 11 charted games 52 of the 61 passes with no gain and the same team on offense were incomplete, 5 were caught for nothing.
 """
 from downs import downs
@@ -39,7 +39,7 @@ def chains(plays):
     D = downs([dict(p, kick="kick", togo=None, spot=p["togo"]) if p["n"] in tries else p for p in P], len(P) >= WHOLE)
     for p in P:
         r = out[p["n"]] = dict(gain=None, down=None, dist=None, goal=False, guess=False, success=None, points=None, ran=False, td=False, type=p.get("type"))
-        r["pass"] = None
+        r["pass"] = "Scramble" if p.get("scr") else None
         near = last is not None and last["n"] == p["n"] - 1
         b = out[last["n"]] if near else {}
         if near and p.get("kick") in (True, "punt") and b["down"] == 3:
@@ -110,13 +110,15 @@ def score(r, togo):
     """He is in the end zone: the yards that were left are the gain."""
     r.update(td=True, gain=togo, success=True)
     if r["type"] == "Pass":
-        r["pass"] = "Complete"
+        r["pass"] = r["pass"] if r["pass"] == "Scramble" else "Complete"
     if r["down"]:
         r["points"] = TD - value(r["down"], togo, r["dist"])
 
 
 def caught(p, after, gain):
-    """What came of a pass, from where the next play starts."""
+    """What came of a pass, from where the next play starts. The quarterback who ran it himself was seen doing it."""
+    if p.get("scr"):
+        return "Scramble"
     if p.get("type") != "Pass" or p.get("side") is None or after.get("side") is None:
         return None
     if abs(gain) < SAME and abs(after["side"] - p["side"]) < SIDE:

@@ -37,7 +37,8 @@ import whole
 from chains import chains
 from people import men
 
-ENGINES = ["ac4a04e934033eb587fa268c1f3292f709fb20788cb09f0a5b333d68b9f875c2",      # tracker 12: follows the linemen by number through the whole game, straightens the End Zone view, better spots
+ENGINES = ["fcd3f476ab2aedb07013ddd38b5fb7a6ef80e70d9682e98c77d1bc7a9bb3e1bb",      # tracker 13: fast runners stay in their ring, numbers read while the men walk up, what one upload told helps the next ones
+           "ac4a04e934033eb587fa268c1f3292f709fb20788cb09f0a5b333d68b9f875c2",      # tracker 12, until everyone has added 13
            "4e6536d9d7f34d5f002a1b46c039b7abe197d8132b489e88366a40f9b243588e",      # tracker 11, until everyone has added 12
            "a99d54d29d66900a33627b77fb826155afe337bae5f9cc6a4bef2248eab8a2d1",      # tracker 10, until everyone has added 11
            "c36292ef9f0fad0a9d433f44fea572d9cd681c9497fbc8ee7dc3a13957c79db6",      # tracker 9, until everyone has added 10
@@ -249,7 +250,7 @@ def spots(cloud, school, game, plays, names=None):
             data[play] = json.loads(rec) if rec else {}
         full, err = (data.get(play) or {}).get("full") or {}, s.get("err") or ""
         L.append(dict(n=row(play), togo=full.get("los") if full.get("side") else None, team=(full.get("side") or {}).get("dark"), kick="punt" if "a punt" in err else "kick" if "a kickoff" in err or "a field goal" in err else False,
-                      ran=(full.get("ran") or {}).get("yards"), side=full.get("by", (s.get("kick") or {}).get("by")), spot=(s.get("kick") or {}).get("los"), to=bool(full.get("to")), still="Nobody on the line moved" in err,
+                      ran=(full.get("ran") or {}).get("yards"), side=full.get("by", (s.get("kick") or {}).get("by")), spot=(s.get("kick") or {}).get("los"), to=bool(full.get("to")), scr=bool(full.get("scramble")), still="Nobody on the line moved" in err,
                       type=next((r[1] for r in full.get("rows") or [] if r[0] == "Run or pass"), None)))
     got, gains, more_names = chains(L), 0, 0
     for play, rec in data.items():
@@ -263,8 +264,8 @@ def spots(cloud, school, game, plays, names=None):
         gain, good, pts = None if o["gain"] is None else int(round(o["gain"])), o["success"], None if o["points"] is None else round(o["points"], 1) + 0.0
         new = {"Gain": None if gain is None else ("~" if o["ran"] else "") + str(gain) + (", touchdown" if o["td"] else ""), "Down and distance": dd or None,
                "Successful play": None if good is None else about + ("Yes" if good else "No"), "Points added": None if pts is None else about + ("%+.1f" % pts if pts else "0.0")}
-        if o["pass"]:                       # caught or not, from where the next play starts. "~": it isn't seen, only worked out
-            new["Pass result"] = "~" + o["pass"]
+        if o["pass"]:                       # caught or not, from where the next play starts. "~": it isn't seen, only worked out. A scramble is seen
+            new["Pass result"] = ("" if o["pass"] == "Scramble" else "~") + o["pass"]
         gains += gain is not None
         rows = [r for r in full["rows"] if r[0] != "Pass result" or r[0] in new]
         rows += [[k, "", "\u2013", None] for k in new if k not in [r[0] for r in rows]]
@@ -276,7 +277,7 @@ def spots(cloud, school, game, plays, names=None):
         say, act = {r[0]: r[1] for r in rows}, dict(x[:2] for t in (full.get("facts") or [])[:1] for x in t[1])
         who = act.get("Ran with it") or act.get("Thrown to") or act.get("Likely thrown to") and "~" + act["Likely thrown to"] or None
         short = {k: v for k, v in dict(dd=dd or None, gain=gain, res="td" if o["td"] else {"Incomplete": "inc", "Complete": "comp", "Sack": "sack"}.get(o["pass"]), ok=good, pts=pts, dark=bool(full["side"].get("dark")), color=(full.get("colors") or {}).get("off"),
-                                       yl=say.get("Yard line"), hash=say.get("Hash"), type=say.get("Run or pass"), who=who, pat=o.get("try")).items() if v is not None}
+                                       yl=say.get("Yard line"), hash=say.get("Hash"), type=say.get("Run or pass"), who=who, pat=o.get("try"), scr=full.get("scramble") or None).items() if v is not None}
         if short != (st.get(play) or {}).get("sum"):
             cloud.set("schools/%s/tracking/%s/%s/sum" % (school, game, play), short)
     did = {play: m for play, rec in data.items() for m in [men(rec.get("full") or {})] if m}      # every player with a number, play by play, for the table of the whole game

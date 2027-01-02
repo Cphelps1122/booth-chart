@@ -98,9 +98,9 @@ select { max-width: 100% }
 </div>
 
 <script src="card.js"></script>
-<script src="trackfull.js?v=5"></script>
+<script src="trackfull.js?v=6"></script>
 <script src="trackimport.js?v=1"></script>
-<script src="trackfilm.js?v=13"></script>
+<script src="trackfilm.js?v=14"></script>
 <script>
 window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-rtdb.firebaseio.com", apiKey: "AIzaSyDm0t01_w92gL5sm4_1RnVLip7xWkjb9ME", bucket: "cardinal-booth.firebasestorage.app" };
 (function () {
@@ -254,7 +254,7 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
     var us = (G.film[G.code] || {}).us, odk = kick ? "K" : st.status === "done" && us ? (us === "dark") === !!u.dark ? "O" : "D" : "";
     return { odk: odk, n: String((G.clips[k] || {}).name || "").replace(/^Play /, ""), done: st.status === "done", why: st.status === "error" ? st.err || "" : "", kick: kick, color: /^#[0-9a-f]{6}$/i.test(u.color || "") ? u.color : u.dark ? "#2b3a55" : "#ffffff", dark: u.dark,
       about: d[1], dn: d[2], dist: d[3], pat: u.pat, yl: u.yl || "", hash: u.hash || "", type: u.type === "Run" || pass ? u.type : "", who: u.who || "", gain: u.gain == null ? "" : u.gain, ok: u.ok,
-      res: u.res === "sack" ? "Sack" : u.res === "inc" ? "Incomplete" : (u.type === "Run" ? "Rush" : u.res === "comp" || pass && td ? "Complete" : "") + (td ? ", TD" : "") };
+      res: u.res === "sack" ? "Sack" : pass && u.scr ? "Scramble" + (td ? ", TD" : "") : u.res === "inc" ? "Incomplete" : (u.type === "Run" ? "Rush" : u.res === "comp" || pass && td ? "Complete" : "") + (td ? ", TD" : "") };
   }
   function drawLog(L) {
     var any = isFilm(G.code) && L.some(function (k) { var s = G.status[k] || {}; return s.status === "done" || s.status === "error" }); $("logOpen").hidden = !any; $("pplOpen").hidden = !(isFilm(G.code) && L.some(function (k) { return (G.status[k] || {}).status === "done" })); if ($("pplOpen").hidden) pplShow(false); if (!any) { logShow(false); return }
@@ -302,7 +302,7 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   function pplBall(dark) {      // who had the ball, from the play log
     var B = {}; playOrder().forEach(function (k) { var u = (G.status[k] || {}).sum || {}, m = /^~?No\. (\d+) \(([^ )]+)/.exec(u.who || ""); if (!m || !!u.dark !== !!dark || u.res === "sack") return;
       var b = B[m[1]] = B[m[1]] || { n: m[1], p: m[2], k: [], runs: 0, yds: 0, far: null, to: 0, got: 0, air: 0 }; b.k.push(k);
-      if (u.type === "Run") { b.runs++; b.yds += u.gain || 0; if (u.gain != null) b.far = b.far == null ? u.gain : Math.max(b.far, u.gain) } else if (u.type === "Pass") { b.to++; if (u.res === "comp" || u.res === "td") { b.got++; b.air += u.gain || 0 } } });
+      if (u.type === "Run" || u.scr) { b.runs++; b.yds += u.gain || 0; if (u.gain != null) b.far = b.far == null ? u.gain : Math.max(b.far, u.gain) } else if (u.type === "Pass") { b.to++; if (u.res === "comp" || u.res === "td") { b.got++; b.air += u.gain || 0 } } });
     return Object.keys(B).map(function (n) { return B[n] }).sort(function (a, b) { return b.runs + b.to - a.runs - a.to }) }
   function place(L) { var c = {}, b = ""; L.forEach(function (x) { var p = String(x.p).split(" ")[0]; c[p] = (c[p] || 0) + 1; if (!b || c[p] > c[b]) b = p }); return b }
   function pplTeams() { var T = pplRows(), us = (G.film[G.code] || {}).us; return Object.keys(T).sort(function (a, b) { return us ? (b === (us === "dark" ? "1" : "0")) - (a === (us === "dark" ? "1" : "0")) : a - b }).map(function (t) { return { t: t, g: T[t], name: us ? (us === "dark") === (t === "1") ? "Your players" : "Their players" : (t === "1" ? "Darker" : "Lighter") + " jersey" } }) }

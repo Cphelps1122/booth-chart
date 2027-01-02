@@ -310,6 +310,15 @@ ok(not any(w.endswith(("/p001", "/p002")) for w in c.wrote), "the other plays st
 c.wrote.clear()
 job.gains(c, "melissa", "filmabc", dict(plays=c.get("schools/melissa/gametape/filmabc/plays")), later)
 ok(not c.wrote, "and once is enough")
+was = json.loads(c.get("schools/melissa/trackdata/filmabc/p003"))
+def again(labels, **known):
+    for k, x in zip(("L1", "L2", "L3", "L4", "L5", "QB"), labels):
+        was["full"]["players"][k]["label"] = x
+    return job.name(was["full"], known), [was["full"]["players"][k]["label"] for k in ("L1", "L2", "L3", "L4", "L5", "QB")]
+ok(again(["65", "68", "50", "RG", "RT", "2"], LT="!~72", LG="!68", C="!~50", RG="!~65", RT="~77", QB="!~1") == (4, ["~72", "68", "50", "~65", "~77", "~1"]), "a number that was read wrong on one play gives way when the other plays are sure, and then it is free for the man who wears it")
+ok(again(["65", "68", "50", "72", "RT", "2"], LT="!72", RG="!~65") == (2, ["72", "68", "50", "~65", "RT", "2"]), "two men who had each other's number trade them")
+was["full"]["players"]["R1"] = dict(off=True, pos="TE", name="TE", label="65")
+ok(again(["65", "68", "50", "72", "RT", "2"], LT="!72", RG="!~65") == (0, ["65", "68", "50", "72", "RT", "2"]), "but not when a third man has one of the two")
 inc = lambda n, togo, side=20.: dict(P(n, togo), type="Pass", side=side)
 ok([(o["down"], o["down"] and round(o["dist"]), o["pass"], o["gain"]) for _, o in sorted(job.chains([P(1, 60, True), inc(2, 75.), inc(3, 75.6), inc(4, 76.1), P(5, 60, True)]).items())][1:4] == [(1, 10, "Incomplete", 0), (2, 10, "Incomplete", 0), (3, 10, None, None)], "after two incomplete passes it is 3rd and 10, though the two starts were read half a yard apart")
 suc = lambda *L: [(o["success"], o["points"] is not None) for _, o in sorted(job.chains(list(L)).items())]

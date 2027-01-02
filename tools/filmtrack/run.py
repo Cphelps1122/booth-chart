@@ -213,18 +213,29 @@ def engine(cloud, school, folder):
 
 def name(full, known):
     """Numbers for the linemen and the quarterback of a play that was tracked before, now that more plays of its game are (known: LT, LG, C, RG, RT, QB -> number, "~" when it wasn't read on that play).
-    Only for men whose own number wasn't read on that play. Returns how many got one."""
-    off, n = [p for p in (full.get("players") or {}).values() if p.get("off")], 0
+    Only for men whose own number wasn't read on that play. "!" in front: the other plays are so sure that the one that was read there gives way too. Returns how many got one."""
+    off, want = [p for p in (full.get("players") or {}).values() if p.get("off")], {}
     say = lambda p: ("~" if p["label"][0] == "~" else "") + "No. %s (%s)" % (p["label"].lstrip("~"), p["name"]) if p["label"].lstrip("~").isdigit() else p["name"]
-    for p in off:
-        new, old = known.get("QB" if p.get("pos") == "QB" else p.get("name") if p.get("pos") == "OL" else None), p.get("label") or "?"
-        if not new or new == old or old.isdigit() or any(q is not p and str(q.get("label")).lstrip("~") == new.lstrip("~") for q in off):
+    for i, p in enumerate(off):
+        new, old = known.get("QB" if p.get("pos") == "QB" else p.get("name") if p.get("pos") == "OL" else None) or "", p.get("label") or "?"
+        sure, new = new.startswith("!"), new.lstrip("!")
+        if new and new != old and (not old.isdigit() or sure and new.lstrip("~") != old):
+            want[i] = (sure, new)
+    taken = lambda i, gone=(): any(j != i and j not in gone and str(q.get("label")).lstrip("~") == want[i][1].lstrip("~") for j, q in enumerate(off))
+    sure = {i for i in want if want[i][0]}          # they give back the number they had, so two men can trade theirs
+    while any(taken(i, sure) for i in sure):
+        sure = {i for i in sure if not taken(i, sure)}
+    todo = sorted(sure) + [i for i in want if not want[i][0]]
+    for i in todo[:]:
+        if i not in sure and taken(i):
+            todo.remove(i)
             continue
-        was, p["label"], n = say(p), new, n + 1
+        p, was = off[i], say(off[i])
+        p["label"] = want[i][1]
         for t in full.get("groups") or []:
             if t.get("title") == "Offensive line":
                 t["rows"] = [[say(p)] + r[1:] if r and r[0] == was else r for r in t["rows"]]
-    return n
+    return len(todo)
 
 
 def spots(cloud, school, game, plays, names=None):

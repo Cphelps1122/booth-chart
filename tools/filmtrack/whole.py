@@ -203,12 +203,15 @@ def track(job, cloud, school, game, g, stop, eng, by, tries, beat, mark, known=N
             unpack(some, "middle")
             if some:
                 stage("last", some, event)
+                if os.path.exists(out + "/names.json"):       # numbers for plays from before: the last part knows the most
+                    os.replace(out + "/names.json", root + "/names.json")
             for p in some:
                 if not told(p, "last"):
                     say(p, "error", "last", err="The tracker stopped on this play.")
                 clear(p)
             got_further()
 
+    names = tempfile.mkdtemp() + "/names.json"
     shutil.rmtree(root, ignore_errors=True)
     os.makedirs(root + "/film")
     os.makedirs(out)
@@ -225,6 +228,8 @@ def track(job, cloud, school, game, g, stop, eng, by, tries, beat, mark, known=N
     else:
         late = None
     finally:
+        if os.path.exists(root + "/names.json"):
+            os.replace(root + "/names.json", names)
         shutil.rmtree(root, ignore_errors=True)
     if late is not None:
         if moved:
@@ -236,7 +241,7 @@ def track(job, cloud, school, game, g, stop, eng, by, tries, beat, mark, known=N
         beat("paused")
         job.log("long game: the next run goes on from here")
         return False
-    job.gains(cloud, school, game, full or g)
+    job.gains(cloud, school, game, full or g, names)
     n = {s: sum(1 for p in (full or g)["plays"] if (have.get(p) or {}).get("status") == s) for s in ("done", "error")}
     if over:
         over()

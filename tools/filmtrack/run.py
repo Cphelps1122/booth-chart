@@ -211,8 +211,24 @@ def engine(cloud, school, folder):
     return folder + "/engine", sha[:12]
 
 
-def spots(cloud, school, game, plays):
-    """Once a game is through: gain, down and distance, from where each play starts (chains.py), and whether the play was a success. Returns how many gains."""
+def name(full, known):
+    """Numbers for the linemen and the quarterback of a play that was tracked before, now that more plays of its game are (known: LT, LG, C, RG, RT, QB -> number, "~" when it wasn't read on that play).
+    Only for men whose own number wasn't read on that play. Returns how many got one."""
+    off, n = [p for p in (full.get("players") or {}).values() if p.get("off")], 0
+    say = lambda p: ("~" if p["label"][0] == "~" else "") + "No. %s (%s)" % (p["label"].lstrip("~"), p["name"]) if p["label"].lstrip("~").isdigit() else p["name"]
+    for p in off:
+        new, old = known.get("QB" if p.get("pos") == "QB" else p.get("name") if p.get("pos") == "OL" else None), p.get("label") or "?"
+        if not new or new == old or old.isdigit() or any(q is not p and str(q.get("label")).lstrip("~") == new.lstrip("~") for q in off):
+            continue
+        was, p["label"], n = say(p), new, n + 1
+        for t in full.get("groups") or []:
+            if t.get("title") == "Offensive line":
+                t["rows"] = [[say(p)] + r[1:] if r and r[0] == was else r for r in t["rows"]]
+    return n
+
+
+def spots(cloud, school, game, plays, names=None):
+    """Once a game is through: gain, down and distance, from where each play starts (chains.py), and whether the play was a success. names: numbers for plays from before (name). Returns how many gains."""
     st, data = cloud.get("schools/%s/tracking/%s" % (school, game)) or {}, {}
     row, L = lambda p: int(plays[p].get("n") or 0), []
     for play in plays:
@@ -224,11 +240,13 @@ def spots(cloud, school, game, plays):
         L.append(dict(n=row(play), togo=full.get("los") if full.get("side") else None, team=(full.get("side") or {}).get("dark"), kick="punt" if "a punt" in err else "kick" if "a kickoff" in err or "a field goal" in err else False,
                       ran=(full.get("ran") or {}).get("yards"), side=full.get("by", (s.get("kick") or {}).get("by")), spot=(s.get("kick") or {}).get("los"), to=bool(full.get("to")), still="Nobody on the line moved" in err,
                       type=next((r[1] for r in full.get("rows") or [] if r[0] == "Run or pass"), None)))
-    got, gains = chains(L), 0
+    got, gains, more_names = chains(L), 0, 0
     for play, rec in data.items():
         full, o = rec.get("full") or {}, got[row(play)]
         if not full.get("side"):
             continue
+        named = name(full, (names or {}).get(play) or {})
+        more_names += named
         about = "~" if o["guess"] else ""
         dd = o["down"] and "%s%s and %s" % (about, ("1st", "2nd", "3rd", "4th")[o["down"] - 1], "goal" if o["goal"] else max(int(round(o["dist"])), 1))
         gain, good, pts = None if o["gain"] is None else int(round(o["gain"])), o["success"], None if o["points"] is None else round(o["points"], 1) + 0.0
@@ -240,7 +258,7 @@ def spots(cloud, school, game, plays):
         rows = [r for r in full["rows"] if r[0] != "Pass result" or r[0] in new]
         rows += [[k, "", "\u2013", None] for k in new if k not in [r[0] for r in rows]]
         rows = [[r[0], new[r[0]] or "Not filled in yet"] + r[2:] if r[0] in new else r for r in rows]
-        if rows != full["rows"]:
+        if rows != full["rows"] or named:
             full["rows"] = rows
             cloud.set("schools/%s/trackdata/%s/%s" % (school, game, play), json.dumps(rec, separators=(",", ":")))
         # the same in short, for the list of plays, the success rate and the play log of the game
@@ -254,6 +272,8 @@ def spots(cloud, school, game, plays):
     at, did = "schools/%s/trackdata/%s/_players" % (school, game), did and json.dumps(dict(v=1, plays=did), separators=(",", ":"))
     if did and did != cloud.get(at):
         cloud.set(at, did)
+    if more_names:
+        log("%d more number(s) on plays from before" % more_names)
     return gains
 
 
@@ -389,15 +409,17 @@ def track(cloud, school, game, g, stop):
         for play in left:
             mark(play, "error", err="Tracking stopped before it got to this play.")
         if not left:
-            gains(cloud, school, game, g)
+            gains(cloud, school, game, g, tmp + "/out/names.json")
             through()
         beat("error" if left else "done", tracked=len(done) + n["done"], blank=n["blank"])
         log("%d play(s) tracked, %d left blank, %d not reached" % (n["done"], n["blank"], len(left)))
 
 
-def gains(cloud, school, game, g):
+def gains(cloud, school, game, g, names=None):
+    """names: a file from the tracker with numbers for plays from before"""
     try:
-        log("gain filled in on %d play(s)" % spots(cloud, school, game, g["plays"]))
+        names = json.load(open(names)) if names and os.path.exists(names) else None
+        log("gain filled in on %d play(s)" % spots(cloud, school, game, g["plays"], names))
     except Exception as e:              # the tracking stands without it
         log("couldn't fill in gains (%s)" % type(e).__name__)
 

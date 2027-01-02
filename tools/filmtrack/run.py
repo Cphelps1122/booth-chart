@@ -22,6 +22,7 @@ The job's log is public too: it only ever prints counts, never games, plays, lin
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -53,6 +54,8 @@ BUCKET = os.environ.get("FIREBASE_BUCKET", "cardinal-booth.firebasestorage.app")
 SCHOOLS = [s.strip() for s in os.environ.get("FILM_SCHOOLS", "melissa").split(",") if s.strip()]
 MAX_TRIES = 2
 STALE = 20 * 60              # a run that hasn't said anything for this long has died
+ADDING = 2 * 3600            # more plays for a game that is through: the page says when it starts sending them and takes it back at the end. If it never does, what did come is tracked after this long
+FEW = 3
 HOURS = float(os.environ.get("FILM_HOURS", "5.3"))
 FIT = int(os.environ.get("FILM_FIT", "24"))      # a game with more plays than this is tracked in parts (whole.py): a play takes 5 to 8 minutes, and one run has to be enough
 PARTS = {e[:12] for e in ENGINES[:[e[:12] for e in ENGINES].index("c36292ef9f0f")]}      # the trackers that can work in parts: everything newer than 9
@@ -124,6 +127,12 @@ def fetch(url, path):
         raise RuntimeError(type(e).__name__) from None
 
 
+def more(g):
+    """Were plays added to this game after its last run was over?"""
+    run = g.get("run") or {}
+    return bool(set(g["plays"]) - set(run["saw"].split(","))) if run.get("saw") else run.get("state") == "done" and g["ready"] > (run.get("at") or 0)
+
+
 def waiting(cloud):
     """Finished uploads nobody has tracked yet, oldest first."""
     out = []
@@ -133,6 +142,11 @@ def waiting(cloud):
             if game.startswith("_") or not isinstance(g, dict) or not g.get("ready") or not isinstance(g.get("plays"), dict):
                 continue
             run, added = g.get("run") or {}, (tape.get("_engine") or {}).get("at") or 0
+            if run.get("state") != "working" and now() - (g.get("adding") or 0) < ADDING * 1000:
+                continue                    # more plays are on their way to this game
+            if run.get("state") in ("done", "error") and not run.get("engine") and more(g):
+                out.append((g["ready"], school, game, dict(g, run=dict(run, tries=0))))
+                continue
             if run.get("state") in ("done", "error") and not run.get("engine") and added > (run.get("at") or 0):
                 out.append((g["ready"], school, game, dict(g, run=dict(run, tries=0))))      # tracked before this tracker file was added
                 continue
@@ -292,7 +306,28 @@ def save(cloud, school, game, play, d):
     if os.path.exists(d + "routes.json") and os.path.exists(d + "routes.mp4"):      # the play drawn up on Wide; a play is fine without it
         film["routes"] = cloud.upload(at + "routes.mp4", d + "routes.mp4", "video/mp4")
     cloud.set("schools/%s/trackdata/%s/%s" % (school, game, play), json.dumps(dict(v=3, film=film, full=full), separators=(",", ":")))
+    if os.path.exists(d + "said.json"):         # who wears which number and who plays where on the line, for the plays of this game that come later
+        cloud.set("schools/%s/trackdata/%s/_learned/%s" % (school, game, play), open(d + "said.json").read())
     return len(full["players"])
+
+
+def num(play):
+    return int(re.sub(r"\D", "", play) or 0)
+
+
+def learned(cloud, school, game, plays, path):
+    """What the plays of this game that are through told about it, in a file for the tracker. None when there is nothing yet."""
+    try:
+        have = (cloud.get("schools/%s/trackdata/%s/_learned" % (school, game)) or {}) if plays else {}
+        have = {p: json.loads(have[p]) for p in plays if have.get(p)}
+    except Exception as e:              # the plays are tracked without it
+        log("couldn't read what the earlier plays told (%s)" % type(e).__name__)
+        have = {}
+    if not have:
+        return None
+    json.dump(have, open(path, "w"))
+    log("the tracker is told about %d earlier play(s) of this game" % len(have))
+    return path
 
 
 def track(cloud, school, game, g, stop):
@@ -300,8 +335,10 @@ def track(cloud, school, game, g, stop):
     run = "schools/%s/gametape/%s/run" % (school, game)
     tries = [((g.get("run") or {}).get("tries") or 0) + 1]
     have = cloud.get("schools/%s/tracking/%s" % (school, game)) or {}
-    by = [(g.get("run") or {}).get("by")]
-    beat = lambda state="working", **k: cloud.set(run, dict(k, state=state, at=now(), tries=tries[0], by=by[0]))
+    was = g.get("run") or {}
+    by, had = [was.get("by")], set(was["had"].split(",")) if was.get("had") else {p for p, v in have.items() if v.get("status") in ("done", "error")} if was.get("state") == "done" else set()      # had: the plays this game had when it was through the last time
+    names = lambda k, plays: {k: ",".join(sorted(plays))} if plays else {}
+    beat = lambda state="working", **k: cloud.set(run, dict(k, state=state, at=now(), tries=tries[0], by=by[0], **names("had", had), **names("saw", g["plays"] if state in ("done", "error") else ())))
     beat()
 
     def mark(play, status, **k):
@@ -309,12 +346,19 @@ def track(cloud, school, game, g, stop):
 
     with tempfile.TemporaryDirectory() as tmp:
         eng, by[0] = engine(cloud, school, tmp)
-        if len(g["plays"]) > FIT and by[0] in PARTS:
-            return whole.track(sys.modules[__name__], cloud, school, game, g, stop, eng, by[0], tries, beat, mark)
+        if was.get("by") != by[0]:
+            had.clear()         # another tracker: the whole game again
+        # A game often comes in a few plays at a time. What came since it was through is tracked, and the tracker is told what the plays before it said about the two teams.
+        came = {p: x for p, x in g["plays"].items() if p not in had}
+        known = learned(cloud, school, game, had & set(g["plays"]), tmp + "/known.json")
+        through = lambda: had.update(g["plays"])
+        if len(came) > FIT and by[0] in PARTS:
+            return whole.track(sys.modules[__name__], cloud, school, game, dict(g, plays=came), stop, eng, by[0], tries, beat, mark, known, g, through)
         done = {k for k, v in have.items() if isinstance(v, dict) and v.get("status") == "done" and v.get("by") == by[0]}      # with this same tracker
         plays, told, n = {}, set(done), dict(done=0, blank=0)
         os.makedirs(tmp + "/film")
-        for play in sorted(g["plays"]):         # plays already done are still loaded: they help place the others
+        near = sorted(had & done & set(g["plays"]), key=lambda p: min([abs(num(p) - num(q)) for q in came] or [0]))      # one or two plays alone say little about the field and the shirts: some of the others come along
+        for play in sorted([*came, *(near[:max(0, FEW - len(came))] if came else [])]):         # plays already done are still loaded: they help place the others
             try:
                 plays[play] = clips(g["plays"][play], play, tmp + "/film")
             except (RuntimeError, KeyError):
@@ -339,12 +383,14 @@ def track(cloud, school, game, g, stop):
                 mark(play, "error", err=x.get("why") or "The tracker wasn't sure of this play.", **({"kick": x["at"]} if x.get("at") else {}))
                 n["blank"] += 1
 
-        drive(eng, dict(root=tmp + "/out", plays=plays), stop, beat, event)
+        if came:
+            drive(eng, dict(root=tmp + "/out", plays=plays, **({"known": known} if known else {})), stop, beat, event)
         left = [p for p in plays if p not in told]
         for play in left:
             mark(play, "error", err="Tracking stopped before it got to this play.")
         if not left:
             gains(cloud, school, game, g)
+            through()
         beat("error" if left else "done", tracked=len(done) + n["done"], blank=n["blank"])
         log("%d play(s) tracked, %d left blank, %d not reached" % (n["done"], n["blank"], len(left)))
 
@@ -402,7 +448,8 @@ def main(cloud=None):
         except Exception as e:
             why = str(e) if isinstance(e, RuntimeError) else "Something went wrong while tracking."
             tries = ((g.get("run") or {}).get("tries") or 0) + (0 if isinstance(e, NoEngine) else 1)
-            cloud.set("schools/%s/gametape/%s/run" % (school, game), dict(state="error", at=now(), tries=tries, err=why, engine=isinstance(e, NoEngine)))
+            old = g.get("run") or {}
+            cloud.set("schools/%s/gametape/%s/run" % (school, game), dict(state="error", at=now(), tries=tries, err=why, engine=isinstance(e, NoEngine), saw=",".join(sorted(g["plays"])), **({"had": old["had"], "by": old.get("by")} if old.get("had") else {})))
             for play in g["plays"]:
                 cur = cloud.get("schools/%s/tracking/%s/%s" % (school, game, play)) or {}
                 if cur.get("status") not in ("done", "error"):

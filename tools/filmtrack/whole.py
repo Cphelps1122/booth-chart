@@ -28,7 +28,8 @@ class Later(Exception):
     """This run has no time for the next part."""
 
 
-def track(job, cloud, school, game, g, stop, eng, by, tries, beat, mark):
+def track(job, cloud, school, game, g, stop, eng, by, tries, beat, mark, known=None, full=None, over=None):
+    """g: the game with the plays that are to be tracked now; full: with all its plays. known: what earlier plays told (run.py learned). over is called when everything is through."""
     plays, root = g["plays"], os.path.join(tempfile.gettempdir(), "filmtrack-parts")      # always the same folder: the tracker writes down where things are
     at = {p: int(plays[p].get("at") or 0) for p in sorted(plays)}
     base = "schools/%s/work/%s/" % (school, game)
@@ -121,7 +122,7 @@ def track(job, cloud, school, game, g, stop, eng, by, tries, beat, mark):
                 os.remove(out + "/" + f)
         for p in some:
             here.pop(p, None)       # being worked on
-        if not job.drive(eng, dict(root=out, stage=part, plays={p: film[p] for p in some}), stop, beat, event):
+        if not job.drive(eng, dict(root=out, stage=part, plays={p: film[p] for p in some}, **({"known": known} if known and part == "middle" else {})), stop, beat, event):
             raise Later()
         spent[part] = max(spent.get(part, 0), time.time() - t0)
         if part == "last":
@@ -235,8 +236,10 @@ def track(job, cloud, school, game, g, stop, eng, by, tries, beat, mark):
         beat("paused")
         job.log("long game: the next run goes on from here")
         return False
-    job.gains(cloud, school, game, g)
-    n = {s: sum(1 for p in at if (have.get(p) or {}).get("status") == s) for s in ("done", "error")}
+    job.gains(cloud, school, game, full or g)
+    n = {s: sum(1 for p in (full or g)["plays"] if (have.get(p) or {}).get("status") == s) for s in ("done", "error")}
+    if over:
+        over()
     beat("done", tracked=n["done"], blank=n["error"])
     job.log("long game: %d play(s) tracked, %d left blank" % (n["done"], n["error"]))
     cloud.drop(base)

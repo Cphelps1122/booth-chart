@@ -29,7 +29,8 @@ def ok(c, m):
 # a stand-in tracker: p001 is tracked, p002 is left blank, and it writes down whether it could see the key
 TRACKER = '''
 import json, os, sys
-G = json.load(open(sys.argv[1])); R = G["root"]; os.makedirs(R)
+G = json.load(open(sys.argv[1])); R = G["root"]; os.makedirs(R); K = json.load(open(G["known"])) if "known" in G else {}
+if os.environ.get("TRACKER_LOG"): open(os.environ["TRACKER_LOG"], "a").write("%s | %s\\n" % (" ".join(G["plays"]), " ".join(sorted(K))))
 for p, x in G["plays"].items():
     assert open(x["wide"]).read() == "film" and open(x["tight"]).read() == "film"
     assert "endzone" not in x or open(x["endzone"]).read() == "film"
@@ -39,6 +40,7 @@ for p, x in G["plays"].items():
     else:
         json.dump({"auto": True, "players": {str(i): {} for i in range(22)}, "key": "FIREBASE_SERVICE_ACCOUNT" in os.environ, "cams": sorted(set(x) - {"name"})}, open(R + "/" + p + "/play.json", "w"))
         for f in ("wide.mp4", "tight.mp4", "poster.jpg"): open(R + "/" + p + "/" + f, "w").write("x")
+        json.dump({"play": p, "knew": len(K)}, open(R + "/" + p + "/said.json", "w"))
         if p == sorted(G["plays"])[0]: open(R + "/" + p + "/routes.mp4", "w").write("x"); open(R + "/" + p + "/routes.json", "w").write("{}")      # drawn up on one play only
     open(R + "/events.jsonl", "a").write(json.dumps({"play": p, "state": "blank" if why else "done", "why": why}) + "\\n")
 '''
@@ -49,7 +51,7 @@ with zipfile.ZipFile(b, "w") as z:
 STAGED = '''
 import json, os, sys
 G = json.load(open(sys.argv[1])); R, S = G["root"], G.get("stage"); os.makedirs(R, exist_ok=True); go = []
-open(os.environ["PARTS_LOG"], "a").write("%s %s\\n" % (S, " ".join(G["plays"])))
+open(os.environ["PARTS_LOG"], "a").write("%s %s%s\\n" % (S, " ".join(G["plays"]), " knows:" + ",".join(sorted(json.load(open(G["known"])))) if "known" in G else ""))
 assert not os.path.exists(R + "/events.jsonl") and not os.path.exists(R + "/go.json")
 if os.path.exists(os.environ["PARTS_LOG"] + ".break"): sys.exit(1)
 def tell(p, why=None): open(R + "/events.jsonl", "a").write(json.dumps({"play": p, "state": "blank" if why else "done", "why": why}) + "\\n")
@@ -70,6 +72,7 @@ for p, x in G["plays"].items():
         if p == "p005": continue
         json.dump({"auto": True, "players": {str(i): {} for i in range(22)}, "all": open(d + "/all").read()}, open(d + "/play.json", "w"))
         for f in ("wide.mp4", "tight.mp4", "poster.jpg"): open(d + "/" + f, "w").write("x")
+        json.dump({"play": p}, open(d + "/said.json", "w"))
         tell(p)
     go.append(p)
 if S in ("first", "middle"): json.dump(go, open(R + "/go.json", "w"))
@@ -169,7 +172,7 @@ job.main(c)
 ok(len(c.wrote) == n, "a finished game isn't tracked again")
 
 c, m = go(school({"p001": dict(play(1), endzone=U + "/film"), "p003": dict(play(3), endzone=U + "/gone"), "p004": play(4)}))
-cams = {k: json.loads(v)["full"]["cams"] for k, v in m["trackdata"]["filmabc"].items()}
+cams = {k: json.loads(v)["full"]["cams"] for k, v in m["trackdata"]["filmabc"].items() if k[0] != "_"}
 ok(cams["p001"] == ["endzone", "tight", "wide"], "an End Zone clip goes to the tracker with its play")
 ok(cams["p003"] == cams["p004"] == ["tight", "wide"], "a play without one, or whose End Zone clip won't download, is tracked from Wide and Tight")
 
@@ -188,6 +191,54 @@ t0, clock, job.time.sleep = [0], job.time.time, lambda s: t0.__setitem__(0, t0[0
 job.time.time = lambda: clock() + t0[0]
 ok(job.watch(Fake(school({"p001": play(1)}, ready=None)), 300) == [] and 290 * 60 < t0[0] <= 300 * 60, "with nothing to track it stops when its time is up")
 job.time.sleep, job.time.time = sleep, clock
+
+print("2b. More plays for a game that is through")
+LOG = os.path.join(tempfile.mkdtemp(), "log")
+os.environ["TRACKER_LOG"] = LOG
+ran = lambda: [[x.split() for x in l.split("|")] for l in open(LOG).read().split("\n")[:-1]] if os.path.exists(LOG) else []
+add = lambda m, *n: (m["gametape"]["filmabc"]["plays"].update({"p%03d" % i: play(i) for i in n}), m["gametape"]["filmabc"].update(ready=job.now()))
+c, m = go(school({"p001": play(1), "p003": play(3), "p004": play(4), "p005": play(5)}))
+before, said = dict(m["trackdata"]["filmabc"]), m["trackdata"]["filmabc"]["_learned"]
+ok(sorted(said) == ["p001", "p003", "p004", "p005"] and json.loads(said["p003"]) == {"play": "p003", "knew": 0}, "what every play says about its game is kept")
+ok(ran() == [[["p001", "p003", "p004", "p005"], []]] and not job.waiting(c), "nothing is known before the first plays")
+m["gametape"]["filmabc"]["adding"] = job.now()
+m["gametape"]["filmabc"]["plays"]["p006"] = play(6)
+ok(not job.waiting(c), "while more plays are being sent the game waits")
+add(m, 7, 8)
+m["gametape"]["filmabc"].pop("adding")
+time.sleep(.01)
+job.main(c)
+t, run = m["tracking"]["filmabc"], m["gametape"]["filmabc"]["run"]
+ok(ran()[1:] == [[["p006", "p007", "p008"], ["p001", "p003", "p004", "p005"]]], "only the new plays are tracked, and the tracker is told about the four before them")
+ok(all(t[p]["status"] == "done" for p in ("p001", "p006", "p007", "p008")) and run["state"] == "done" and run["tracked"] == 7, "then the game is through again, with all its plays")
+ok(all(m["trackdata"]["filmabc"][p] == before[p] for p in ("p001", "p003", "p004", "p005")) and not job.waiting(c), "the plays from before stay as they were, and nothing is tracked twice")
+add(m, 9 + 1)
+job.main(c)
+ok(ran()[-1] == [["p007", "p008", "p010"], ["p001", "p003", "p004", "p005", "p006", "p007", "p008"]], "one new play alone takes the two before it along")
+add(m, 9)           # the stand-in breaks on this one
+for _ in range(6):
+    job.main(c)
+ok(len(ran()) == 5 and not job.waiting(c) and m["tracking"]["filmabc"]["p009"]["status"] == "error" and m["tracking"]["filmabc"]["p010"]["status"] == "done", "added plays that don't work are tried twice and not forever")
+add(m, 11, 12, 13)
+job.main(c)
+ok(ran()[-1][0] == ["p009", "p011", "p012", "p013"] and len(ran()) == 6, "and when more plays come, they are tried along with those")
+m["gametape"]["filmabc"]["adding"] = job.now() - 3 * 3600000
+m["gametape"]["filmabc"]["plays"].pop("p009")
+m["gametape"]["filmabc"]["plays"]["p014"] = play(14)
+ok(len(job.waiting(c)) == 1, "sending that broke off hours ago doesn't hold the game up")
+c, m = go(school({"p001": play(1), "p003": play(3), "p004": play(4)}))
+[m["gametape"]["filmabc"]["run"].pop(k) for k in ("had", "saw")]; m["trackdata"]["filmabc"].pop("_learned")      # a game from before this was there
+time.sleep(.01)
+ok(not job.waiting(c), "a game that was through before all this stays as it is")
+add(m, 5, 6, 7)
+job.main(c)
+ok(ran()[-1] == [["p005", "p006", "p007"], []] and m["gametape"]["filmabc"]["run"]["state"] == "done", "and takes more plays too")
+m["gametape"]["_engine"].update(url=U + "/newer", at=job.now() + 1)
+old, job.now = job.now, lambda: int(time.time() * 1000) + 5
+job.main(c)
+job.now = old
+ok(ran()[-1] == [["p001", "p003", "p004", "p005", "p006", "p007"], []], "a newer tracker takes the whole game again")
+os.environ.pop("TRACKER_LOG")
 
 print("3. The tracker file")
 c, m = go(school({"p001": play(1)}, engine="/other"))
@@ -335,6 +386,13 @@ m["gametape"]["filmabc"]["plays"]["p001"]["at"] = 99
 through(c)
 y = [y for y in parts() if y[0] != "last"]
 ok(m["gametape"]["filmabc"]["run"]["state"] == "done" and m["tracking"]["filmabc"]["p001"]["clipAt"] == 99 and y == [["first", "p001", "p007"], ["middle", "p001", "p003", "p004", "p005", "p006", "p007"]], "a clip replaced in between is looked at again, the others aren't: %s" % y)
+
+m["gametape"]["filmabc"]["plays"].update({"p%03d" % i: play(i) for i in (8, 9, 10, 11)})
+m["gametape"]["filmabc"]["ready"] = job.now()
+before = dict(m["trackdata"]["filmabc"])
+runs, y = through(c), parts()
+ok([x for x in y if x[0] == "middle"] == [["middle", "p008", "p009", "p010", "p011", "knows:p001,p003,p006,p007"]] and not any("p001" in x[1:] for x in y), "more plays than one run can take, added to a game that is through: only they are tracked, with what the others told: %s" % y)
+ok(runs[-1]["state"] == "done" and (runs[-1]["tracked"], runs[-1]["blank"]) == (8, 3) and m["trackdata"]["filmabc"]["p001"] == before["p001"] and not c.box and not job.waiting(c), "and the game is through with all its plays")
 
 c = Fake(long())
 m = c.d["schools"]["melissa"]

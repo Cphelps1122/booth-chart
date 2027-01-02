@@ -36,7 +36,7 @@ select { max-width: 100% }
 .sitenav { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; font: 600 13px var(--f-body) } .sitenav a { color: var(--muted); text-decoration: none } .sitenav a.cur { color: var(--ink) }
 .nums .tbl { overflow-x: auto } .nums table { border-collapse: collapse; width: 100%; font-size: 14px } .nums th, .nums td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap } .nums th { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 6px; border: 1px solid #000 } .sum { font: 600 15px/1.5 var(--f-body); margin: 12px 0 6px }
-.film p { margin: 0 0 6px } .film .fld { display: block; font: 600 13px var(--f-body); color: var(--muted); margin-bottom: 4px } .film input[type=text] { width: 100%; max-width: 420px; font: 500 16px var(--f-body); color: var(--ink); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-height: 44px } .film input[type=text]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px } .film .btn:disabled { opacity: .45; cursor: default } #filmTell { margin-top: 10px }
+.film p { margin: 0 0 6px } .film .fld { display: block; font: 600 13px var(--f-body); color: var(--muted); margin-bottom: 4px } .film input[type=text] { width: 100%; max-width: 420px; font: 500 16px var(--f-body); color: var(--ink); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-height: 44px } .film select { width: 100%; max-width: 420px; margin-bottom: 10px; font: 500 16px var(--f-body); min-height: 44px } .film input[type=text]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px } .film .btn:disabled { opacity: .45; cursor: default } #filmTell { margin-top: 10px }
 /* full tracking: the play list sits above the film on a phone, because the play runs long */
 .layout.isfull .plays .chip { display: none } .layout.isfull .plays button { grid-template-columns: 34px minmax(0, 1fr) } .layout.isfull .plays span { white-space: normal }
 @media (max-width: 900px) { .layout.isfull #playList, .layout.isfilm #playList { order: -1 } .layout.isfull .plays, .layout.isfilm .plays { max-height: 232px } }
@@ -52,7 +52,8 @@ select { max-width: 100% }
     <h2>Track Hudl film</h2>
     <p class="note" style="margin:0 0 10px">Every play needs its Wide clip and its Tight clip. If you have End Zone, add it too: it keeps the linemen apart. For more than one play, keep Hudl's file names, like WIDE - CLIP_012, so the angles can be matched. The tracker finds the snap, yard line, hash and players by itself, and leaves a play blank when it isn't sure. Pick each angle with its own button; the clips add up.</p>
     <div id="filmSetup" hidden><p id="filmSetupTell"></p><label class="btn" for="engFile" style="display:inline-flex;align-items:center">Add tracker file</label><input type="file" id="engFile" accept=".zip,application/zip" hidden></div>
-    <div id="filmForm"><label class="fld" for="filmName">Game</label><input id="filmName" type="text" maxlength="60" placeholder="Reedy, 2026" autocomplete="off">
+    <div id="filmForm"><div id="filmToBox" hidden><label class="fld" for="filmTo">Add these plays to</label><select id="filmTo"></select></div>
+      <div id="filmNew"><label class="fld" for="filmName">Game</label><input id="filmName" type="text" maxlength="60" placeholder="Reedy, 2026" autocomplete="off"></div>
       <div class="row" style="margin-top:10px"><label class="btn" for="filmWide" style="display:inline-flex;align-items:center">Wide<span id="nWide"></span></label><input type="file" id="filmWide" accept="video/*" multiple hidden>
         <label class="btn" for="filmTight" style="display:inline-flex;align-items:center">Tight<span id="nTight"></span></label><input type="file" id="filmTight" accept="video/*" multiple hidden>
         <label class="btn" for="filmEnd" style="display:inline-flex;align-items:center">End Zone<span id="nEnd"></span></label><input type="file" id="filmEnd" accept="video/*" multiple hidden></div>
@@ -129,7 +130,7 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
     if (!authGet() || !authGet().school) { msg("Sign in on the <a href='app.html'>Solutions app</a> first, then come back to this page."); return }
     msg("Loading your games…");
     Promise.all([get("games", true), get("tracking", true).catch(function () { return {} }), get(TrackFilm.ROOT).catch(function () { return {} })]).then(function (r) {
-      G.film = r[2] || {}; engineTell(G.film._engine); var films = TrackFilm.games(G.film);
+      G.film = r[2] || {}; engineTell(G.film._engine); filmGames(); var films = TrackFilm.games(G.film);
       var keys = Object.keys(r[0] || {}), tracked = r[1] || {}, seasons = keys.filter(function (k) { return k.length >= 16 });
       return Promise.all(seasons.map(function (k) { return get("games/" + encodeURIComponent(k) + "/list").catch(function () { return null }) })).then(function (lists) {
         var info = {}; lists.forEach(function (l) { Object.keys(l || {}).forEach(function (c) { info[c] = l[c] }) });
@@ -169,13 +170,22 @@ window.SOL_CONFIG = window.SOL_CONFIG || { db: "https://cardinal-booth-default-r
   $("filmOpen").onclick = function () { var b = $("filmBox"); b.hidden = !b.hidden; this.setAttribute("aria-expanded", b.hidden ? "false" : "true") };
   var CAMS = { filmWide: ["wide", "nWide"], filmTight: ["tight", "nTight"], filmEnd: ["endzone", "nEnd"] };
   function filmBusy(on) { ["filmGo", "filmClear"].concat(Object.keys(CAMS)).forEach(function (k) { $(k).disabled = on }) }
-  function filmPick(files) { pool = files; picked = pool.length ? TrackFilm.pair(pool) : null; $("filmTell").innerHTML = picked ? TrackFilm.tell(picked).map(function (t) { return "<p>" + esc(t) + "</p>" }).join("") : ""; $("filmClear").hidden = !pool.length;
+  // A game often comes in a few plays at a time: they can go to a game that is already here
+  function filmGames() {
+    var L = TrackFilm.games(G.film).sort(function (a, b) { return b.at - a.at }), was = $("filmTo").value; $("filmToBox").hidden = !L.length;
+    $("filmTo").innerHTML = "<option value=''>A new game</option>" + L.map(function (g) { var n = Object.keys(G.film[g.code].plays).length; return "<option value='" + esc(g.code) + "'>" + esc(g.name) + " (" + n + (n === 1 ? " play" : " plays") + ")</option>" }).join("");
+    $("filmTo").value = L.some(function (g) { return g.code === was }) ? was : ""; filmAgain();
+  }
+  function filmGame() { var k = $("filmTo").value || TrackFilm.find(G.film, $("filmName").value), g = k && G.film && G.film[k]; return g && g.ready ? g : null }
+  function filmAgain() { $("filmNew").hidden = !!$("filmTo").value; filmPick(pool) }
+  $("filmTo").onchange = filmAgain; $("filmName").onchange = filmAgain;
+  function filmPick(files) { pool = files; picked = pool.length ? TrackFilm.pair(pool) : null; $("filmTell").innerHTML = picked ? TrackFilm.tell(picked, filmGame()).map(function (t) { return "<p>" + esc(t) + "</p>" }).join("") : ""; $("filmClear").hidden = !pool.length;
     Object.keys(CAMS).forEach(function (k) { var n = picked ? picked.picked[CAMS[k][0]] : 0; $(CAMS[k][1]).textContent = n ? "\u00a0✓ " + n : "" }) }
   Object.keys(CAMS).forEach(function (k) { $(k).onchange = function () { var f = Array.prototype.slice.call(this.files || []); this.value = ""; if (f.length) filmPick(TrackFilm.add(pool, f, CAMS[k][0])) } });
   $("filmClear").onclick = function () { filmPick([]) };
   $("filmGo").onclick = function () {
-    filmBusy(true); TrackFilm.send($("filmName").value, picked ? picked.plays : [], IO).then(function (r) {
-      up(r.plays + " play" + (r.plays === 1 ? "" : "s") + " uploaded. You can close this page. Tracking starts by itself in a few minutes and takes about 5 minutes a play, so a whole game goes on overnight. The plays show up here."); filmPick([]); $("filmBox").hidden = true; $("filmOpen").setAttribute("aria-expanded", "false"); G.want = r.game; loadGames();
+    filmBusy(true); TrackFilm.send((filmGame() || { name: $("filmName").value }).name, picked ? picked.plays : [], IO).then(function (r) {
+      up(r.plays + " play" + (r.plays === 1 ? "" : "s") + (r.to ? " added to " + esc(r.to) : " uploaded") + ". You can close this page. Tracking starts by itself in a few minutes and takes about 5 minutes a play, so a whole game goes on overnight. The plays show up here."); filmPick([]); $("filmBox").hidden = true; $("filmOpen").setAttribute("aria-expanded", "false"); G.want = r.game; loadGames();
     }, function (e) { up(e.plain ? esc(e.message) : "The upload stopped. Check your connection, then tap Upload and track again and it carries on where it stopped.") }).then(function () { filmBusy(false) });
   };
   function engineTell(e) {      // asked for once, and again when there is a better one
